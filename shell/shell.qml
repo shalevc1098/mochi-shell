@@ -1,0 +1,42 @@
+// Qt's basic render loop (which it picks on NVIDIA) steps animations on its own ~60 Hz timer,
+// so on a 240 Hz monitor every panel animation moved in visible 4-refresh steps. The threaded
+// loop follows the display's real refresh.
+//@ pragma Env QSG_RENDER_LOOP=threaded
+import QtQuick
+import Quickshell
+import qs.services
+import qs.modules
+import qs.modules.notifications
+import qs.modules.osd
+import qs.modules.lock
+import qs.modules.corners
+import qs.modules.dock
+import qs.modules.desktop
+import qs.modules.clock
+import qs.modules.displays
+import qs.modules.snip
+
+ShellRoot {
+    // touch the Hyprland integration right away so its layer rules are in place before the bar maps
+    readonly property bool rulesReady: Hypr.rulesReady
+    // services that act on their own: idle timers and the polkit agent
+    readonly property bool idleOn: Idle.enabled
+    readonly property bool polkitOn: Polkit.registered
+    readonly property bool clockOn: Timers.restored
+    readonly property bool agendaOn: Agenda.enabled
+    readonly property bool displaysOn: Displays.confirming
+
+    Shell {}
+    Ipc {}
+    NotificationPopups {}
+    Osd {}
+    LockScreen {}
+    ScreenCorners {}
+    Dock {}
+    DesktopWidgets {}
+    ClockRing {}
+    IdentifyDisplays {}
+    ConfirmDisplays {}
+    SnipPicker {}
+
+}

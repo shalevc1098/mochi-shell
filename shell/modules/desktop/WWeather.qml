@@ -1,0 +1,95 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import qs.config
+import qs.services
+import qs.theme
+import qs.components
+
+// Weather card: now, today's high / low and the next hours.
+WCard {
+    required property var widget
+
+    Item {
+        width: 300
+        height: 92
+
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+
+            MText {
+                text: Weather.place || "Weather"
+                color: Colors.surfaceVariantContent
+                font.pixelSize: Style.textSm
+            }
+            RollText {
+                text: Weather.ready ? `${Math.round(Weather.temp)}${Weather.unit}` : "--"
+                color: Colors.surfaceContent
+                font.pixelSize: 54
+                font.weight: Font.DemiBold
+            }
+        }
+
+        Column {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+
+            Icon {
+                anchors.right: parent.right
+                icon: Weather.icon
+                size: 56
+                fill: 1
+                color: Colors.primary
+            }
+            RollText {
+                anchors.right: parent.right
+                text: Weather.description
+                color: Colors.surfaceContent
+                font.pixelSize: Style.textMd
+            }
+            MText {
+                anchors.right: parent.right
+                visible: Weather.daily.length > 0
+                text: Weather.daily.length > 0 ? `H ${Math.round(Weather.daily[0].max)}°  L ${Math.round(Weather.daily[0].min)}°` : ""
+                color: Colors.surfaceVariantContent
+                font.pixelSize: Style.textSm
+            }
+        }
+    }
+
+    Row {
+        visible: Weather.hourly.length > 0
+        spacing: 0
+
+        Repeater {
+            model: Weather.hourly.filter((h, i) => i % 2 === 0).slice(0, 5)
+
+            Column {
+                id: hour
+
+                required property var modelData
+
+                width: 60
+                spacing: 4
+
+                MText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: hour.modelData.time
+                    color: Colors.surfaceVariantContent
+                    font.pixelSize: Style.textXs
+                }
+                Icon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    icon: Weather.iconFor(hour.modelData.code, hour.modelData.day)
+                    size: 22
+                    color: Colors.primary
+                }
+                MText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: `${Math.round(hour.modelData.temp)}°`
+                    font.pixelSize: Style.textSm
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,52 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import qs.config
+
+Singleton {
+    id: root
+
+    function run(cmd: string): void {
+        if (cmd)
+            Quickshell.execDetached(["sh", "-c", cmd]);
+    }
+
+    // both wait for the panel to finish closing, or it would flash on screen after unlock / resume
+    // Wrap a long-running helper so it ends with mochi. Quickshell leaves children running when it
+    // is killed, which would keep night light, a recording or a monitor going forever.
+    function tied(args: var): var {
+        return ["sh", "-c", 'if command -v setpriv >/dev/null 2>&1; then exec setpriv --pdeathsig TERM -- "$@"; else exec "$@"; fi', "sh", ...args];
+    }
+
+    function lock(): void {
+        Ui.afterClose(() => {
+            if (Config.session.lock.trim() === "mochi")
+                Lock.lock();
+            else
+                run(Config.session.lock);
+        });
+    }
+
+    function suspend(): void {
+        Ui.afterClose(() => run(Config.session.suspend));
+    }
+
+    function logout(): void {
+        Ui.close();
+        if (Config.session.logout)
+            run(Config.session.logout);
+        else
+            Hypr.exit();
+    }
+
+    function reboot(): void {
+        Ui.close();
+        run(Config.session.reboot);
+    }
+
+    function poweroff(): void {
+        Ui.close();
+        run(Config.session.poweroff);
+    }
+}

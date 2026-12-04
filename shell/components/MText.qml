@@ -1,0 +1,53 @@
+import QtQuick
+import qs.theme
+
+Text {
+    id: root
+
+    // Center by the glyphs' real bounds instead of the font's line box (digits in most fonts
+    // sit above the middle of the line). Use for short labels centered in pills and badges.
+    property bool optical: false
+
+    // Big text (clock digits...) is drawn from the glyphs' real outlines: Qt's default renderer
+    // scales a small pre-made glyph, which leaves ragged edges and turns hairline details (the
+    // sharp tip inside a 9) into gray smears at these sizes. A same-color outline thickens the
+    // glyphs by a hair, which closes slivers thinner than a pixel (they'd show as a stray dot).
+    // Not for text colored word by word (the outline takes the base color).
+    readonly property bool big: font.pixelSize >= 40
+    renderType: big ? Text.CurveRendering : Text.QtRendering
+    style: big && textFormat !== Text.StyledText && textFormat !== Text.RichText ? Text.Outline : Text.Normal
+    styleColor: color
+    color: Colors.surfaceContent
+    font.family: Style.font
+    font.pixelSize: Style.textMd
+    verticalAlignment: Text.AlignVCenter
+    elide: Text.ElideRight
+
+    Behavior on color {
+        CAnim {}
+    }
+
+    // A "1" is centered by its outline, but its flag reaches left while the eye follows the stem,
+    // so it reads as sitting right of center: nudge it back (half as much when it leads 10-19).
+    readonly property real oneNudge: !optical ? 0 : text === "1" ? font.pixelSize * 0.075 : /^1\d$/.test(text) ? font.pixelSize * 0.035 : 0
+
+    transform: Translate {
+        readonly property real dpr: root.Window.window?.devicePixelRatio ?? 1
+
+        x: root.optical ? Math.round((root.width / 2 - (digits.tightBoundingRect.x + digits.tightBoundingRect.width / 2) - root.oneNudge) * dpr) / dpr : 0
+        y: root.optical ? Math.round((root.height / 2 - (glyphs.ascent + digits.tightBoundingRect.y + digits.tightBoundingRect.height / 2)) * dpr) / dpr : 0
+    }
+
+    FontMetrics {
+        id: glyphs
+
+        font: root.font
+    }
+
+    TextMetrics {
+        id: digits
+
+        font: root.font
+        text: root.optical ? root.text : ""
+    }
+}

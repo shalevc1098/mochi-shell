@@ -1,0 +1,89 @@
+import QtQuick
+import qs.theme
+import qs.components
+
+// A row in a detail page: icon, two lines of text, optional trailing icon.
+Rectangle {
+    id: root
+
+    property string icon
+    property string title
+    property string subtitle
+    property string trailing: ""
+    property bool selected: false
+    property bool busy: false
+
+    signal clicked
+
+    width: parent?.width ?? 300
+    implicitHeight: 52
+    radius: Style.radiusMd
+    color: selected ? Colors.selected : Colors.alpha(Colors.selected, 0)
+    scale: area.held ? 0.97 : 1
+
+    Behavior on scale {
+        Anim {
+            kind: "press"
+        }
+    }
+    Behavior on color {
+        CAnim {}
+    }
+
+    StateLayer {
+        id: area
+
+        onClicked: root.clicked()
+    }
+
+    // the squish is for the row's shape: its icons and text stay at full size (scaled ones blur)
+    Icon {
+        id: lead
+
+        scale: 1 / root.scale
+        x: Style.gapMd
+        anchors.verticalCenter: parent.verticalCenter
+        icon: root.icon
+        size: 22
+        fill: root.selected ? 1 : 0
+        color: root.selected ? Colors.selectedContent : Colors.surfaceVariantContent
+        opacity: root.busy ? 0.4 : 1
+    }
+
+    Column {
+        scale: 1 / root.scale
+        anchors.left: lead.right
+        anchors.leftMargin: Style.gapMd
+        anchors.right: tail.left
+        anchors.rightMargin: Style.gapSm
+        anchors.verticalCenter: parent.verticalCenter
+
+        MText {
+            width: parent.width
+            text: root.title
+            font.weight: Font.Medium
+            color: root.selected ? Colors.selectedContent : Colors.surfaceContent
+        }
+
+        MText {
+            width: parent.width
+            visible: text !== ""
+            text: root.subtitle
+            font.pixelSize: Style.textXs
+            color: root.selected ? Colors.selectedContent : Colors.surfaceVariantContent
+        }
+    }
+
+    Icon {
+        id: tail
+
+        scale: 1 / root.scale
+        anchors.right: parent.right
+        anchors.rightMargin: Style.gapMd
+        anchors.verticalCenter: parent.verticalCenter
+        icon: root.trailing
+        visible: root.trailing !== ""
+        size: 18
+        color: Colors.surfaceVariantContent
+    }
+}

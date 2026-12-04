@@ -1,0 +1,55 @@
+{
+  lib,
+  stdenvNoCC,
+  makeWrapper,
+  quickshell,
+  matugen,
+  material-symbols,
+  wf-recorder,
+  wlsunset,
+  cava,
+  slurp,
+  util-linux,
+  python3,
+  tesseract,
+  # languages the screen tools can read (tesseract codes); each adds a few MB, all of them ~1 GB
+  ocrLanguages ? [ "eng" ],
+}:
+
+let
+  ocr = tesseract.override { enableLanguages = ocrLanguages; };
+in
+
+stdenvNoCC.mkDerivation {
+  pname = "mochi-shell";
+  version = "0.1.0";
+
+  src = ../shell;
+
+  nativeBuildInputs = [ makeWrapper ];
+
+  dontBuild = true;
+
+  installPhase = ''
+    runHook preInstall
+
+    mkdir -p $out/share/mochi-shell $out/bin
+    cp -r . $out/share/mochi-shell
+
+    # `mochi` runs the shell; `mochi ipc call <target> <fn>` talks to the running one.
+    makeWrapper ${lib.getExe' quickshell "qs"} $out/bin/mochi \
+      --set QS_CONFIG_PATH $out/share/mochi-shell \
+      --prefix PATH : ${lib.makeBinPath [ matugen ]} \
+      --suffix PATH : ${lib.makeBinPath [ wf-recorder wlsunset cava slurp util-linux python3 ocr ]}
+
+    runHook postInstall
+  '';
+
+  passthru.fonts = [ material-symbols ];
+
+  meta = {
+    description = "A soft, bouncy Material 3 desktop shell for Hyprland";
+    mainProgram = "mochi";
+    platforms = lib.platforms.linux;
+  };
+}

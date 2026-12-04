@@ -1,0 +1,171 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.config
+
+// Calendar events from `calendar.sources` (iCal links, files or folders), read by
+// helpers/agenda.py every `calendar.refresh` minutes. Shown in the calendar panel and At a
+// glance, with a notification `calendar.remind` minutes before each timed event.
+Singleton {
+    id: root
+
+    readonly property var sources: (Config.calendar.sources ?? []).filter(s => (s.url ?? "") !== "" || (s.path ?? "") !== "")
+    readonly property bool enabled: sources.length > 0
+    property var events: []      // { title, start, end, allDay, location, calendar, color }, by start
+    property var errors: []
+    property bool loading: false
+    property double lastRefresh: 0
+    property var reminded: ({})
+
+    // "y-m-d" of every day that has something on it, for the dots under the calendar's days
+    readonly property var busyDays: {
+        const out = {};
+        for (const e of events) {
+            const d = new Date(e.start);
+            const last = new Date(Math.max(e.start, e.end - 1));
+            for (let i = 0; i < 62 && d <= last; i++) {
+                out[key(d)] = true;
+                d.setDate(d.getDate() + 1);
+                d.setHours(0, 0, 0, 0);
+            }
+        }
+        return out;
+    }
+
+    function key(d: date): string {
+        return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    }
+
+    // everything on that day (all-day first, then by time)
+    function on(day: date): var {
+        const from = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+        // the next midnight, not +24 h: daylight-saving days are 23 or 25 hours long
+        const to = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+        return events.filter(e => e.start < to && e.end > from && !(e.end === e.start && e.start === to)).sort((a, b) => (b.allDay - a.allDay) || a.start - b.start);
+    }
+
+    // the next timed event that's on now or starts within `hours`
+    function upcoming(at: real, hours: real): var {
+        return events.find(e => !e.allDay && e.end > at && e.start - at < hours * 3600000) ?? null;
+    }
+
+    function timeRange(e: var): string {
+        if (e.allDay)
+            return "All day";
+        const fmt = Config.clock.use24h ? "HH:mm" : "h:mm AP";
+        return `${Qt.formatTime(new Date(e.start), fmt)} – ${Qt.formatTime(new Date(e.end), fmt)}`;
+    }
+
+    // "now", "in 20 min", "in 2 h", or the time
+    function relative(e: var, at: real): string {
+        if (e.start <= at)
+            return `until ${Qt.formatTime(new Date(e.end), Config.clock.use24h ? "HH:mm" : "h:mm AP")}`;
+        const min = Math.round((e.start - at) / 60000);
+        if (min < 1)
+            return "now";
+        if (min < 60)
+            return `in ${min} min`;
+        const h = Math.floor(min / 60), m = min % 60;
+        return m ? `in ${h} h ${m} min` : `in ${h} h`;
+    }
+
+    function refresh(): void {
+        // `sources` itself, not `enabled`: called from onSourcesChanged, before `enabled` follows
+        if (sources.length === 0) {
+            events = [];
+            errors = [];
+            return;
+        }
+        // the command is set here, not bound: from onSourcesChanged a binding could still hold the
+        // old list. Changed while a fetch runs: fetch again once it's done.
+        if (fetcher.running) {
+            fetcher.again = true;
+            return;
+        }
+        fetcher.command = ["python3", "-I", `${Quickshell.shellDir}/helpers/agenda.py`, JSON.stringify(sources), "45", "200"];
+        fetcher.running = true;
+    }
+
+    // --- reminders: a one-shot timer waits for the next one ---
+
+    function scheduleReminder(): void {
+        remind.stop();
+        const ahead = Config.calendar.remind * 60000;
+        if (ahead <= 0)
+            return;
+        const t = Date.now();
+        let next = Infinity;
+        for (const e of events)
+            if (!e.allDay && e.start > t && !reminded[e.title + e.start])
+                next = Math.min(next, e.start - ahead);
+        if (next < Infinity) {
+            remind.interval = Math.max(1, Math.min(86400000, next - t));
+            remind.start();
+        }
+    }
+
+    function sendReminders(): void {
+        const t = Date.now();
+        const ahead = Config.calendar.remind * 60000;
+        const done = Object.assign({}, reminded);
+        for (const e of events) {
+            const k = e.title + e.start;
+            if (e.allDay || done[k] || e.start <= t || e.start - ahead > t + 1000)
+                continue;
+            done[k] = true;
+            Notifs.notify("Calendar", "symbol:event", e.title, [relative(e, t), timeRange(e), e.location].filter(x => x).join(" · "));
+        }
+        reminded = done;
+        scheduleReminder();
+    }
+
+    readonly property int remindMinutes: Config.calendar.remind
+
+    onEventsChanged: scheduleReminder()
+    onRemindMinutesChanged: scheduleReminder()
+    onSourcesChanged: refresh()
+    Component.onCompleted: refresh()
+
+    Timer {
+        id: remind
+
+        onTriggered: root.sendReminders()
+    }
+
+    // refresh now and then; checking every minute also catches up after suspend
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.enabled
+        onTriggered: if (Date.now() - root.lastRefresh > Math.max(1, Config.calendar.refresh) * 60000)
+            root.refresh()
+    }
+
+    Process {
+        id: fetcher
+
+        property bool again: false
+
+        onRunningChanged: {
+            root.loading = running;
+            if (!running && again) {
+                again = false;
+                root.refresh();
+            }
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const out = JSON.parse(text);
+                    root.events = out.events ?? [];
+                    root.errors = out.errors ?? [];
+                } catch (e) {
+                    root.errors = ["The calendar helper failed (is python3 installed?)"];
+                }
+                root.lastRefresh = Date.now();
+            }
+        }
+    }
+}

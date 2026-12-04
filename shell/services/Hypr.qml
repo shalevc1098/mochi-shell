@@ -1,0 +1,190 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import qs.config
+
+// Hyprland dispatch helpers that work with both the classic and the Lua config syntax.
+Singleton {
+    id: root
+
+    readonly property bool lua: Hyprland.usingLua
+
+    function quote(s: string): string {
+        return String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    }
+
+    function focusWorkspace(id: var): void {
+        Hyprland.dispatch(lua ? `hl.dsp.focus({ workspace = "${quote(id)}" })` : `workspace ${id}`);
+    }
+
+    function addressOf(t: var): string {
+        const a = t?.lastIpcObject?.address || (t?.address ? `0x${t.address}` : "");
+        return a.startsWith("0x") ? a : `0x${a}`;
+    }
+
+    // Run a dispatcher, then put the cursor back where it was. Hyprland warps the cursor to the
+    // window that gets focus (unless cursor:no_warps), which yanks it out from under you while
+    // you're working in a panel, like dragging windows around the overview. Both go in one
+    // batch, so no frame shows the jump.
+    function dispatchStill(cmd: string): void {
+        const back = lua ? "hl.dsp.cursor.move({ x = $x, y = $y })" : "movecursor $x $y";
+        Quickshell.execDetached(["sh", "-c", 'p=$(hyprctl cursorpos) || exit 1; x=${p%%,*}; y=${p##* }; exec hyprctl --batch "dispatch $1 ; dispatch ' + back + '" >/dev/null', "sh", cmd]);
+    }
+
+    function run(cmd: string, still: var): void {
+        if (still)
+            dispatchStill(cmd);
+        else
+            Hyprland.dispatch(cmd);
+    }
+
+    // move a specific window to a workspace without following it (still: keep the cursor put)
+    function moveWindow(t: var, workspace: var, still: var): void {
+        const a = addressOf(t);
+        run(lua ? `hl.dsp.window.move({ workspace = "${quote(workspace)}", window = "address:${a}", follow = false })` : `movetoworkspacesilent ${workspace},address:${a}`, still);
+    }
+
+    // swap two windows' places in the layout
+    function swapWindows(a: var, b: var, still: var): void {
+        run(lua ? `hl.dsp.window.swap({ window = "address:${addressOf(a)}", target = "address:${addressOf(b)}" })` : `swapwindow address:${addressOf(b)}`, still);
+    }
+
+    function focusWindow(t: var): void {
+        const a = addressOf(t);
+        Hyprland.dispatch(lua ? `hl.dsp.focus({ window = "address:${a}" })` : `focuswindow address:${a}`);
+    }
+
+    function closeWindow(t: var, still: var): void {
+        const a = addressOf(t);
+        run(lua ? `hl.dsp.window.close({ window = "address:${a}" })` : `closewindow address:${a}`, still);
+    }
+
+    function exit(): void {
+        Hyprland.dispatch(lua ? "hl.dsp.exit()" : "exit");
+    }
+
+    // turn every monitor off (dpms) or back on
+    function dpms(on: bool): void {
+        Hyprland.dispatch(lua ? `hl.dsp.dpms({ action = "${on ? "enable" : "disable"}" })` : `dpms ${on ? "on" : "off"}`);
+    }
+
+    function exec(cmd: string): void {
+        Hyprland.dispatch(lua ? `hl.dsp.exec_cmd("${quote(cmd)}")` : `exec ${cmd}`);
+    }
+
+    // Layer rules for mochi's own surfaces: blur behind them (where they're see-through), blur
+    // what's really behind them rather than the wallpaper (xray off), and no compositor
+    // open/close animation, since mochi animates itself. Re-applied whenever the
+    // Hyprland config reloads, because that drops rules added at runtime.
+    readonly property string barNamespace: "^mochi-bar$"
+    readonly property string otherNamespaces: "^mochi-(panels|notifications|osd|dock)$"
+    // desktop widgets sit on the wallpaper: xray blur (just the wallpaper, which Hyprland blurs
+    // once and reuses) keeps a ticking clock from re-blurring the screen on every frame
+    readonly property string desktopNamespace: "^mochi-desktop$"
+    // the screen-area picker is a still frame of the screen: it must appear at once, unblurred
+    readonly property string snipRule: 'hl.layer_rule({ ["no_anim"] = true, ["match"] = { ["namespace"] = "^mochi-snip$" } })'
+
+    // Blur only where a surface is about as opaque as its background: just below the background's
+    // opacity. A lower threshold also blurs behind the half-transparent anti-aliased edge of
+    // rounded shapes, and with xray that edge picks up the wallpaper as a colored rim.
+    function ignoreAlpha(opacity: real): string {
+        return Math.max(0.01, Math.min(0.95, opacity - 0.05)).toFixed(2);
+    }
+
+    function rule(ns: string, xray: bool, opacity: real): string {
+        return `hl.layer_rule({ ["blur"] = ${Config.appearance.blur}, ["ignore_alpha"] = ${ignoreAlpha(opacity)}, ["xray"] = ${xray}, ["no_anim"] = true, ["match"] = { ["namespace"] = "${ns}" } })`;
+    }
+
+    // Layer rules only affect surfaces created after them, so the bar waits for this.
+    property bool rulesReady: false
+
+    function applyRules(): void {
+        const blur = Config.appearance.blur;
+        if (Hyprland.usingLua) {
+            rulesProc.command = ["sh", "-c", `hyprctl eval ${quoteSh(rule(barNamespace, Config.appearance.barXray, Config.bar.opacity))} ; hyprctl eval ${quoteSh(rule(otherNamespaces, Config.appearance.panelXray, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(rule(desktopNamespace, true, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(snipRule)}`];
+        } else {
+            const all = "^mochi-(bar|panels|notifications|osd|dock|desktop)$";
+            rulesProc.command = ["hyprctl", "--batch", `keyword layerrule ${blur ? "blur" : "unset"},${all} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.bar.opacity)},${barNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${otherNamespaces} ; keyword layerrule noanim,${all} ; keyword layerrule xray ${Config.appearance.barXray ? 1 : 0},${barNamespace} ; keyword layerrule xray ${Config.appearance.panelXray ? 1 : 0},${otherNamespaces} ; keyword layerrule xray 1,${desktopNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${desktopNamespace} ; keyword layerrule noanim,^mochi-snip$`];
+        }
+        rulesProc.running = true;
+    }
+
+    function quoteSh(s: string): string {
+        return `'${s.replace(/'/g, "'\\''")}'`;
+    }
+
+    Process {
+        id: rulesProc
+
+        onExited: root.rulesReady = true
+    }
+
+    // Lua configs: as soon as the IPC knows it's Lua. Classic configs: shortly after start.
+    Connections {
+        target: Hyprland
+
+        function onUsingLuaChanged(): void {
+            if (Hyprland.usingLua && !root.rulesReady)
+                root.applyRules();
+        }
+    }
+
+    Timer {
+        running: true
+        interval: 700
+        onTriggered: if (!root.rulesReady)
+            root.applyRules()
+    }
+
+    // never keep the bar hidden if hyprctl is missing or hangs
+    Timer {
+        running: true
+        interval: 2500
+        onTriggered: root.rulesReady = true
+    }
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event: HyprlandEvent): void {
+            if (event.name === "configreloaded")
+                root.applyRules();
+        }
+    }
+
+    Connections {
+        target: Config.appearance
+
+        function onBlurChanged(): void {
+            root.applyRules();
+        }
+        function onBarXrayChanged(): void {
+            root.applyRules();
+        }
+        function onPanelXrayChanged(): void {
+            root.applyRules();
+        }
+        function onPanelOpacityChanged(): void {
+            reapply.restart();
+        }
+    }
+
+    Connections {
+        target: Config.bar
+
+        function onOpacityChanged(): void {
+            reapply.restart();
+        }
+    }
+
+    // opacity sliders fire on every step; apply once they settle
+    Timer {
+        id: reapply
+
+        interval: 400
+        onTriggered: root.applyRules()
+    }
+}

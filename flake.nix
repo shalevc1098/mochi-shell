@@ -1,0 +1,48 @@
+{
+  description = "mochi-shell: a soft, bouncy Material 3 desktop shell for Hyprland, built on Quickshell";
+
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    quickshell = {
+      url = "git+https://git.outfoxxed.me/outfoxxed/quickshell";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs =
+    { self, nixpkgs, quickshell }:
+    let
+      systems = [ "x86_64-linux" "aarch64-linux" ];
+      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system} system);
+    in
+    {
+      packages = forAllSystems (
+        pkgs: system: {
+          mochi-shell = pkgs.callPackage ./nix/package.nix {
+            quickshell = quickshell.packages.${system}.default;
+          };
+          default = self.packages.${system}.mochi-shell;
+        }
+      );
+
+      homeManagerModules.default = import ./nix/hm-module.nix self;
+      homeManagerModules.mochi-shell = self.homeManagerModules.default;
+
+      devShells = forAllSystems (
+        pkgs: system: {
+          default = pkgs.mkShell {
+            packages = [
+              quickshell.packages.${system}.default
+              pkgs.matugen
+              pkgs.kdePackages.qtdeclarative # qmllint / qmlls
+            ];
+            shellHook = ''
+              echo "mochi-shell dev: run 'qs -p ./shell' (hot reloads on save)"
+            '';
+          };
+        }
+      );
+
+      formatter = forAllSystems (pkgs: _: pkgs.nixfmt-rfc-style);
+    };
+}

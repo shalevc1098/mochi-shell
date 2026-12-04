@@ -1,0 +1,77 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import qs.services
+import qs.theme
+import qs.components
+
+// This month, today in a filled circle.
+WCard {
+    id: root
+
+    required property var widget
+    readonly property date today: Time.now
+    readonly property int weekStart: Qt.locale().firstDayOfWeek % 7
+    readonly property var days: {
+        const first = new Date(today.getFullYear(), today.getMonth(), 1);
+        const offset = (first.getDay() - weekStart + 7) % 7;
+        const out = [];
+        for (let i = 0; i < 42; i++)
+            out.push(new Date(today.getFullYear(), today.getMonth(), 1 - offset + i));
+        // drop a trailing week that's entirely next month
+        return out[35].getMonth() !== today.getMonth() ? out.slice(0, 35) : out;
+    }
+
+    MText {
+        text: Qt.formatDate(root.today, "MMMM yyyy")
+        color: Colors.primary
+        font.pixelSize: Style.textXl
+        font.weight: Font.DemiBold
+    }
+
+    Grid {
+        columns: 7
+        columnSpacing: 2
+        rowSpacing: 2
+
+        Repeater {
+            model: 7
+
+            MText {
+                required property int index
+
+                width: 40
+                horizontalAlignment: Text.AlignHCenter
+                text: Qt.locale().dayName((root.weekStart + index) % 7, 1).slice(0, 2)
+                color: Colors.surfaceVariantContent
+                font.pixelSize: Style.textXs
+                font.weight: Font.Medium
+            }
+        }
+
+        Repeater {
+            model: root.days
+
+            Rectangle {
+                id: day
+
+                required property date modelData
+                readonly property bool isToday: modelData.toDateString() === root.today.toDateString()
+                readonly property bool inMonth: modelData.getMonth() === root.today.getMonth()
+
+                width: 40
+                height: 36
+                radius: height / 2
+                color: isToday ? Colors.primary : "transparent"
+
+                MText {
+                    anchors.centerIn: parent
+                    text: day.modelData.getDate()
+                    color: day.isToday ? Colors.primaryContent : day.inMonth ? Colors.surfaceContent : Colors.outline
+                    font.pixelSize: Style.textMd
+                    font.weight: day.isToday ? Font.Bold : Font.Normal
+                }
+            }
+        }
+    }
+}
