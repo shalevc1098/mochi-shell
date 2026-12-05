@@ -1,8 +1,9 @@
 name: Claude Review
 
-# Reviews a pull request when it's opened or marked ready, and again when the owner or a
-# collaborator comments `/claude review` (text after it is an optional focus). Review only: it
-# reads the code and posts comments, never edits, pushes or approves.
+# Reviews a PR by the owner or a collaborator when it's opened and on
+# every push to it, and anyone's PR when the owner or a collaborator comments `/claude review`
+# (text after it is an optional focus). One review per PR at a time: a newer trigger cancels the
+# running one. Review only: it reads the code and posts comments, never edits, pushes or approves.
 #
 # Off until the CLAUDE_CODE_OAUTH_TOKEN secret exists (runs are skipped, not failed). To turn it on:
 #   claude setup-token
@@ -11,7 +12,7 @@ name: Claude Review
 
 on:
   pull_request_target:
-    types: [opened, ready_for_review]
+    types: [opened, synchronize]
   issue_comment:
     types: [created]
 
@@ -20,19 +21,30 @@ permissions: {}
 jobs:
   gate:
     if: >-
-      (github.event_name == 'pull_request_target' && !github.event.pull_request.draft) ||
-      (github.event.issue.pull_request && startsWith(github.event.comment.body, '/claude review') &&
-       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request && startsWith(github.event.comment.body, '/claude review'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
       pull-requests: write
     outputs:
+      allowed: ${{ steps.who.outputs.allowed }}
       enabled: ${{ steps.token.outputs.enabled }}
       pr: ${{ github.event.pull_request.number || github.event.issue.number }}
       actor: ${{ github.event.pull_request.user.login || github.event.comment.user.login }}
-      request: ${{ github.event.comment.body || 'Automatic review of a new pull request.' }}
+      request: ${{ github.event.comment.body || 'Automatic review of an opened or updated pull request.' }}
     steps:
+      # the PR's author for a push, the commenter for `/claude review`: the owner or a collaborator
+      - name: Check who asked
+        id: who
+        env:
+          ROLE: ${{ github.event.pull_request.author_association || github.event.comment.author_association }}
+        run: |
+          case "$ROLE" in
+            OWNER|MEMBER|COLLABORATOR) echo "allowed=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "allowed=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
       - name: Check for the token
         id: token
         env:
@@ -50,15 +62,16 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALLOWED: ${{ steps.who.outputs.allowed }}
           ENABLED: ${{ steps.token.outputs.enabled }}
           COMMENT_ID: ${{ github.event.comment.id }}
         run: |
-          [ "$ENABLED" = true ] && content=eyes || content=confused
+          if [ "$ALLOWED" != true ]; then content=-1; elif [ "$ENABLED" = true ]; then content=eyes; else content=confused; fi
           gh api -X POST "repos/${{ github.repository }}/issues/comments/$COMMENT_ID/reactions" -f "content=$content"
 
   review:
     needs: gate
-    if: needs.gate.outputs.enabled == 'true'
+    if: needs.gate.outputs.allowed == 'true' && needs.gate.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
