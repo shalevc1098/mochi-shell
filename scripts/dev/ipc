@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Call the dev instance's IPC: scripts/dev/ipc panel toggle control
+# (every argument a function takes is needed: `record toggle ""`, not `record toggle`)
+. "$(dirname "$0")/common.sh"
+for _ in $(seq 10); do
+    out=$("$QS" -p "$SHELL_DIR" ipc call "$@" 2>&1)
+    echo "$out" | grep -q "Not ready" || break
+    sleep 0.5
+done
+echo "$out"

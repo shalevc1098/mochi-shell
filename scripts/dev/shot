@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Screenshot a region: scripts/dev/shot NAME "x,y wxh" [scale = 0.6] -> $XDG_RUNTIME_DIR/mochi-dev/NAME.png
+# grim hangs while the screens are off: check `pgrep -a hyprlock` and `hyprctl -j monitors` first.
+. "$(dirname "$0")/common.sh"
+timeout 8 grim -g "$2" -s "${3:-0.6}" "$DEV_DIR/$1.png" && echo "$DEV_DIR/$1.png"

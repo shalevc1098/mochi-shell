@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# The dev instance's log since the last call (-a: all of it), last N lines (default 30).
+. "$(dirname "$0")/common.sh"
+n=$(cat "$DEV_DIR/logpos" 2>/dev/null || echo 0)
+[ "$1" = "-a" ] && { n=0; shift; }
+total=$(wc -l < "$LOG")
+sed 's/\x1b\[[0-9;]*m//g' "$LOG" | tail -n +"$((n + 1))" | grep -viE "xkbcommon|compose|playerctld|mpris|upower" | tail -"${1:-30}"
+echo "$total" > "$DEV_DIR/logpos"

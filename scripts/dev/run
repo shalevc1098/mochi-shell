@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Restart the dev instance (hot reload misses some edits), wait, and print new warnings.
+#   scripts/dev/run [seconds to wait = 5] [warning lines = 15]
+. "$(dirname "$0")/common.sh"
+for p in $(dev_pids); do kill "$p"; done
+for _ in $(seq 25); do [ -z "$(dev_pids)" ] && break; sleep 0.2; done
+( setsid "$QS" -p "$SHELL_DIR" > "$LOG" 2>&1 < /dev/null & disown )
+sleep "${1:-5}"
+echo 0 > "$DEV_DIR/logpos"
+echo "instances: $(dev_pids | wc -l)"
+# (the usual noise of running beside another shell left out)
+sed 's/\x1b\[[0-9;]*m//g' "$LOG" | grep -iE "warn|error|caused by" \
+    | grep -viE "xkbcommon|compose|qt.svg|playerctld|portal|Registration|notification server|polkit|upower|mpris" \
+    | head -"${2:-15}"

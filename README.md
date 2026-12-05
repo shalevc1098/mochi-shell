@@ -361,7 +361,11 @@ mochi ipc call desktop edit | done | toggle | undo | redo   # arrange desktop wi
 ```
 nix develop
 qs -p ./shell        # hot reloads on every save
+scripts/dev/run      # or: restart it and show new warnings (also ipc, log, cfgset, click, shot)
 ```
+
+`AGENTS.md` has the project's layout, conventions and the gotchas learned so far, for people and
+AI assistants alike (`CLAUDE.md` and `GEMINI.md` point to it).
 
 ## License
 

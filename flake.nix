@@ -35,9 +35,12 @@
               quickshell.packages.${system}.default
               pkgs.matugen
               pkgs.kdePackages.qtdeclarative # qmllint / qmlls
+              pkgs.grim # scripts/dev/shot
+              pkgs.python3 # scripts/dev/cfgset, the helpers
             ];
             shellHook = ''
-              echo "mochi-shell dev: run 'qs -p ./shell' (hot reloads on save)"
+              echo "mochi-shell dev: run 'qs -p ./shell' (hot reloads on save), or scripts/dev/run"
+              echo "notes for people and AI assistants: AGENTS.md"
             '';
           };
         }

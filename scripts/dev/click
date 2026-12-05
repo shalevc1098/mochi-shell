@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Click at logical px X Y (left, or `right` / `middle`), then put the pointer back.
+#   scripts/dev/click 1468 698 [right]      (needs hyprctl and ydotool; KEEP=1 leaves it there)
+P0=$(hyprctl cursorpos)
+B=0xC0
+case "$3" in right) B=0xC1 ;; middle) B=0xC2 ;; esac
+hyprctl dispatch "hl.dsp.cursor.move({ x = $1, y = $2 })" > /dev/null
+sleep "${DELAY:-0.2}"
+ydotool click "$B" > /dev/null 2>&1
+if [ -z "$KEEP" ]; then
+    sleep 0.15
+    hyprctl dispatch "hl.dsp.cursor.move({ x = ${P0%%,*}, y = ${P0##*, } })" > /dev/null
+fi
