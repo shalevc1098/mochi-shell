@@ -35,7 +35,7 @@ Text {
         readonly property real dpr: root.Window.window?.devicePixelRatio ?? 1
 
         x: root.optical ? Math.round((root.width / 2 - (digits.tightBoundingRect.x + digits.tightBoundingRect.width / 2) - root.oneNudge) * dpr) / dpr : 0
-        y: root.optical ? Math.round((root.height / 2 - (glyphs.ascent + digits.tightBoundingRect.y + digits.tightBoundingRect.height / 2)) * dpr) / dpr : 0
+        y: root.optical ? Math.round((root.height / 2 - (glyphs.ascent + line.tightBoundingRect.y + line.tightBoundingRect.height / 2)) * dpr) / dpr : 0
     }
 
     FontMetrics {
@@ -49,5 +49,15 @@ Text {
 
         font: root.font
         text: root.optical ? root.text : ""
+    }
+
+    // Up and down, numbers are centered by all ten digits' ink, not each one's own: a 2 sits flat
+    // on the baseline while a 3 or 5 dips a hair below it, so each was nudged differently and the
+    // 2 in the workspace numbers sat a pixel low. All digits now share one baseline.
+    TextMetrics {
+        id: line
+
+        font: root.font
+        text: !root.optical ? "" : /^\d+$/.test(root.text) ? "0123456789" : root.text
     }
 }

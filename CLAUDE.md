@@ -208,6 +208,8 @@ Command name: `mochi`.
   test with `replay.command` set to its store path, or a stub script.
 - A save that waits for a quiet moment must not restart its timer on every change: screen time
   restarted it every 10 s tick, so it never saved. Save on a repeating timer while dirty.
+- `MText { optical: true }` centers a short label by its ink: across by its own glyphs, up and down
+  by all ten digits' ink for numbers (each digit's own ink put the workspace 2 a pixel low).
 - Put a Material Symbols icon next to its label with `IconLabel` (buttons, section titles, menu
   rows): it measures the gap from the glyph's ink (glyphs carry different side padding, so one
   spacing gave each button a different gap) and centers the icon on the label's capitals (by
