@@ -56,11 +56,12 @@ Singleton {
         Config.notifications.rules = rules;
     }
 
-    function add(n: var, fake: var, quiet: bool): void {
+    // returns the item (null when muted), so mochi can take its own message away later
+    function add(n: var, fake: var, quiet: bool): var {
         const rule = ruleFor(n?.appName ?? fake?.appName ?? "");
         if (rule === "mute") {
             n?.dismiss();
-            return;
+            return null;
         }
         const hush = dnd || rule === "quiet";
         const existing = n ? list.find(i => i.notification === n) : null;
@@ -70,7 +71,7 @@ Singleton {
                 existing.fresh = true;
             existing.popup = !quiet && (!hush || existing.critical);
             existing.restart();
-            return;
+            return existing;
         }
         const item = itemComponent.createObject(root, {
             notification: n,
@@ -84,6 +85,7 @@ Singleton {
             popupScreen = Hyprland.focusedMonitor?.name ?? "";
             item.fresh = Ui.panel !== "notifications";
         }
+        return item;
     }
 
     readonly property string stateFile: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mochi-shell/notifications.json`
@@ -346,8 +348,11 @@ Singleton {
                 if (!action)
                     return;
                 // Quickshell dismisses a non-resident notification itself once an action runs
-                // (closing it again here logged "Cannot close destroyed notification")
+                // (closing it again here logged "Cannot close destroyed notification"); mochi's
+                // own (fake) ones close here
                 action.invoke();
+                if (!notification)
+                    dismiss();
             }
         }
     }

@@ -44,8 +44,11 @@ Singleton {
     Connections {
         target: Hyprland
 
+        // Every wtype run (the on-screen keyboard's keys) makes a virtual keyboard that announces
+        // its own keymap ("none", "error"): that isn't the layout changing, and reading it popped
+        // the layout OSD on each key. A real switch is announced by the physical keyboards too.
         function onRawEvent(event: HyprlandEvent): void {
-            if (event.name === "activelayout")
+            if (event.name === "activelayout" && !event.data.startsWith("hl-virtual-keyboard-"))
                 root.refresh();
         }
     }

@@ -163,6 +163,16 @@ Column {
             icon: "keyboard_capslock"
         },
         {
+            id: "lyrics",
+            label: "Lyrics",
+            icon: "lyrics"
+        },
+        {
+            id: "submap",
+            label: "Key mode (submap)",
+            icon: "keyboard_command_key"
+        },
+        {
             id: "visualizer",
             label: "Audio visualizer",
             icon: "graphic_eq"
@@ -201,6 +211,21 @@ Column {
             id: "wallpaper",
             label: "Wallpaper",
             icon: "wallpaper"
+        },
+        {
+            id: "recognize",
+            label: "What's this song",
+            icon: "graphic_eq"
+        },
+        {
+            id: "osk",
+            label: "On-screen keyboard",
+            icon: "keyboard"
+        },
+        {
+            id: "ai",
+            label: "AI chat",
+            icon: "auto_awesome"
         },
         {
             id: "settings",

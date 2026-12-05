@@ -18,6 +18,7 @@ Singleton {
         { id: "panel:media", group: "Open", label: "Media", icon: "music_note" },
         { id: "panel:notifications", group: "Open", label: "Notifications", icon: "notifications" },
         { id: "panel:notes", group: "Open", label: "Notes", icon: "sticky_note_2" },
+        { id: "panel:ai", group: "Open", label: "AI chat", icon: "auto_awesome" },
         { id: "panel:system", group: "Open", label: "System monitor", icon: "monitoring" },
         { id: "panel:screentime", group: "Open", label: "Screen time", icon: "hourglass_bottom" },
         { id: "switcher:next", group: "Open", label: "Window switcher", icon: "tab" },
@@ -33,9 +34,11 @@ Singleton {
         { id: "toggle:theme", group: "Toggle", label: "Dark / light theme", icon: "dark_mode" },
         { id: "toggle:mute", group: "Toggle", label: "Mute", icon: "volume_off" },
         { id: "toggle:micmute", group: "Toggle", label: "Mute microphone", icon: "mic_off" },
+        { id: "toggle:osk", group: "Toggle", label: "On-screen keyboard", icon: "keyboard" },
         { id: "media:playpause", group: "Media", label: "Play / pause", icon: "play_pause" },
         { id: "media:next", group: "Media", label: "Next track", icon: "skip_next" },
         { id: "media:previous", group: "Media", label: "Previous track", icon: "skip_previous" },
+        { id: "media:recognize", group: "Media", label: "What's this song?", icon: "graphic_eq" },
         { id: "volume:up", group: "Adjust", label: "Volume up", icon: "volume_up" },
         { id: "volume:down", group: "Adjust", label: "Volume down", icon: "volume_down" },
         { id: "brightness:up", group: "Adjust", label: "Brightness up", icon: "brightness_high" },
@@ -107,9 +110,16 @@ Singleton {
             case "micmute":
                 Audio.toggleMicMute();
                 return;
+            case "osk":
+                Osk.toggle(screen);
+                return;
             }
             return;
         case "media":
+            if (what === "recognize") {
+                Recognize.start("");
+                return;
+            }
             if (!Players.active)
                 return;
             if (what === "playpause")

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
+import qs.config
 import qs.services
 import qs.theme
 
@@ -11,6 +12,7 @@ Rectangle {
 
     property var player: Players.active
     property real artSize: 112
+    property bool extras: false // the media panel's own buttons: lyrics, what's this song
     // what the text, seek bar and buttons need at least; a small art size doesn't squeeze them
     readonly property real contentMin: title.implicitHeight + artist.implicitHeight + (seek.visible ? seek.height : 0) + controls.height + info.spacing * 3
     readonly property real innerHeight: Math.max(artSize, contentMin)
@@ -151,6 +153,26 @@ Rectangle {
                 icon: "swap_horiz"
                 size: 36
                 onClicked: Players.cycle()
+            }
+
+            IconButton {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.extras && Config.lyrics.enabled
+                icon: "lyrics"
+                size: 36
+                toggled: Config.lyrics.panel
+                onClicked: Config.lyrics.panel = !Config.lyrics.panel
+            }
+
+            // "what's this song?": listens a few seconds, the answer comes as a notification
+            IconButton {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.extras
+                icon: Recognize.busy ? "hearing" : "graphic_eq"
+                size: 36
+                toggled: Recognize.busy
+                enabled: !Recognize.busy
+                onClicked: Recognize.start("")
             }
         }
     }

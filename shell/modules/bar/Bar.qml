@@ -154,6 +154,10 @@ Item {
             return batteryC;
         case "vpn":
             return vpnC;
+        case "submap":
+            return submapC;
+        case "lyrics":
+            return lyricsC;
         case "visualizer":
             return visualizerC;
         case "screentime":
@@ -164,6 +168,9 @@ Item {
         case "screenshot":
         case "colorpicker":
         case "wallpaper":
+        case "recognize":
+        case "osk":
+        case "ai":
         case "settings":
             return quickC;
         case "spacer":
@@ -487,6 +494,22 @@ Item {
         id: vpnC
 
         VpnChip {
+            bar: root
+        }
+    }
+
+    Component {
+        id: lyricsC
+
+        LyricsChip {
+            bar: root
+        }
+    }
+
+    Component {
+        id: submapC
+
+        SubmapChip {
             bar: root
         }
     }

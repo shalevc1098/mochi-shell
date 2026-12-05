@@ -39,17 +39,17 @@
   capsule, the active pill stretches as it travels, and past the last slot the strip slides
   along), focused window, clock, now playing, tray, CPU & RAM, keyboard layout, clipboard,
   keep awake, status icons, power. Optional modules: running apps (taskbar), network speed,
-  volume, brightness, Bluetooth, notification bell, battery, Caps / Num Lock, audio visualizer
+  volume, brightness, Bluetooth, notification bell, battery, Caps / Num Lock, Hyprland key mode (submap), audio visualizer
   (cava), one-tap night light / dark-light / power mode / screenshot / color picker / wallpaper /
   settings buttons, spacers and separators, your own **custom modules** (icon, text, click and
-  scroll commands, live command output) and **plugins** (your own QML widgets, below). Rest the pointer on a module for a tooltip. Three styles
+  scroll commands, live command output) and **plugins** (your own QML widgets, or ones from the catalog in Settings, below). Rest the pointer on a module for a tooltip. Three styles
   (islands / floating / solid), top or bottom, and nearly every size, color, spacing and shadow is adjustable.
 - **Panels** grow out of the chip that opened them and bounce into place:
   - **Launcher**: apps (fuzzy, with desktop actions like "New private window"), open windows,
     shell actions (lock, reboot, settings, ...), `=` calculator, `>` run a command,
     `;` clipboard history with image previews and pins (Ctrl+P keeps an entry on top for good;
     choosing one pastes it into the app you were in, or only copies it if you turn that off),
-    `:` emoji and symbols (Enter copies), `?` web search.
+    `:` emoji and symbols (Enter copies), `/` files and folders, `?` web search.
   - **Control center**: quick actions (area / screen / annotated screenshots, color picker,
     text from the screen, screen recording, wallpaper), volume and mic with device pickers and per-app volume,
     monitor brightness over DDC, Wi-Fi, Bluetooth, do not disturb, keep awake, night light,
@@ -63,12 +63,22 @@
     and a live process list (search, sort by CPU or memory, end or force-kill).
   - **Keyboard layouts** (click the layout pill; right click cycles).
   - Clicking the network / Bluetooth / volume icon opens the control center on that page.
-  - **Calendar** with weather (now, next hours, next days), **media player**, **tray menus**,
+  - **Calendar** with weather (now, next hours, next days), **media player** (with the song's
+    lyrics from lrclib.net, timed to the music; click a line to jump there, and a **what's this
+    song?** button that names the music playing, or around you, through Shazam), **tray menus**,
     **power menu** (pick and order its buttons, restart into the firmware setup, an optional
     countdown before logout / restart / shutdown, number keys 1-9), **wallpaper picker**, **keybind cheatsheet** (read from your Hyprland config),
-    **window overview** with live previews, and **settings** with pages for everything.
+    **window overview** with live previews, an **on-screen keyboard** (types into whatever has
+    the keyboard; sticky Shift / Ctrl / Alt / Super, keys repeat while held), an **AI chat**
+    sidebar (Claude, OpenAI, Gemini, OpenRouter, Ollama on your own computer, or any
+    OpenAI-compatible service; your key stays in your keyring), and **settings**
+    with pages for everything.
+  - **Welcome steps** the first time mochi runs: colors (wallpaper or a ready-made theme), the
+    bar's place and style, and how bouncy things are. Again any time from Settings > System.
 - **Lock screen** (opt-in): blurred wallpaper, clock, weather, password dots that pop in, a
   shake on a wrong password, media and power buttons. `mochi ipc call lock preview` to try it safely.
+- **Login screen** (opt-in, NixOS + greetd): the lock screen's look in the colors, wallpaper and
+  picture of whoever's picked, with a user and session picker and power buttons.
 - **Dock** (opt-in): pinned + running apps, magnify wave, launch bounce, window dots, auto-hide.
 - **Notifications**: full daemon with popups you can fling away, actions, images, quick reply
   for chat apps, a bell with the unread count that opens the history (grouped by app, survives
@@ -114,7 +124,10 @@
 - **Bluetooth battery** of connected headphones and the like, in the bar and the control center,
   with a warning when it runs low.
 - **Rounded screen corners**, **weather** in the bar.
-- **Material You colors** from your wallpaper via matugen, cross-faded on change.
+- **Material You colors** from your wallpaper via matugen, cross-faded on change, or a
+  ready-made theme (Catppuccin, Gruvbox, Nord, Tokyo Night, Rosé Pine, Dracula, Everforest).
+- **Other apps match the shell**: GTK 3 / 4 (libadwaita), Qt (qt5ct / qt6ct), kitty, foot,
+  Alacritty and Ghostty get color files to include, plus your own templates.
 - **One knob for motion**: `animation.bounce` goes from calm to jelly, `animation.speed` scales it all.
 
 ## Install (flake + home-manager)
@@ -159,6 +172,20 @@ back to its default. Maps like `bar.widgets` merge with what Settings has.
 Only one notification daemon can run at a time, so stop any other shell or daemon
 (mako, dunst, swaync, ...) before switching.
 
+### Login screen (NixOS)
+
+mochi can also be your login screen: greetd runs a small Hyprland with a screen that looks like
+mochi's lock screen. In your NixOS config (not home-manager):
+
+```nix
+imports = [ inputs.mochi-shell.nixosModules.greeter ];
+programs.mochi-shell.greeter.enable = true; # turns on greetd
+```
+
+Each user's mochi leaves their colors, a copy of their wallpaper and their picture in
+`/var/lib/mochi-greeter/users/<name>` (turn that off with `session.greeterSync`), since the login
+screen can't read anyone's home. It remembers who logged in last and with which session.
+
 ## Hyprland (Lua config)
 
 ```lua
@@ -168,19 +195,32 @@ hl.bind("SUPER + N", hl.dsp.exec_cmd("mochi ipc call panel toggle control"))
 hl.bind("SUPER + Escape", hl.dsp.exec_cmd("mochi ipc call session toggle"))
 hl.bind("SUPER + Tab", hl.dsp.exec_cmd("mochi ipc call overview toggle"))
 hl.bind("SUPER + V", hl.dsp.exec_cmd("mochi ipc call launcher clipboard"))
+hl.bind("SUPER + F", hl.dsp.exec_cmd("mochi ipc call launcher search /"))       -- find files
 hl.bind("SUPER + slash", hl.dsp.exec_cmd("mochi ipc call keybinds toggle"))
 hl.bind("SUPER + W", hl.dsp.exec_cmd("mochi ipc call wallpaper toggle"))
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("mochi ipc call snip text"))   -- read / translate / search an area
 hl.bind("ALT + Tab", hl.dsp.exec_cmd("mochi ipc call switcher next"))         -- window switcher
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd("mochi ipc call switcher prev"))
 hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("mochi ipc call replay save"))      -- save the replay buffer
+hl.bind("SUPER + ALT + S", hl.dsp.exec_cmd("mochi ipc call recognize start"))  -- what's this song?
 ```
 
 The volume popup reacts to PipeWire directly, so your existing `wpctl` volume keys keep working.
 
-To use the built-in lock screen, set `session.lock` to `mochi` (Settings > System) and point
-hypridle at it: `lock_cmd = mochi ipc call lock lock`. Try it first with
-`mochi ipc call lock preview`, which doesn't lock anything.
+To use the built-in lock screen, set `session.lock` to `mochi` (Settings > System). If an idle
+daemon such as hypridle locks your screen, have it run `mochi ipc call lock lock` (in hypridle:
+`lock_cmd = mochi ipc call lock lock`); or let mochi handle idle itself (`idle.*`). Try the lock
+screen first with `mochi ipc call lock preview`, which doesn't lock anything.
+
+### Niri and Sway
+
+mochi is made for Hyprland, but it runs under Niri and Sway (or i3) too: the bar's workspaces
+and window title, launching apps, logging out and turning the screens off follow whichever one
+you run (Niri through `niri msg --json event-stream`, Sway through its IPC). Start it from
+their config (`spawn-at-startup "mochi"` / `exec mochi`) and bind keys to the same
+`mochi ipc call ...` commands. Hyprland-only parts stay Hyprland-only: blur, the window
+overview, the keybind cheatsheet, the key mode, the keyboard layout pill, monitor settings and
+the taskbar, dock and window switcher (they read Hyprland's window list).
 
 ## Configure
 
@@ -199,7 +239,10 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | --- | --- |
 | `theme.mode` | `dark` / `light` |
 | `theme.palette` | `crisp` (neutral surfaces, solid accents, outlines, solid hover) or `tonal` (Material 3 tinted containers) |
-| `theme.source` | `wallpaper` (matugen on your wallpaper) or `color` (`theme.seedColor`) |
+| `theme.source` | `wallpaper` (matugen on your wallpaper), `color` (`theme.seedColor`) or `preset` (`theme.preset`) |
+| `theme.preset` | a ready-made theme: `catppuccin` `gruvbox` `nord` `tokyonight` `rosepine` `dracula` `everforest` (dark or light by `theme.mode`) |
+| `theme.apps` | apps that get the shell's colors: `gtk` `gtk3` `qt` `kitty` `foot` `alacritty` `ghostty`. Each is a file in `~/.local/state/mochi-shell/colors` that you include once from the app's config (Settings → Colors → Other apps shows the line); kitty reloads by itself |
+| `theme.templates` | your own: `[{ "input": "~/x.tmpl", "output": "~/.config/x/colors" }]`, with `{{primary}}`, `{{on_primary}}`, `{{color0}}`..`{{color15}}`, `{{mode}}` filled in (`.strip` drops the `#`, `.rgb` gives `r, g, b`) |
 | `theme.scheme` | matugen scheme: `scheme-tonal-spot`, `scheme-expressive`, `scheme-vibrant`, ... |
 | `theme.wallpaperFile` | file containing the current wallpaper path (else `awww`/`swww query` is used) |
 | `animation.bounce` | 0 = no overshoot, 1 = Material 3 Expressive, 2+ = jelly; drives every bounce: panels, the workspace pill, bar islands, tiles, the dock's launch hop, the ringing bell, the lock screen's shake |
@@ -220,7 +263,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `bar.screens` | monitors that get a bar (empty = all) |
 | `bar.widgets` | per-widget settings by the widget's id (`clock`, or `clock#2` for a second one): `actions` for `left` / `middle` / `right` / `scrollUp` / `scrollDown`, each `default`, `none`, an action (`panel:calendar`, `toggle:dnd`, `media:next`, `volume:up`, `workspace:next`, `tool:screenshot`, …) or `cmd:<command>`; its own `padding`, `gap`, `iconSize`, `textScale` over the bar's; and what it shows (clock `timeFormat` / `dateFormat` / `showDate`, `showValue`, workspaces `style`, a plugin's options) (Settings → Bar → Layout → the tune button on a widget) |
 | `bar.monitors` | per-monitor changes by monitor name: `enabled`, `position`, `style`, `height`, `margin`, `left` / `center` / `right` (Settings → Layout → Monitors) |
-| `bar.left/center/right` extra modules | `weather` `privacy` `avatar` `cpu` `memory` `gpu` `temperature` `disk` `taskbar` `netspeed` `vpn` `volume` `brightness` `bluetooth` `notifications` `notes` `screentime` `battery` `lockkeys` `visualizer` `nightlight` `theme` `powerprofile` `screenshot` `colorpicker` `wallpaper` `settings` `spacer` `separator` `custom:N` `plugin:<folder>` |
+| `bar.left/center/right` extra modules | `weather` `privacy` `avatar` `cpu` `memory` `gpu` `temperature` `disk` `taskbar` `netspeed` `vpn` `volume` `brightness` `bluetooth` `notifications` `notes` `screentime` `battery` `lockkeys` `submap` `lyrics` `visualizer` `nightlight` `theme` `powerprofile` `screenshot` `colorpicker` `wallpaper` `recognize` `osk` `ai` `settings` `spacer` `separator` `custom:N` `plugin:<folder>` |
 | `bar.taskbar.*` | `scope` (`monitor` `workspace` `all`), `group` (one icon per app) |
 | `bar.netSpeed.*` / `bar.lockKeys.*` | `download`, `upload`, `bits` / `caps`, `num`, `hideWhenOff` |
 | `bar.visualizer.*` / `bar.spacerWidth` | `bars`, `onlyWhilePlaying` (needs cava) / width of `spacer` |
@@ -229,21 +272,29 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `appearance.text.*` / `appearance.gaps.*` / `appearance.corners.*` | the sizes everything is built from (the scales above multiply them): text `xs` `sm` `md` `lg` `xl` `xxl` `huge`; gaps `xs` … `xl`, `buttonIcon`, `titleIcon`, `appIcon`, `tileIcon`, `launcherIcon`; corners `xs` … `xl` |
 | `appearance.advancedSettings` | Settings also shows its advanced sections |
 | `animation.timing.*` | ms (at speed 1) of `fast`, `normal`, `slow`, `fadeFast`, `fade`, `fadeSlow`, `exit`, `close`, `emphasized`, `press` |
-| `panels.*` | `gap` (from the bar), `edge` (from the screen edges), `radius`, and the width / height of the control center, calendar, media player, system monitor, settings, notes, keybinds, tray menu, keyboard layouts, screen text and screen time |
+| `panels.*` | `gap` (from the bar), `edge` (from the screen edges), `radius`, and the width / height of the control center, calendar, media player (and `lyricsHeight`), AI chat (`aiHeight` 0: full height), system monitor, settings, notes, keybinds, welcome steps, tray menu, keyboard layouts, screen text and screen time |
 | `launcher.width` / `launcher.rowHeight`, `notifications.panelWidth` / `notifications.gap`, `osd.width` / `osd.height` / `osd.bottom`, `clock.panelWidth` / `clock.panelHeight`, `wallpaper.pickerWidth` / `wallpaper.pickerHeight`, `polkit.width`, `session.lockFieldWidth` / `lockFieldHeight` / `lockMediaWidth` | sizes of those panels and popups |
 | `dock.padding` / `dock.gap` / `dock.margin` / `dock.dotWidth` / `dock.focusedDotWidth` | the dock's padding, icon gap, distance from the edge, window dots |
 | `desktop.noteWidth` `todoWidth` `weatherWidth` `mediaWidth` `visualizerWidth` `visualizerHeight` | base sizes of those desktop widgets (each placed one has its own scale too) |
 | `theme.modeCommand` | run on every dark / light switch so apps follow (`{mode}` = dark / light), e.g. your own `theme {mode}` script |
 | `theme.modeFile` | follow dark / light from a file your theme script writes (changes from it don't re-run `modeCommand`) |
 | `session.*` | `lock` (a command, or `mochi` for the built-in lock screen), `lockPam`, suspend, logout, reboot, poweroff, `firmware` (restart into the UEFI setup) |
+| `plugins.catalog` | where Settings' plugin catalog comes from (a URL to a JSON list like [`plugins/index.json`](plugins/index.json)) |
+| `session.greeterSync` | leave your colors, wallpaper and picture for mochi's login screen (only when the NixOS greeter module is on) |
 | `session.buttons` / `session.countdown` / `session.showShortcuts` | the power menu's buttons in order (`lock` `sleep` `logout` `restart` `shutdown` `firmware`) / seconds logout, restart and shutdown wait (press again to go now; 0 = off) / each button's number key on it (the keys work either way) |
 | `launcher.*` | `maxResults`, `terminal`, `windows`, `actions`, `calculator`, `webSearch`, `searchUrl` |
+| `launcher.files` / `launcher.fileFolders` | `/` in the launcher finds files and folders by name (Enter opens one, Shift+Enter the folder it's in) / where it looks (`["~"]`; hidden folders, and with `fd` what git ignores, are skipped) |
 | `weather.*` | `enabled`, `location` (city; empty = from IP), `fahrenheit`, `refreshMinutes` |
 | `wallpaper.*` | `dir`, `command` (`{path}` = the picture), `columns` |
+| `wallpaper.perMonitor` / `wallpaper.monitorCommand` | each screen its own picture: the picker sets it on the screen it's open on (also `mochi ipc call wallpaper setOn <path> <monitor>`) / the command for one screen (`{monitor}` = its name; colors follow the last one picked) |
 | `tools.*` | screenshot / annotate / color picker commands, `recordDir`, `recordAudio`, `recordMode` (`area` `screen`) |
 | `tools.ocrLanguages` | pins the tesseract languages the screen tools read, `eng+deu` (`""` = the installed ones, each tried alone and together, best read kept; which are installed: the home-manager `ocrLanguages` option) |
 | `tools.translateTo` / `tools.translateFrom` | language codes to translate into (`""` = the system's language) and from (`""` = detect it); pick from all ~250 of Google Translate's languages in the screen-text panel or Settings |
 | `tools.translateRecent` | the last picked target languages, shown first in the picker |
+| `lyrics.*` | `enabled` (look songs up on lrclib.net), `panel` (under the media panel's player), `offset` (ms; + shows each line sooner), `barWidth` (the widest the `lyrics` bar module gets: it shows the line being sung at that line's width, and slides a longer one along); lyrics are kept in `~/.cache/mochi-shell/lyrics` |
+| `recognize.*` | `source` (`system`: what the computer plays, or `mic`), `seconds` (how long it listens); "what's this song?" records that long with pw-record, asks Shazam through songrec and deletes the recording |
+| `osk.*` | the on-screen keyboard: `reserve` (push windows up; off, it floats over them), `height`, `width` (at most); it sends keys with wtype |
+| `ai.*` | the AI chat: `provider` (`anthropic` `openai` `gemini` `openrouter` `ollama` `custom`), `model` (empty: the provider's default, Claude Opus 5.5 for Anthropic), `baseUrl` (needed for `custom`), `system` (what the model is told first), `keepChat` (saved in `~/.local/state/mochi-shell/ai-chat.json`), `maxTokens` (Claude); keys are set in Settings > AI chat and kept in your keyring (else a private file), or read from `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` |
 | `nightLight.temperature` / `brightness.*` | night light kelvin / DDC brightness `enabled`, `linked`, `step` |
 | `displays.keep` / `displays.monitors` | re-apply the kept monitor settings after every Hyprland start / reload / what's kept (set from Settings > Displays) |
 | `calendar.sources` | `[{ "name": "Work", "url": "https://...ics" }, { "name": "Home", "path": "~/calendars/home" }, { "name": "iCloud", "kind": "caldav", "caldav": "caldav.icloud.com", "user": "me@icloud.com", "account": "<id>", "hidden": [] }]`; sign in to an account from Settings > System > Calendars (the password goes to the keyring through `secret-tool`, or without one to `~/.local/state/mochi-shell/calendar-secrets.json`, readable only by you; `hidden`: its calendars switched off) |
@@ -315,6 +366,22 @@ files in the folder, press "Reload mochi" there (or `mochi ipc call plugins relo
 
 `examples/plugins/uptime` is the plugin above, ready to copy into the plugins folder.
 
+### The catalog
+
+Settings > Bar > Plugins > Get plugins lists plugins people share, with an Install / Update /
+Remove button each. The list is [`plugins/index.json`](plugins/index.json) in this repo (another
+one can be set in `plugins.catalog`); add yours there in a pull request:
+
+```json
+{ "id": "uptime", "name": "Uptime", "icon": "timer", "description": "How long this computer has been on",
+  "author": "you", "repo": "you/your-repo", "ref": "main", "path": "uptime", "version": "1" }
+```
+
+`id` is the folder it's installed as (lowercase letters, digits, `-` and `_`), `path` the folder
+in your repo that holds its `plugin.json`, `ref` a branch or tag. Raise `version` when you change
+it, and people see an Update button. A plugin runs inside the shell with all of its rights:
+only plugins whose code was read get in.
+
 ## Blur
 
 With `appearance.blur` on, mochi registers its own Hyprland layer rule at startup (and again
@@ -328,6 +395,7 @@ open / close animation (mochi animates itself). Lower Settings > Look > Shell op
 ```
 mochi ipc call launcher toggle
 mochi ipc call launcher clipboard
+mochi ipc call launcher search "/notes"        # opened with this typed (/ files, : emoji, = math)
 mochi ipc call panel toggle control|notifications|calendar|media|session|settings
 mochi ipc call settings open colors|bar|barSpacing|layout|dock|... # any page id (Settings.qml `pages`)
 mochi ipc call settings search "text"           # Settings with this search
@@ -345,9 +413,13 @@ mochi ipc call plugins list | reload            # the plugins found / restart mo
 mochi ipc call overview toggle
 mochi ipc call switcher next | prev | commit | cancel   # Alt + Tab (letting go of Alt commits)
 mochi ipc call replay save | start | stop | toggle | isRunning
+mochi ipc call recognize start | mic | isBusy   # what's this song? (the answer comes as a notification)
+mochi ipc call osk toggle | open | hide | isOpen   # the on-screen keyboard, on the focused screen
+mochi ipc call ai toggle | ask "question" | stop | newChat   # the AI chat
 mochi ipc call screentime toggle | today        # the panel / today's time per app
 mochi ipc call calendar refresh | today | next | errors   # fetch now / today's events / the next one within a day
 mochi ipc call wallpaper toggle | random | set /path/to/image
+mochi ipc call wallpaper setOn /path/to/image DP-1   # on one screen
 mochi ipc call keybinds toggle
 mochi ipc call system toggle cpu|memory
 mochi ipc call lock lock | preview | endPreview

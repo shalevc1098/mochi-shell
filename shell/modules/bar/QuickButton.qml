@@ -5,18 +5,21 @@ import qs.services
 import qs.theme
 import qs.components
 
-// One-tap buttons: nightlight | theme | powerprofile | screenshot | colorpicker | wallpaper | settings
+// One-tap buttons: nightlight | theme | powerprofile | screenshot | colorpicker | wallpaper | recognize | osk | ai | settings
 //  - nightlight: toggles night light
 //  - theme: switches dark / light
 //  - powerprofile: cycles power profiles (right click: balanced)
 //  - screenshot: area (right click: whole screen, middle click: annotate)
 //  - colorpicker: picks a color to the clipboard
 //  - wallpaper: opens the wallpaper picker (right click: random wallpaper)
+//  - recognize: what's this song? (right click: through the microphone)
+//  - osk: shows / hides the on-screen keyboard
+//  - ai: opens the AI chat
 //  - settings: opens settings
 Chip {
     id: root
 
-    tip: ({ nightlight: "Night light", theme: "Dark / light theme", powerprofile: "Power mode", screenshot: "Screenshot an area", colorpicker: "Pick a color", wallpaper: "Wallpapers", settings: "Settings" })[root.kind] ?? ""
+    tip: ({ nightlight: "Night light", theme: "Dark / light theme", powerprofile: "Power mode", screenshot: "Screenshot an area", colorpicker: "Pick a color", wallpaper: "Wallpapers", recognize: Recognize.busy ? "Listening..." : "What's this song?", osk: "On-screen keyboard", ai: "AI chat", settings: "Settings" })[root.kind] ?? ""
 
     required property string kind
     readonly property int profile: PowerProfiles.profile
@@ -27,8 +30,13 @@ Chip {
         case "powerprofile":
             return profile !== PowerProfile.Balanced;
         case "wallpaper":
+        case "ai":
         case "settings":
             return Ui.isOpen(kind, bar.screen?.name);
+        case "recognize":
+            return Recognize.busy;
+        case "osk":
+            return Osk.open;
         }
         return false;
     }
@@ -46,6 +54,12 @@ Chip {
             return "colorize";
         case "wallpaper":
             return "wallpaper";
+        case "recognize":
+            return Recognize.busy ? "hearing" : "graphic_eq";
+        case "osk":
+            return "keyboard";
+        case "ai":
+            return "auto_awesome";
         case "settings":
             return "settings";
         }
@@ -89,9 +103,18 @@ Chip {
             break;
         case "wallpaper":
             if (right)
-                Wall.random();
+                Wall.random(Config.wallpaper.perMonitor ? root.bar.screen?.name ?? "" : "");
             else
                 bar.toggle("wallpaper", root);
+            break;
+        case "recognize":
+            Recognize.start(right ? "mic" : "");
+            break;
+        case "osk":
+            Osk.toggle(root.bar.screen?.name ?? "");
+            break;
+        case "ai":
+            bar.toggle("ai", root);
             break;
         case "settings":
             bar.toggle("settings", root);

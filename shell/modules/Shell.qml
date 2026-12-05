@@ -15,6 +15,7 @@ import qs.modules.media
 import qs.modules.tray
 import qs.modules.session
 import qs.modules.settings
+import qs.modules.welcome
 import qs.modules.wallpaper
 import qs.modules.keybinds
 import qs.modules.overview
@@ -24,6 +25,7 @@ import qs.modules.notifications
 import qs.modules.polkit
 import qs.modules.clock
 import qs.modules.notes
+import qs.modules.ai
 import qs.modules.snip
 import qs.modules.switcher
 import qs.modules.screentime
@@ -146,8 +148,18 @@ Variants {
             visible: here || anyActive
             // a dimming panel takes the whole screen; the others leave the bars usable (click
             // another chip to switch panels)
+            // the on-screen keyboard's strip stays out of it, so typing into a panel works and
+            // tapping a key doesn't count as a click outside the panel
+            readonly property real oskSpace: Osk.open && Osk.screen === (scope.modelData?.name ?? "") ? Osk.space : 0
             mask: Region {
                 item: overlay.modal ? everything : root
+
+                Region {
+                    y: overlay.height - overlay.oskSpace
+                    width: overlay.width
+                    height: overlay.oskSpace
+                    intersection: Intersection.Subtract
+                }
             }
             WlrLayershell.namespace: "mochi-panels"
             WlrLayershell.layer: WlrLayer.Overlay
@@ -158,6 +170,7 @@ Variants {
 
             Rectangle {
                 anchors.fill: parent
+                anchors.bottomMargin: overlay.oskSpace
                 visible: overlay.dim > 0.001
                 color: Colors.scrim
                 opacity: 0.38 * overlay.dim
@@ -285,6 +298,13 @@ Variants {
                     barSpace: scope.zone
                     barTop: scope.barTop
                 }
+                Welcome {
+                    id: welcome
+
+                    screenName: scope.modelData?.name ?? ""
+                    barSpace: scope.zone
+                    barTop: scope.barTop
+                }
                 Overview {
                     id: overview
 
@@ -314,6 +334,11 @@ Variants {
                     barTop: scope.barTop
                 }
                 NotesPanel {
+                    screenName: scope.modelData?.name ?? ""
+                    barSpace: scope.zone
+                    barTop: scope.barTop
+                }
+                AiPanel {
                     screenName: scope.modelData?.name ?? ""
                     barSpace: scope.zone
                     barTop: scope.barTop

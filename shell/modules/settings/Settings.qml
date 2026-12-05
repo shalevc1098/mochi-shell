@@ -190,6 +190,36 @@ Popout {
             advanced: false
         },
         {
+            id: "music",
+            label: "Music",
+            icon: "music_note",
+            parent: "",
+            group: "Popups and panels",
+            hint: "Lyrics, what's this song",
+            aliases: ["media", "player", "shazam", "recognize", "identify"],
+            advanced: false
+        },
+        {
+            id: "ai",
+            label: "AI chat",
+            icon: "auto_awesome",
+            parent: "",
+            group: "Popups and panels",
+            hint: "Provider, model, API key",
+            aliases: ["assistant", "claude", "chatgpt", "openai", "gemini", "ollama", "llm"],
+            advanced: false
+        },
+        {
+            id: "osk",
+            label: "On-screen keyboard",
+            icon: "keyboard",
+            parent: "",
+            group: "Popups and panels",
+            hint: "Typing by tapping",
+            aliases: ["virtual keyboard", "touch", "tablet"],
+            advanced: false
+        },
+        {
             id: "lockScreen",
             label: "Lock screen",
             icon: "lock",
@@ -329,7 +359,7 @@ Popout {
     readonly property int pageAdvancedCount: index.filter(e => e.page === pages[page]?.id && e.advanced && !e.isSection).length
     onPageChanged: pageAdvanced = false
     property bool confirmReset: false
-    readonly property var components: [colorsPage, shapePage, panelsPage, motionPage, wallpaperPage, desktopPage, barPage, barSpacingPage, modulesPage, layoutPage, pluginsPage, notificationsPage, appsPage, osdPage, dockPage, launcherPage, switcherPage, lockScreenPage, idlePage, polkitPage, powerPage, alarmsPage, calendarsPage, weatherPage, automationPage, displaysPage, profilesPage, systemPage]
+    readonly property var components: [colorsPage, shapePage, panelsPage, motionPage, wallpaperPage, desktopPage, barPage, barSpacingPage, modulesPage, layoutPage, pluginsPage, notificationsPage, appsPage, osdPage, dockPage, launcherPage, switcherPage, musicPage, aiPage, oskPage, lockScreenPage, idlePage, polkitPage, powerPage, alarmsPage, calendarsPage, weatherPage, automationPage, displaysPage, profilesPage, systemPage]
 
     // the power menu's buttons keep their order whatever is switched on or off
     function toggleSessionButton(id: string): void {
@@ -360,6 +390,13 @@ Popout {
     function setBarDensity(name: string): void {
         barDensityKeys.forEach((k, i) => Config.bar[k] = barDensities[name][i]);
     }
+    // the on-screen keyboard's Size presets: [height, width]
+    readonly property var oskSizes: ({
+            Small: [240, 900],
+            Medium: [Config.defaultOf("osk.height"), Config.defaultOf("osk.width")],
+            Large: [360, 1400]
+        })
+    readonly property string oskSize: Object.keys(oskSizes).find(n => Config.osk.height === oskSizes[n][0] && Config.osk.width === oskSizes[n][1]) ?? ""
 
     function pageIndex(id: string): int {
         return pages.findIndex(p => p.id === id || p.aliases.includes(id));
@@ -1253,7 +1290,7 @@ Popout {
 
                 SettingRow {
                     label: "Color source"
-                    description: Config.theme.source === "wallpaper" ? (Colors.wallpaper.replace(new RegExp(`^${Quickshell.env("HOME")}(?=/)`), "~") || "No wallpaper found") : "Pick a seed color below"
+                    description: Config.theme.source === "wallpaper" ? (Colors.wallpaper.replace(new RegExp(`^${Quickshell.env("HOME")}(?=/)`), "~") || "No wallpaper found") : Config.theme.source === "preset" ? "Pick a theme below" : "Pick a seed color below"
                     keys: ["theme.source"]
                     // ~ for home, like the other paths on this page
 
@@ -1267,6 +1304,10 @@ Popout {
                             {
                                 value: "color",
                                 label: "Color"
+                            },
+                            {
+                                value: "preset",
+                                label: "Theme"
                             }
                         ]
                         onPicked: v => Config.theme.source = v
@@ -1323,6 +1364,17 @@ Popout {
                 }
 
                 SettingRow {
+                    visible: Config.theme.source === "preset"
+                    label: "Theme"
+                    description: "A ready-made color theme, in its dark or light version"
+                    keys: ["theme.preset"]
+                    wide: true
+
+                    ThemePicker {}
+                }
+
+                SettingRow {
+                    visible: Config.theme.source !== "preset"
                     label: "Palette style"
                     description: "How the colors are drawn from the source: calm, vivid, playful..."
                     keys: ["theme.scheme"]
@@ -1348,6 +1400,7 @@ Popout {
                 }
 
                 SettingRow {
+                    visible: Config.theme.source !== "preset"
                     label: "Contrast"
                     description: "Higher makes text and outlines stand out more"
                     keys: ["theme.contrast"]
@@ -1377,6 +1430,37 @@ Popout {
                         placeholder: "The wallpaper"
                         onCommitted: v => Config.theme.wallpaper = v.trim()
                     }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Other apps"
+                icon: "format_paint"
+
+                SettingRow {
+                    label: "Color other apps"
+                    description: "GTK, Qt and terminals get the shell's colors. You add one line to each app's own config, once."
+                    keys: ["theme.apps"]
+                    wide: true
+
+                    AppColorList {}
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Color templates"
+                icon: "description"
+                advanced: true
+
+                SettingRow {
+                    label: "Your own templates"
+                    description: "Any text file with color names in it, written out with the shell's colors"
+                    keys: ["theme.templates"]
+                    wide: true
+
+                    ColorTemplates {}
                 }
             }
         }
@@ -2169,6 +2253,36 @@ Popout {
                 }
 
                 SettingRow {
+                    label: "Welcome width"
+                    description: "How wide the welcome steps open"
+                    keys: ["panels.welcomeWidth"]
+
+                    Stepper {
+                        value: Config.panels.welcomeWidth
+                        from: 480
+                        to: 1200
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.panels.welcomeWidth = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Welcome height"
+                    description: "How tall the welcome steps open"
+                    keys: ["panels.welcomeHeight"]
+
+                    Stepper {
+                        value: Config.panels.welcomeHeight
+                        from: 400
+                        to: 1000
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.panels.welcomeHeight = v
+                    }
+                }
+
+                SettingRow {
                     label: "Tray menu width"
                     description: "How wide tray icons' menus open"
                     keys: ["panels.trayMenuWidth"]
@@ -2548,6 +2662,17 @@ Popout {
                 }
 
                 SettingRow {
+                    label: "Each screen its own"
+                    description: "The picker sets the picture on the screen it's open on, not on all of them"
+                    keys: ["wallpaper.perMonitor"]
+
+                    MSwitch {
+                        checked: Config.wallpaper.perMonitor
+                        onToggled: Config.wallpaper.perMonitor = !Config.wallpaper.perMonitor
+                    }
+                }
+
+                SettingRow {
                     label: "Set command"
                     description: "{path} becomes the picture"
                     keys: ["wallpaper.command"]
@@ -2556,6 +2681,19 @@ Popout {
                     TextSetting {
                         value: Config.wallpaper.command
                         onCommitted: v => Config.wallpaper.command = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Set command for one screen"
+                    description: "Used when each screen has its own: {monitor} becomes the screen's name"
+                    keys: ["wallpaper.monitorCommand"]
+                    visible: Config.wallpaper.perMonitor
+                    wide: true
+
+                    TextSetting {
+                        value: Config.wallpaper.monitorCommand
+                        onCommitted: v => Config.wallpaper.monitorCommand = v
                     }
                 }
 
@@ -4248,6 +4386,42 @@ Popout {
 
             Section {
                 width: parent.width
+                title: "Get plugins"
+                icon: "download"
+
+                SettingRow {
+                    label: "Plugin catalog"
+                    description: "Plugins people share, ready to install, update or remove"
+                    wide: true
+
+                    PluginCatalog {}
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Catalog"
+                icon: "list_alt"
+                advanced: true
+
+                SettingRow {
+                    label: "Catalog address"
+                    description: "Where the plugin list comes from (a JSON file at an http(s) address)"
+                    keys: ["plugins.catalog"]
+                    wide: true
+
+                    TextSetting {
+                        value: Config.plugins.catalog
+                        onCommitted: v => {
+                            Config.plugins.catalog = v.trim();
+                            Plugins.fetchCatalog();
+                        }
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
                 title: "Custom modules"
                 icon: "terminal"
 
@@ -4971,8 +5145,8 @@ Popout {
 
                 SettingRow {
                     label: "Also search"
-                    description: "Besides apps: open windows, shell actions, a calculator, the web"
-                    keys: ["launcher.windows", "launcher.actions", "launcher.calculator", "launcher.webSearch"]
+                    description: "Besides apps: open windows, shell actions, a calculator, the web, your files (type / first)"
+                    keys: ["launcher.windows", "launcher.actions", "launcher.calculator", "launcher.webSearch", "launcher.files"]
                     wide: true
 
                     Flow {
@@ -4980,7 +5154,7 @@ Popout {
                         spacing: Style.gapXs
 
                         Repeater {
-                            model: [["windows", "Open windows"], ["actions", "Shell actions"], ["calculator", "Calculator"], ["webSearch", "Web search"]]
+                            model: [["windows", "Open windows"], ["actions", "Shell actions"], ["calculator", "Calculator"], ["webSearch", "Web search"], ["files", "Files"]]
 
                             MButton {
                                 required property var modelData
@@ -5016,6 +5190,20 @@ Popout {
                     TextSetting {
                         value: Config.launcher.searchUrl
                         onCommitted: v => Config.launcher.searchUrl = v
+                    }
+                }
+
+                SettingRow {
+                    label: "File search folders"
+                    description: "Where / looks, separated by commas. Hidden folders are skipped"
+                    keys: ["launcher.fileFolders"]
+                    visible: Config.launcher.files
+                    wide: true
+
+                    TextSetting {
+                        value: Config.launcher.fileFolders.join(", ")
+                        placeholder: "~"
+                        onCommitted: v => Config.launcher.fileFolders = v.split(",").map(t => t.trim()).filter(t => t)
                     }
                 }
             }
@@ -5248,6 +5436,417 @@ Popout {
     }
 
     Component {
+        id: musicPage
+
+        Column {
+            spacing: Style.gapLg
+
+            Section {
+                width: parent.width
+                title: "Lyrics"
+                icon: "lyrics"
+
+                SettingRow {
+                    label: "Lyrics"
+                    description: "Looks up the song playing on lrclib.net, timed to the music when it can"
+                    keys: ["lyrics.enabled"]
+
+                    MSwitch {
+                        checked: Config.lyrics.enabled
+                        onToggled: Config.lyrics.enabled = !Config.lyrics.enabled
+                    }
+                }
+
+                SettingRow {
+                    label: "In the media panel"
+                    description: "Under the player; the lyrics button there shows and hides them too"
+                    keys: ["lyrics.panel"]
+                    visible: Config.lyrics.enabled
+
+                    MSwitch {
+                        checked: Config.lyrics.panel
+                        onToggled: Config.lyrics.panel = !Config.lyrics.panel
+                    }
+                }
+
+                SettingRow {
+                    label: "Timing"
+                    description: "Shows each line sooner (+) or later (-) if they're off for your player"
+                    keys: ["lyrics.offset"]
+                    visible: Config.lyrics.enabled
+
+                    Stepper {
+                        value: Config.lyrics.offset
+                        from: -3000
+                        to: 3000
+                        step: 100
+                        suffix: " ms"
+                        onMoved: v => Config.lyrics.offset = v
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "What's this song"
+                icon: "graphic_eq"
+
+                SettingRow {
+                    label: "Listen to"
+                    description: "What the computer plays, or the microphone for music around you (Shazam names it)"
+                    keys: ["recognize.source"]
+
+                    Choice {
+                        value: Config.recognize.source
+                        options: [
+                            {
+                                value: "system",
+                                label: "This computer"
+                            },
+                            {
+                                value: "mic",
+                                label: "Microphone"
+                            }
+                        ]
+                        onPicked: v => Config.recognize.source = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Listen for"
+                    description: "Longer is surer, shorter answers sooner"
+                    keys: ["recognize.seconds"]
+
+                    Stepper {
+                        value: Config.recognize.seconds
+                        from: 3
+                        to: 30
+                        step: 1
+                        suffix: " s"
+                        onMoved: v => Config.recognize.seconds = v
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Sizes"
+                icon: "straighten"
+                advanced: true
+
+                SettingRow {
+                    label: "Lyrics height"
+                    description: "How tall the lyrics under the media panel's player are"
+                    keys: ["panels.lyricsHeight"]
+
+                    Stepper {
+                        value: Config.panels.lyricsHeight
+                        from: 120
+                        to: 800
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.panels.lyricsHeight = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Lyrics on the bar"
+                    description: "The widest the lyrics bar module gets; longer lines slide along"
+                    keys: ["lyrics.barWidth"]
+
+                    Stepper {
+                        value: Config.lyrics.barWidth
+                        from: 120
+                        to: 800
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.lyrics.barWidth = v
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: aiPage
+
+        Column {
+            spacing: Style.gapLg
+
+            Component.onCompleted: Ai.checkKey(Ai.provider.id)
+
+            Section {
+                width: parent.width
+                title: "AI chat"
+                icon: "auto_awesome"
+
+                SettingRow {
+                    label: "Provider"
+                    description: "Who answers: a service with your own API key, or Ollama on this computer"
+                    keys: ["ai.provider"]
+                    wide: true
+
+                    Choice {
+                        options: Ai.providers.map(p => ({
+                                    value: p.id,
+                                    label: p.label
+                                }))
+                        value: Ai.provider.id
+                        onPicked: v => {
+                            Config.ai.provider = v;
+                            Config.ai.model = "";
+                            Config.ai.baseUrl = "";
+                            Ai.keyNote = "";
+                            Ai.checkKey(v);
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "API key"
+                    description: "Kept in your keyring (or a private file), never in your settings file"
+                    visible: Ai.provider.id !== "ollama"
+                    wide: true
+
+                    Column {
+                        width: parent.width
+                        spacing: Style.gapSm
+
+                        MText {
+                            width: parent.width
+                            readonly property var have: Ai.keys[Ai.provider.id]
+                            text: Ai.keyNote || (have === undefined ? "Checking..." : have.saved ? "A key is saved" : have.env ? `Using ${Ai.provider.env} from your environment` : Ai.provider.keyAt ? `No key yet: get one at ${Ai.provider.keyAt}` : "No key (fine if the service needs none)")
+                            color: Colors.surfaceVariantContent
+                            font.pixelSize: Style.textXs
+                        }
+
+                        Row {
+                            width: parent.width
+                            spacing: Style.gapSm
+
+                            TextSetting {
+                                id: keyField
+
+                                width: parent.width - (forget.visible ? forget.width + Style.gapSm : 0)
+                                password: true
+                                placeholder: (Ai.keys[Ai.provider.id]?.saved ?? false) ? "Paste a new key to replace it" : "Paste your key, then Enter"
+                                clearOnCommit: true
+                                onCommitted: v => Ai.saveKey(Ai.provider.id, v)
+                            }
+                            MButton {
+                                id: forget
+
+                                visible: Ai.keys[Ai.provider.id]?.saved ?? false
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Remove"
+                                icon: "delete"
+                                variant: "outlined"
+                                buttonHeight: 32
+                                onClicked: {
+                                    Ai.keyNote = "";
+                                    Ai.forgetKey(Ai.provider.id);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Address"
+                    description: "Where the service answers (an OpenAI-compatible API, ending in /v1 for most)"
+                    keys: ["ai.baseUrl"]
+                    visible: Ai.provider.id === "ollama" || Ai.provider.id === "custom" || Config.ai.baseUrl !== ""
+                    wide: true
+
+                    TextSetting {
+                        value: Config.ai.baseUrl
+                        placeholder: Ai.provider.base || "https://..."
+                        onCommitted: v => Config.ai.baseUrl = v.trim()
+                    }
+                }
+
+                SettingRow {
+                    label: "Model"
+                    description: "Which of the provider's models answers; type its name or pick it from the list"
+                    keys: ["ai.model"]
+                    wide: true
+
+                    ModelPicker {}
+                }
+
+                SettingRow {
+                    label: "Instructions"
+                    description: "What the model is told before every chat (tone, language, length)"
+                    keys: ["ai.system"]
+                    wide: true
+
+                    TextSetting {
+                        value: Config.ai.system
+                        placeholder: "Nothing"
+                        onCommitted: v => Config.ai.system = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Keep the chat"
+                    description: "Saves the conversation on this computer until you start a new one"
+                    keys: ["ai.keepChat"]
+
+                    MSwitch {
+                        checked: Config.ai.keepChat
+                        onToggled: Config.ai.keepChat = !Config.ai.keepChat
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Sizes"
+                icon: "straighten"
+                advanced: true
+
+                SettingRow {
+                    label: "Longest answer"
+                    description: "Claude: the most tokens one answer can take, its thinking included"
+                    keys: ["ai.maxTokens"]
+
+                    Stepper {
+                        value: Config.ai.maxTokens
+                        from: 1024
+                        to: 128000
+                        step: 1024
+                        suffix: " tokens"
+                        onMoved: v => Config.ai.maxTokens = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Chat width"
+                    description: "How wide the AI chat sidebar is"
+                    keys: ["panels.aiWidth"]
+
+                    Stepper {
+                        value: Config.panels.aiWidth
+                        from: 320
+                        to: 1200
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.panels.aiWidth = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Chat height"
+                    description: "0 makes it as tall as the screen"
+                    keys: ["panels.aiHeight"]
+
+                    Stepper {
+                        value: Config.panels.aiHeight
+                        from: 0
+                        to: 2000
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.panels.aiHeight = v
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: oskPage
+
+        Column {
+            spacing: Style.gapLg
+
+            Section {
+                width: parent.width
+                title: "On-screen keyboard"
+                icon: "keyboard"
+
+                SettingRow {
+                    label: "Show it"
+                    description: "Or from the launcher, a bar button (Bar > Modules) or a key: mochi ipc call osk toggle"
+
+                    MButton {
+                        text: Osk.open ? "Hide" : "Show"
+                        icon: Osk.open ? "keyboard_hide" : "keyboard"
+                        variant: "tonal"
+                        buttonHeight: 32
+                        onClicked: Osk.toggle("")
+                    }
+                }
+
+                SettingRow {
+                    label: "Push windows up"
+                    description: "Windows make room for it; off, it floats over them"
+                    keys: ["osk.reserve"]
+
+                    MSwitch {
+                        checked: Config.osk.reserve
+                        onToggled: Config.osk.reserve = !Config.osk.reserve
+                    }
+                }
+
+                SettingRow {
+                    label: "Size"
+                    description: "How big the keyboard and its keys are"
+                    keys: ["osk.height", "osk.width"]
+
+                    Choice {
+                        options: ["Small", "Medium", "Large"].map(n => ({
+                                    value: n,
+                                    label: n
+                                }))
+                        value: root.oskSize
+                        onPicked: v => {
+                            Config.osk.height = root.oskSizes[v][0];
+                            Config.osk.width = root.oskSizes[v][1];
+                        }
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Sizes"
+                icon: "straighten"
+                advanced: true
+
+                SettingRow {
+                    label: "Keyboard height"
+                    description: "From its top to the bottom of the screen, less a small gap"
+                    keys: ["osk.height"]
+
+                    Stepper {
+                        value: Config.osk.height
+                        from: 160
+                        to: 600
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.osk.height = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Keyboard width"
+                    description: "At most; on a narrower screen it fills the width"
+                    keys: ["osk.width"]
+
+                    Stepper {
+                        value: Config.osk.width
+                        from: 600
+                        to: 3000
+                        step: 50
+                        suffix: "px"
+                        onMoved: v => Config.osk.width = v
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
         id: lockScreenPage
 
         Column {
@@ -5325,6 +5924,24 @@ Popout {
                         value: Config.session.lockPam
                         placeholder: "login"
                         onCommitted: v => Config.session.lockPam = v.trim()
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Login screen"
+                icon: "login"
+
+                SettingRow {
+                    label: "Share your look with the login screen"
+                    description: "mochi's login screen shows your colors, wallpaper and picture when you're picked"
+                    note: GreeterSync.available ? "" : "mochi's login screen isn't set up on this computer (programs.mochi-shell.greeter in NixOS)"
+                    keys: ["session.greeterSync"]
+
+                    MSwitch {
+                        checked: Config.session.greeterSync
+                        onToggled: Config.session.greeterSync = !Config.session.greeterSync
                     }
                 }
             }
@@ -6859,6 +7476,18 @@ Popout {
                 width: parent.width
                 title: "Start over"
                 icon: "restart_alt"
+
+                SettingRow {
+                    label: "Welcome steps"
+                    description: "Walk through the first-run choices again: colors, the bar and motion"
+
+                    MButton {
+                        text: "Show them"
+                        icon: "waving_hand"
+                        variant: "tonal"
+                        onClicked: Ui.open("welcome", root.screenName, null)
+                    }
+                }
 
                 SettingRow {
                     label: root.confirmReset ? "Sure? Every setting goes back to its default" : "Reset every setting"

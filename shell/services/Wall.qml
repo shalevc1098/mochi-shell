@@ -7,13 +7,22 @@ import qs.config
 import qs.theme
 
 // Wallpapers: lists the configured folder and applies a choice with the configured command.
-// The chosen path is also written to theme.wallpaperFile, so colors follow right away.
+// The chosen path is also written to theme.wallpaperFile, so colors follow right away. A picture
+// set on one screen (wallpaper.perMonitor) runs wallpaper.monitorCommand, and which screen shows
+// what is kept in ~/.local/state/mochi-shell/wallpapers.json for the lock screen and overview.
 Singleton {
     id: root
 
     property var files: []
     readonly property string dir: Colors.expand(Config.wallpaper.dir)
     readonly property string current: Colors.wallpaper
+    // screen name -> picture, while the screens show different ones (empty: all show `current`)
+    property var screens: ({})
+
+    // what that screen shows
+    function forScreen(name: string): string {
+        return screens[name] || current;
+    }
 
     // Small pre-cropped thumbnails, so the picker never has to decode 4K pictures again.
     readonly property string thumbDir: `${Colors.cacheDir}/thumbs`
@@ -39,19 +48,32 @@ Singleton {
         return `'${String(s).replace(/'/g, "'\\''")}'`;
     }
 
-    function set(path: string): void {
-        const cmd = Config.wallpaper.command.split("{path}").join(quote(path));
-        Quickshell.execDetached(["sh", "-c", cmd]);
+    // on every screen, or on the one named (the colors follow the last picture either way)
+    function set(path: string, screen: string): void {
+        const next = {};
+        if (screen) {
+            // the others keep what they show now
+            for (const s of Quickshell.screens)
+                next[s.name] = forScreen(s.name);
+            next[screen] = path;
+            const cmd = Config.wallpaper.monitorCommand.split("{monitor}").join(quote(screen)).split("{path}").join(quote(path));
+            Quickshell.execDetached(["sh", "-c", cmd]);
+        } else {
+            const cmd = Config.wallpaper.command.split("{path}").join(quote(path));
+            Quickshell.execDetached(["sh", "-c", cmd]);
+        }
+        screens = next;
+        screensFile.setText(JSON.stringify(next));
         if (Config.theme.wallpaperFile)
             state.setText(path + "\n");
         else
             Config.theme.wallpaper = path;
     }
 
-    function random(): void {
-        const pool = files.filter(f => f !== current);
+    function random(screen: string): void {
+        const pool = files.filter(f => f !== (screen ? forScreen(screen) : current));
         if (pool.length)
-            set(pool[Math.floor(Math.random() * pool.length)]);
+            set(pool[Math.floor(Math.random() * pool.length)], screen);
     }
 
     Process {
@@ -73,6 +95,19 @@ Singleton {
                 if (f.join("\n") !== root.files.join("\n"))
                     root.files = f;
             }
+        }
+    }
+
+    FileView {
+        id: screensFile
+
+        path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mochi-shell/wallpapers.json`
+        printErrors: false
+        onLoaded: {
+            try {
+                const d = JSON.parse(text());
+                root.screens = d && typeof d === "object" ? d : {};
+            } catch (e) {}
         }
     }
 

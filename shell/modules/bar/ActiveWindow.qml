@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import qs.config
 import qs.services
 import qs.theme
@@ -13,15 +14,21 @@ Item {
     required property var bar
     property string widgetId: "" // set by the bar: its own settings (bar.widgets)
 
-    readonly property var monitor: Hyprland.monitorFor(bar.screen)
+    readonly property var monitor: Wm.hyprland ? Hyprland.monitorFor(bar.screen) : null
     readonly property var toplevel: {
+        if (!Wm.hyprland) {
+            // Niri, Sway...: the focused window, on whichever screen (the window list
+            // doesn't say which workspace a window is on)
+            const t = ToplevelManager.activeToplevel;
+            return t && (t.screens.length === 0 || t.screens.includes(bar.screen)) ? t : null;
+        }
         const a = Hyprland.activeToplevel;
         if (a && a.monitor === monitor && a.workspace === monitor?.activeWorkspace)
             return a;
         return monitor?.activeWorkspace?.toplevels?.values?.[0] ?? null;
     }
     readonly property string title: toplevel?.title ?? ""
-    readonly property string appId: Apps.appIdOf(toplevel)
+    readonly property string appId: Wm.hyprland ? Apps.appIdOf(toplevel) : toplevel?.appId ?? ""
 
     // down a side bar: just the app's icon (the title is in its tooltip... and too long to fit)
     readonly property bool vertical: bar.vertical

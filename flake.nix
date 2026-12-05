@@ -28,6 +28,9 @@
       homeManagerModules.default = import ./nix/hm-module.nix self;
       homeManagerModules.mochi-shell = self.homeManagerModules.default;
 
+      # the login screen (greetd): programs.mochi-shell.greeter.enable
+      nixosModules.greeter = import ./nix/greeter-module.nix self;
+
       devShells = forAllSystems (
         pkgs: system: {
           default = pkgs.mkShell {

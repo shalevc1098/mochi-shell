@@ -11,6 +11,11 @@
   cava,
   slurp,
   util-linux,
+  procps,
+  fd,
+  songrec,
+  wtype,
+  pipewire,
   python3,
   tesseract,
   libsecret,
@@ -42,7 +47,12 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${lib.getExe' quickshell "qs"} $out/bin/mochi \
       --set QS_CONFIG_PATH $out/share/mochi-shell \
       --prefix PATH : ${lib.makeBinPath [ matugen ]} \
-      --suffix PATH : ${lib.makeBinPath [ wf-recorder gpu-screen-recorder wlsunset cava slurp util-linux python3 ocr libsecret ]}
+      --suffix PATH : ${lib.makeBinPath [ wf-recorder gpu-screen-recorder wlsunset cava slurp util-linux procps fd songrec wtype pipewire python3 ocr libsecret ]}
+
+    # `mochi-greeter` is the login screen (greeter.qml) for greetd; nix/greeter-module.nix runs it
+    makeWrapper ${lib.getExe' quickshell "qs"} $out/bin/mochi-greeter \
+      --add-flags "-p $out/share/mochi-shell/greeter.qml" \
+      --suffix PATH : ${lib.makeBinPath [ util-linux procps ]}
 
     runHook postInstall
   '';

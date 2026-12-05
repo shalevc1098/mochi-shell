@@ -14,6 +14,7 @@ Item {
     id: root
 
     property bool entered: false
+    property string screenName: "" // for its own wallpaper, when the screens show different ones
     // the power menu above the power button: Sleep / Restart / Shut down. Each used to be its own
     // button that acted on one click, and a slip shut the computer down.
     property bool powerOpen: false
@@ -33,7 +34,7 @@ Item {
         id: wall
 
         anchors.fill: parent
-        source: Colors.wallpaper ? `file://${Colors.wallpaper}` : ""
+        source: Wall.forScreen(root.screenName) ? `file://${Wall.forScreen(root.screenName)}` : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: false

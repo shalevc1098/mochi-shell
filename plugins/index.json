@@ -1,0 +1,15 @@
+{
+  "plugins": [
+    {
+      "id": "uptime",
+      "name": "Uptime",
+      "icon": "timer",
+      "description": "How long this computer has been on, on the bar or the desktop",
+      "author": "shalevc1098",
+      "repo": "shalevc1098/mochi-shell",
+      "ref": "main",
+      "path": "examples/plugins/uptime",
+      "version": "1"
+    }
+  ]
+}

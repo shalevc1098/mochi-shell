@@ -57,9 +57,15 @@ JsonAdapter {
         // how colors are used: crisp = neutral surfaces, solid accents, outlined controls,
         // solid hover; tonal = Material 3 tinted containers and soft state layers
         property string palette: "crisp"
-        property string source: "wallpaper"         // wallpaper | color
+        property string source: "wallpaper"         // wallpaper | color | preset
         property string scheme: "scheme-tonal-spot" // any matugen scheme type
         property string seedColor: "#a47f42"        // used when source = color
+        property string preset: "catppuccin"        // used when source = preset (theme/Presets.js)
+        // other apps that get the shell's colors (services/AppColors.qml): gtk qt kitty foot
+        // alacritty ghostty. Each is a file in ~/.local/state/mochi-shell/colors you include once.
+        property var apps: []
+        // your own: [{ "input": "~/x.template", "output": "~/.config/x/colors" }], {{primary}} etc.
+        property var templates: []
         property real contrast: 0                   // -1 .. 1
         property string wallpaper: ""               // fixed image; empty = auto-detect
         property string wallpaperFile: "~/.local/state/wallpaper.txt" // file holding the current wallpaper path
@@ -106,11 +112,43 @@ JsonAdapter {
         property int notesHeight: 680       // at most
         property int keybindsWidth: 920
         property int keybindsHeight: 760
+        property int welcomeWidth: 640
+        property int welcomeHeight: 520
         property int trayMenuWidth: 280
         property int layoutsWidth: 260
         property int snipWidth: 600
         property int screenTimeWidth: 440
         property int screenTimeHeight: 600  // at most
+        property int lyricsHeight: 300      // the lyrics under the media panel's player
+        property int aiWidth: 460
+        property int aiHeight: 0            // 0 = the screen's full height
+    }
+
+    property JsonObject lyrics: JsonObject {
+        property bool enabled: true         // look songs up on lrclib.net
+        property bool panel: true           // show them under the media panel's player
+        property int offset: 0              // ms: + shows each line sooner
+        property int barWidth: 320          // the lyrics bar module at its widest
+    }
+
+    property JsonObject ai: JsonObject {
+        property string provider: "anthropic" // anthropic | openai | gemini | openrouter | ollama | custom
+        property string model: ""           // "" = the provider's default (Claude: claude-opus-5-5)
+        property string baseUrl: ""         // "" = the provider's own address (needed for custom)
+        property string system: "You're a helpful assistant in a sidebar on the user's desktop. Keep answers short and use Markdown."
+        property bool keepChat: true        // keep the conversation across restarts
+        property int maxTokens: 64000       // Claude: the longest answer, thinking included
+    }
+
+    property JsonObject osk: JsonObject {
+        property bool reserve: true         // push windows up (else it floats over them)
+        property int height: 300            // px
+        property int width: 1100            // px, at most
+    }
+
+    property JsonObject recognize: JsonObject {
+        property string source: "system"    // system (what the computer plays) | mic
+        property int seconds: 10            // how long it listens
     }
 
     property JsonObject bar: JsonObject {
@@ -243,6 +281,9 @@ JsonAdapter {
         property string dir: "~/Pictures/Wallpapers"
         // {path} is replaced with the chosen image (already quoted)
         property string command: "awww img {path} --transition-type grow --transition-fps 120 || swww img {path} --transition-type grow"
+        property bool perMonitor: false     // the picker sets the picture on the screen it's open on
+        // for one screen: {monitor} is its name
+        property string monitorCommand: "awww img -o {monitor} {path} --transition-type grow --transition-fps 120 || swww img -o {monitor} {path} --transition-type grow"
         property int columns: 4
         property int pickerWidth: 980
         property int pickerHeight: 720
@@ -413,6 +454,8 @@ JsonAdapter {
         property bool actions: true         // lock / reboot / settings / ... as results
         property bool webSearch: true       // last result searches the web
         property string searchUrl: "https://www.google.com/search?q=%s"
+        property bool files: true           // "/" searches your files
+        property list<string> fileFolders: ["~"] // where it looks
         property int width: 600
         property int rowHeight: 56
     }
@@ -469,6 +512,9 @@ JsonAdapter {
         property list<string> buttons: ["lock", "sleep", "logout", "restart", "shutdown"]
         property int countdown: 0           // seconds log out / restart / shut down wait (press again to go now); 0 = off
         property bool showShortcuts: false  // each button's number key on it (the keys work either way)
+        // leave your colors, wallpaper and picture for mochi's login screen (services/GreeterSync.qml;
+        // only when the NixOS greeter module is on)
+        property bool greeterSync: true
     }
 
     // Calendar events. sources: [{ "name": "Work", "url": "https://...ics" }, { "name": "Home", "path":
@@ -507,6 +553,12 @@ JsonAdapter {
 
     // Password prompts for apps that need admin rights (polkit). If another agent such as
     // polkit-gnome runs, it keeps them and mochi stays out of the way.
+    property JsonObject plugins: JsonObject {
+        // the list Settings > Plugins offers to install from: {"plugins": [{ id, name, icon,
+        // description, author, repo: "owner/name", ref, path, version }]}
+        property string catalog: "https://raw.githubusercontent.com/shalevc1098/mochi-shell/main/plugins/index.json"
+    }
+
     property JsonObject polkit: JsonObject {
         property bool enabled: true
         property int width: 460

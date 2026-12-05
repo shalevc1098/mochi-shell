@@ -5,6 +5,7 @@ import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
+import qs.config
 
 // Your own widgets: QML in a folder of ~/.config/mochi-shell/plugins, described by its
 // plugin.json:
@@ -50,6 +51,99 @@ Singleton {
 
     function reload(): void {
         Quickshell.reload(false);
+    }
+
+    // ---- the catalog: plugins people share (plugins/index.json in mochi's repo, or your own
+    // list at plugins.catalog), installed and removed by helpers/catalog.py ----
+
+    property var catalog: []
+    property string catalogError: ""
+    property bool catalogLoading: false
+    property var installed: ({}) // id -> version, for the ones installed from the catalog
+    property string working: "" // the plugin being installed or removed (one at a time)
+    property var failures: ({}) // id -> what went wrong last time
+    readonly property string helper: `${Quickshell.shellDir}/helpers/catalog.py`
+
+    function fetchCatalog(): void {
+        catalogLoading = true;
+        catalogError = "";
+        const xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE)
+                return;
+            root.catalogLoading = false;
+            if (xhr.status !== 200) {
+                root.catalogError = `Couldn't load the catalog (${xhr.status ? "error " + xhr.status : "no connection"})`;
+                return;
+            }
+            try {
+                const d = JSON.parse(xhr.responseText);
+                root.catalog = (d.plugins ?? []).filter(p => p && p.id && p.repo && p.path);
+            } catch (e) {
+                root.catalogError = "The catalog isn't valid JSON";
+            }
+        };
+        xhr.open("GET", Config.plugins.catalog);
+        xhr.send();
+        listInstalled();
+    }
+
+    function listInstalled(): void {
+        lister.running = true;
+    }
+
+    function install(p: var): void {
+        if (working)
+            return;
+        working = p.id;
+        action.command = ["python3", "-I", helper, "install", dir, p.id, p.repo, p.ref || "main", p.path, String(p.version ?? "")];
+        action.running = true;
+    }
+
+    function remove(id: string): void {
+        if (working)
+            return;
+        working = id;
+        action.command = ["python3", "-I", helper, "remove", dir, id];
+        action.running = true;
+    }
+
+    Process {
+        id: action
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let r = {};
+                try {
+                    r = JSON.parse(text);
+                } catch (e) {
+                    r = {
+                        error: "The installer didn't answer"
+                    };
+                }
+                const f = Object.assign({}, root.failures);
+                if (r.error)
+                    f[root.working] = r.error;
+                else
+                    delete f[root.working];
+                root.failures = f;
+                root.working = "";
+                root.listInstalled();
+            }
+        }
+    }
+
+    Process {
+        id: lister
+
+        command: ["python3", "-I", root.helper, "list", root.dir]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.installed = JSON.parse(text);
+                } catch (e) {}
+            }
+        }
     }
 
     // an editor's save is often a truncate and then a write: one reload for both

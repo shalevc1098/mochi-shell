@@ -183,7 +183,8 @@ Singleton {
             onStreamFinished: {
                 try {
                     const mods = [[64, "Super"], [4, "Ctrl"], [8, "Alt"], [1, "Shift"]];
-                    root.binds = JSON.parse(classicOut.text).map(b => ({
+                    // mochi's own runtime binds (LockKeys) aren't the user's shortcuts
+                    root.binds = JSON.parse(classicOut.text).filter(b => b.arg !== "mochi-lockkeys").map(b => ({
                                 keys: [...mods.filter(([bit]) => b.modmask & bit).map(([, n]) => n), root.prettyKey(b.key)],
                                 action: b.description || `${b.dispatcher} ${root.shortCmd(b.arg ?? "")}`.trim(),
                                 group: b.dispatcher === "exec" ? "Apps & commands" : b.dispatcher.includes("workspace") ? "Workspaces" : "Windows"

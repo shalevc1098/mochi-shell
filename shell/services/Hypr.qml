@@ -11,6 +11,9 @@ Singleton {
     id: root
 
     readonly property bool lua: Hyprland.usingLua
+    // the key mode (submap) you're in; "" for the normal keys. Hyprland only says when it changes,
+    // so one entered before mochi started shows from the next change on
+    property string submap: ""
 
     function quote(s: string): string {
         return String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
@@ -62,16 +65,34 @@ Singleton {
         run(lua ? `hl.dsp.window.close({ window = "address:${a}" })` : `closewindow address:${a}`, still);
     }
 
+    // back to the normal keys
+    function resetSubmap(): void {
+        Hyprland.dispatch(lua ? `hl.dsp.submap("reset")` : "submap reset");
+    }
+
+    // (under Niri or Sway these go through Wm, so their callers needn't care)
     function exit(): void {
+        if (!Wm.hyprland) {
+            Wm.exit();
+            return;
+        }
         Hyprland.dispatch(lua ? "hl.dsp.exit()" : "exit");
     }
 
     // turn every monitor off (dpms) or back on
     function dpms(on: bool): void {
+        if (!Wm.hyprland) {
+            Wm.dpms(on);
+            return;
+        }
         Hyprland.dispatch(lua ? `hl.dsp.dpms({ action = "${on ? "enable" : "disable"}" })` : `dpms ${on ? "on" : "off"}`);
     }
 
     function exec(cmd: string): void {
+        if (!Wm.hyprland) {
+            Wm.launch(cmd);
+            return;
+        }
         Hyprland.dispatch(lua ? `hl.dsp.exec_cmd("${quote(cmd)}")` : `exec ${cmd}`);
     }
 
@@ -80,7 +101,7 @@ Singleton {
     // open/close animation, since mochi animates itself. Re-applied whenever the
     // Hyprland config reloads, because that drops rules added at runtime.
     readonly property string barNamespace: "^mochi-bar$"
-    readonly property string otherNamespaces: "^mochi-(panels|notifications|osd|dock)$"
+    readonly property string otherNamespaces: "^mochi-(panels|notifications|osd|dock|osk)$"
     // desktop widgets sit on the wallpaper: xray blur (just the wallpaper, which Hyprland blurs
     // once and reuses) keeps a ticking clock from re-blurring the screen on every frame
     readonly property string desktopNamespace: "^mochi-desktop$"
@@ -99,14 +120,18 @@ Singleton {
     }
 
     // Layer rules only affect surfaces created after them, so the bar waits for this.
-    property bool rulesReady: false
+    property bool rulesReady: !Wm.hyprland // nothing to wait for elsewhere
 
     function applyRules(): void {
+        if (!Wm.hyprland) {
+            rulesReady = true;
+            return;
+        }
         const blur = Config.appearance.blur;
         if (Hyprland.usingLua) {
             rulesProc.command = ["sh", "-c", `hyprctl eval ${quoteSh(rule(barNamespace, Config.appearance.barXray, Config.bar.opacity))} ; hyprctl eval ${quoteSh(rule(otherNamespaces, Config.appearance.panelXray, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(rule(desktopNamespace, true, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(snipRule)}`];
         } else {
-            const all = "^mochi-(bar|panels|notifications|osd|dock|desktop)$";
+            const all = "^mochi-(bar|panels|notifications|osd|dock|osk|desktop)$";
             rulesProc.command = ["hyprctl", "--batch", `keyword layerrule ${blur ? "blur" : "unset"},${all} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.bar.opacity)},${barNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${otherNamespaces} ; keyword layerrule noanim,${all} ; keyword layerrule xray ${Config.appearance.barXray ? 1 : 0},${barNamespace} ; keyword layerrule xray ${Config.appearance.panelXray ? 1 : 0},${otherNamespaces} ; keyword layerrule xray 1,${desktopNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${desktopNamespace} ; keyword layerrule noanim,^mochi-snip$`];
         }
         rulesProc.running = true;
@@ -150,8 +175,12 @@ Singleton {
         target: Hyprland
 
         function onRawEvent(event: HyprlandEvent): void {
-            if (event.name === "configreloaded")
+            if (event.name === "configreloaded") {
                 root.applyRules();
+                root.submap = ""; // a reload drops you back to the normal keys
+            } else if (event.name === "submap") {
+                root.submap = event.data;
+            }
         }
     }
 

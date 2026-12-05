@@ -38,7 +38,7 @@ Singleton {
     }
 
     function focusedScreen(): string {
-        return Hyprland.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? "";
+        return Wm.focusedOutput || Quickshell.screens[0]?.name || "";
     }
 
     function isOpen(name: string, screenName: string): bool {

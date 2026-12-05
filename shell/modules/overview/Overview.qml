@@ -24,6 +24,7 @@ Popout {
     id: root
 
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === screenName) ?? null
+    readonly property string wall: Wall.forScreen(screenName)
     // the monitor reports 0 x 0 (scale 0) until Hyprland describes it: fall back until then
     // Hyprland reports the mode size before rotation: a portrait monitor (transform 1 / 3 / 5 / 7)
     // swaps them, or its cards came out landscape with windows squashed
@@ -304,7 +305,7 @@ Popout {
     // keeps that decoded wallpaper around, so a card for a new workspace shows it at once
     Image {
         visible: false
-        source: Colors.wallpaper ? `file://${Colors.wallpaper}` : ""
+        source: root.wall ? `file://${root.wall}` : ""
         sourceSize: root.wallSize
         asynchronous: true
     }
@@ -391,7 +392,7 @@ Popout {
 
                     Image {
                         anchors.fill: parent
-                        source: Colors.wallpaper ? `file://${Colors.wallpaper}` : ""
+                        source: root.wall ? `file://${root.wall}` : ""
                         sourceSize: root.wallSize
                         fillMode: Image.PreserveAspectCrop
                         opacity: space.windows.length ? 0.5 : 0.3

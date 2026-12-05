@@ -49,8 +49,15 @@ Singleton {
     property alias switcher: adapter.switcher
     property alias screenTime: adapter.screenTime
     property alias replay: adapter.replay
+    property alias plugins: adapter.plugins
+    property alias lyrics: adapter.lyrics
+    property alias recognize: adapter.recognize
+    property alias osk: adapter.osk
+    property alias ai: adapter.ai
     // dark / light while an automation rule says so (not saved; the theme module reads it here)
     property string modeOverride: ""
+    // there was no config file at startup: the welcome steps open (modules/welcome)
+    property bool firstRun: false
 
     // --- settings from Nix: home-manager's programs.mochi-shell.settings, written to nix.json ---
     // They always win: applied over config.json on every load and whenever nix.json changes, and
@@ -344,8 +351,10 @@ Singleton {
         }
         onAdapterUpdated: root.save()
         onLoadFailed: err => {
-            if (err === FileViewError.FileNotFound)
+            if (err === FileViewError.FileNotFound) {
+                root.firstRun = true;
                 mkdir.running = true;
+            }
             else {
                 console.warn(`[mochi] couldn't read ${root.path}: ${FileViewError.toString(err)}, using defaults`);
                 root.ready = true;

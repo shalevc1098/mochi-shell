@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import qs.config
 import qs.services
 import qs.theme
@@ -19,8 +18,9 @@ Item {
 
     required property var bar
 
-    readonly property var monitor: Hyprland.monitorFor(bar.screen)
-    readonly property int activeId: Math.max(1, monitor?.activeWorkspace?.id ?? 1)
+    // (from Wm: Hyprland, Niri or Sway)
+    readonly property string output: bar.screen?.name ?? ""
+    readonly property int activeId: Math.max(1, Wm.activeOn(output))
     property string widgetId: "" // set by the bar: this strip's own settings (bar.widgets)
     readonly property string style: bar.opt(widgetId, "style", Config.bar.workspaces.style)
     readonly property int maxSlots: Math.max(1, Config.bar.workspaces.max)
@@ -29,24 +29,33 @@ Item {
     readonly property real slotH: bar.chipHeight
     readonly property real inset: Config.bar.workspaces.inset
 
-    readonly property var byId: {
-        const m = {};
-        for (const ws of Hyprland.workspaces.values)
-            m[ws.id] = ws;
-        return m;
+    // numbers that are only on other screens (Niri numbers each screen's own, so none there)
+    readonly property var away: {
+        const here = {}, there = {};
+        for (const ws of Wm.workspaces) {
+            if (ws.output === output)
+                here[ws.id] = true;
+            else if (ws.output)
+                there[ws.id] = true;
+        }
+        const a = {};
+        for (const id in there)
+            if (!here[id])
+                a[id] = true;
+        return a;
     }
     readonly property var occupied: {
         const o = {};
-        for (const ws of Hyprland.workspaces.values)
-            if (ws.toplevels.values.length > 0 && ws.monitor === monitor)
+        for (const ws of Wm.workspaces)
+            if (ws.windows > 0 && ws.output === output)
                 o[ws.id] = true;
         return o;
     }
     // at least `shown` slots, more if this monitor has higher workspaces, never more than max
     readonly property int count: {
         let n = Math.max(1, Config.bar.workspaces.shown, activeId);
-        for (const ws of Hyprland.workspaces.values)
-            if (ws.id > 0 && ws.monitor === monitor)
+        for (const ws of Wm.workspaces)
+            if (ws.id > 0 && ws.output === output)
                 n = Math.max(n, ws.id);
         return Math.min(n, maxSlots);
     }
@@ -135,8 +144,7 @@ Item {
     implicitHeight: vertical ? stripWidth : bar.chipHeight
 
     function elsewhere(id: int): bool {
-        const ws = byId[id];
-        return !!ws && !!ws.monitor && ws.monitor !== monitor;
+        return away[id] === true;
     }
 
     // Keep the active workspace on the strip, moving the window as little as possible.
@@ -184,7 +192,7 @@ Item {
     function scroll(dir: int): void {
         for (let id = activeId + dir; id >= 1 && id < activeId + 100; id += dir) {
             if (!elsewhere(id)) {
-                Hypr.focusWorkspace(id);
+                Wm.focusWorkspace(id, root.output);
                 return;
             }
         }
@@ -404,7 +412,7 @@ Item {
 
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Hypr.focusWorkspace(cell.wsId)
+                            onClicked: Wm.focusWorkspace(cell.wsId, root.output)
                             onPressedChanged: root.pressedId = pressed ? cell.wsId : 0
                         }
                     }

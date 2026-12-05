@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import qs.config
 
 // App search for the launcher: fuzzy matching, launch counts, a calculator and a command runner.
+// "/" searches files (services/Files.qml).
 Singleton {
     id: root
 
@@ -121,6 +122,21 @@ Singleton {
             const w = q.slice(1).trim();
             return w ? [webResult(w)] : [];
         }
+        if (q.startsWith("/") && Config.launcher.files) {
+            const f = q.slice(1).trim();
+            const where = Files.folders.map(d => Files.short(d)).join(", ");
+            if (!f)
+                return [hint("Type a file or folder name", `Looks in ${where}; Shift+Enter opens the folder it's in`, "folder_open")];
+            if (!Files.hits.length)
+                return [Files.busy ? hint("Searching...", `In ${where}`, "hourglass_top") : hint("Nothing by that name", `In ${where} (hidden folders are skipped)`, "search_off")];
+            return Files.hits.map(h => ({
+                        kind: "file",
+                        title: h.name,
+                        subtitle: h.dir,
+                        icon: Files.icon(h.name, h.folder),
+                        path: h.path
+                    }));
+        }
         if (q.startsWith(">")) {
             const cmd = q.slice(1).trim();
             out.push({
@@ -202,6 +218,10 @@ Singleton {
         { name: "Copy text from the screen", note: "Pick an area to read", keys: "ocr text read scan copy screen area", icon: "document_scanner", run: () => Snip.start("copy") },
         { name: "Translate text on the screen", note: "Pick an area to translate", keys: "translate translation ocr screen area", icon: "translate", run: () => Snip.start("translate") },
         { name: "Search the screen", note: "Pick an area for Google Lens", keys: "search lens google image ocr screen area find", icon: "image_search", run: () => Snip.start("lens") },
+        { name: "AI chat", note: "Ask a model (Settings > AI chat picks which)", keys: "ai chat assistant ask claude gpt gemini llm ollama", icon: "auto_awesome", run: () => Ui.open("ai", "", undefined) },
+        { name: "On-screen keyboard", note: "Type by tapping the screen", keys: "osk on screen keyboard virtual touch type", icon: "keyboard", run: () => Osk.toggle("") },
+        { name: "What's this song?", note: "Listen and name the music playing", keys: "shazam recognize identify song music what playing", icon: "graphic_eq", run: () => Recognize.start("") },
+        { name: "What's this song? (microphone)", note: "Listen through the microphone", keys: "shazam recognize identify song music mic microphone", icon: "mic", run: () => Recognize.start("mic") },
         { name: "Do not disturb", note: "Silence notification popups", keys: "dnd do not disturb quiet notifications", icon: "do_not_disturb_on", run: () => Notifs.toggleDnd() },
         { name: "Toggle dark theme", note: "Switch between dark and light", keys: "dark light theme mode", icon: "dark_mode", run: () => Config.theme.mode = Config.theme.mode === "light" ? "dark" : "light" }
     ]
@@ -238,6 +258,16 @@ Singleton {
                     icon: a.icon,
                     action: a
                 }));
+    }
+
+    // a row that only says something (Enter does nothing)
+    function hint(title: string, subtitle: string, icon: string): var {
+        return {
+            kind: "hint",
+            title,
+            subtitle,
+            icon
+        };
     }
 
     function webResult(q: string): var {

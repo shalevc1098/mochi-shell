@@ -71,6 +71,22 @@ const also = {
     shortcut: ["keybind", "number keys"],
     hotkey: ["keybind", "number keys"],
     keybind: ["keybind", "number keys"],
+    // ready-made themes and the apps that can take the shell's colors, by name
+    catppuccin: ["ready-made"],
+    gruvbox: ["ready-made"],
+    nord: ["ready-made"],
+    dracula: ["ready-made"],
+    everforest: ["ready-made"],
+    tokyo: ["ready-made"],
+    rose: ["ready-made"],
+    kitty: ["terminals"],
+    foot: ["terminals"],
+    alacritty: ["terminals"],
+    ghostty: ["terminals"],
+    qt5ct: ["qt"],
+    qt6ct: ["qt"],
+    adwaita: ["gtk"],
+    libadwaita: ["gtk"],
 };
 
 // the words a typed word stands for (itself first)

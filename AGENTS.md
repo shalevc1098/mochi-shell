@@ -1,9 +1,13 @@
 # mochi-shell: notes for AI assistants and contributors
 
-A custom desktop shell built with Quickshell (QtQuick/QML) for Hyprland on NixOS.
-Command name: `mochi`. This file is the one source of the project's working knowledge: Claude
-(`CLAUDE.md`), Gemini (`GEMINI.md`), Codex, Cursor, Copilot and others all read it. Keep it current
-when you learn something the hard way, and keep it tool-neutral.
+A custom desktop shell built with Quickshell (QtQuick/QML) for Hyprland (Niri and Sway too),
+packaged with Nix. Command name: `mochi`. This file is the one source of the project's working
+knowledge: Claude (`CLAUDE.md`), Gemini (`GEMINI.md`), Codex, Cursor, Copilot and others all read
+it. Keep it current when you learn something the hard way, and keep it tool-neutral.
+
+The repo is public: keep this file about the project. Notes about your own machine (its monitors,
+services, paths, what to put back after a test) go in `AGENTS.local.md`, which git ignores; read it
+if it's there.
 
 ## Rules
 - Keep it simple. No library or framework for a small problem.
@@ -22,7 +26,9 @@ when you learn something the hard way, and keep it tool-neutral.
 - Prove a change in the running shell (screenshot, recording, log, a measured pixel) before calling
   it done, and put back whatever the test changed.
 - Commit messages: a short imperative summary in sentence case ("Keep the workspace numbers on one
-  baseline"), then a few plain sentences on why, if needed.
+  baseline"), then a few plain sentences on why, if needed. Commits and PRs carry no AI
+  attribution lines or session links.
+- Keep the SF Pro Rounded font.
 
 ## Goals
 - First priority: a working shell that is fully usable as a daily driver. Unique "signature"
@@ -32,12 +38,12 @@ when you learn something the hard way, and keep it tool-neutral.
 - Bouncy, spring-based animations everywhere (Material 3 Expressive motion feel).
 
 ## Environment
-- NixOS + Hyprland (Lua config, managed by home-manager in `~/dotfiles`). Package everything as a
-  Nix flake that the system config can import. Don't edit `~/dotfiles` without asking.
+- Developed on NixOS + Hyprland (Lua config). Package everything as a Nix flake that a system
+  config can import. mochi never writes the user's Hyprland or system config.
 - Quickshell 0.3.x. Lua Hyprland changes dispatcher syntax (`hl.dsp.focus({ workspace = "3" })`);
   use the helpers in `services/Hypr.qml`, which handle both syntaxes.
-- The user currently runs another shell. While it runs, it owns the notification D-Bus name, so
-  mochi's notification server can't register during side-by-side testing.
+- Testing beside another shell: while it runs, it owns the notification D-Bus name, so mochi's
+  notification server can't register.
 
 ## Layout (`shell/` is the Quickshell config root; modules import as `qs.<dir>`)
 - `config/Config.qml`: JSON settings (FileView + JsonAdapter), hot-reloads, debounced writes.
@@ -46,7 +52,11 @@ when you learn something the hard way, and keep it tool-neutral.
 - `services/`: singletons wrapping system state (Ui panel state, Hypr, Audio, Players, Net, Bt,
   Notifs, Apps, Time, Session, SysStats, Kb, Clip, Wall, Weather, Binds, Tools, Brightness,
   Privacy, Lock, Procs, LockKeys, Visualizer, Idle, Polkit, Desktop, Timers, Agenda, Notes, Displays, Snip,
-  Actions, Rules, Hooks, Plugins, Profiles, Switcher, ScreenTime, Replay).
+  Actions, Rules, Hooks, Plugins, Profiles, Switcher, ScreenTime, Replay, AppColors, Files,
+  Greeter, GreeterSync, Lyrics, Recognize, Osk, Ai, Wm).
+- `theme/Presets.js`: the ready-made themes (`theme.source: "preset"`) and the terminal colors
+  (color0..15) derived for any palette. `services/AppColors.qml` writes the shell's colors for
+  GTK / Qt / terminals and `theme.templates` into ~/.local/state/mochi-shell/colors.
 - `components/`: shared widgets. `Popout` is the base of every panel (grows out of the chip
   that opened it). Use `Anim`/`CAnim` for all animations so the motion settings apply. Bar chips
   get a hover `Tooltip` by setting `tip` (a PopupWindow, since the bar window is only bar-tall).
@@ -66,9 +76,34 @@ when you learn something the hard way, and keep it tool-neutral.
   commits on the Alt key's release). `screentime/`: the panel (`services/ScreenTime.qml` counts
   the focused app every 10 s, saved in ~/.local/state/mochi-shell/screentime.json).
   `corners/HotCorners.qml`: one small Overlay window per screen corner, running an `Actions` id.
+  `welcome/`: the first-run steps (open on their own when there was no config.json).
+  `media/`: the player panel with `LyricsView` under it (`services/Lyrics.qml`: lrclib.net,
+  looked up only while `watchers` > 0, cached in ~/.cache/mochi-shell/lyrics).
+  `services/Recognize.qml`: "what's this song?" (pw-record of the default sink's monitor or the
+  mic, then songrec; the answer is a notification with actions).
+  `ai/`: the AI chat sidebar (`services/Ai.qml`: the conversation as a ListModel, saved in
+  ~/.local/state/mochi-shell/ai-chat.json; `helpers/ai.py` talks to the provider and streams JSON
+  lines; the request goes in on stdin, keys stay in the keyring or a 0600 file). Claude requests
+  use API version 2026-10-21 and `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`)
+  for the models that support it; a refusal's partial answer is dropped, and a declined question
+  isn't sent again with the next one.
+  `osk/`: the on-screen keyboard (state and key sending in `services/Osk.qml`: wtype, one run at
+  a time, keys tapped meanwhile queued). Its window takes no keyboard focus; the panel overlay
+  keeps its dim and clicks out of the keyboard's strip (`Osk.space`).
+- `greeter.qml` is a second entry point (`mochi-greeter`): the greetd login screen
+  (`modules/greeter/`, `services/Greeter.qml`), run by `nix/greeter-module.nix` in its own
+  Hyprland. It sets `Colors.frozen` and shows each user's look from
+  /var/lib/mochi-greeter/users/<name>, which their mochi writes (`services/GreeterSync.qml`).
+- Plugin catalog: `plugins/index.json` (served raw from GitHub, `plugins.catalog`), installed by
+  `helpers/catalog.py` (GitHub archive, one folder kept, `.catalog.json` notes the version).
+- Compositors: `services/Wm.qml` says which one runs (Hyprland, Niri, Sway / i3) and gives the
+  everyday parts one shape: workspaces, the focused screen, launching, logout, screens off.
+  `Hypr.exec` / `exit` / `dpms` hand over to it off Hyprland. Workspaces and the window title read
+  Wm; Hyprland-only features (blur rules, overview, keybinds, submap, monitors, taskbar, dock,
+  switcher, layout pill) still read Quickshell.Hyprland. New everyday features read Wm.
 - Monitor changes go live through `hyprctl eval 'hl.monitor({...})'` (Lua) or `keyword monitor`;
-  Hyprland drops them on config reload. The user's monitors are declared in Nix (`hostMonitors`),
-  so mochi never writes Hyprland config; "Copy for Nix" mirrors that format.
+  Hyprland drops them on config reload. mochi never writes Hyprland config (monitors are often
+  declared in Nix); "Copy for Nix" gives the settings as a Nix monitor list.
 - `helpers/`: scripts mochi runs (`agenda.py`: iCal fetch + repeat expansion, CalDAV sign-in /
   discovery / calendar-query, standard library only; run it with `python3 -I`, and never name a
   helper like a stdlib module).
@@ -78,9 +113,9 @@ when you learn something the hard way, and keep it tool-neutral.
   a watch can miss); maps merge. The keys applied last are kept in
   ~/.local/state/mochi-shell/nix-applied.json, so one removed from Nix goes back to its default.
   `Config.fromNix(keys)` locks a SettingRow and hides its reset arrow.
-- Secrets (CalDAV passwords) never go in config.json or on a command line (every user can read
-  argv): the helper gets one in its environment and keeps it with `secret-tool` (keyring), else in
-  a 0600 file. Here gnome-keyring runs without `org.freedesktop.secrets`, so it's the file.
+- Secrets (CalDAV passwords, AI keys) never go in config.json or on a command line (every user
+  can read argv): the helper gets one in its environment and keeps it with `secret-tool`
+  (keyring), else in a 0600 file.
 - A monitor's bar settings come from `Config.barFor(name)` (bar.monitors over the shared ones):
   read position / style / height / margin / modules from it, never `Config.bar.*` directly.
 - Bars can run down the left / right edge (`bar.position`): `Bar.side` / `Bar.vertical`, islands
@@ -159,6 +194,10 @@ when you learn something the hard way, and keep it tool-neutral.
   `onPositionChanged`, never `onEntered`: rows moving under a resting cursor fire `entered`.
 - `WheelHandler` needs `acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad`, or some
   mice's wheel events are ignored.
+- QML's JavaScript has no `Array.prototype.flatMap`: use `[].concat(...a.map(f))`.
+- kitty runs as `.kitty-wrapped` on NixOS: signal it with `pkill -x "kitty|\.kitty-wrapped"`.
+- Hyprland 0.56 reads only Lua configs (`hl.config`, `hl.on("hyprland.start", fn)`); a config
+  for another Hyprland (the greeter's) is Lua too. Check one with `Hyprland --verify-config`.
 - `IconButton`: override `contentColor` for the resting icon color; hover uses `drawColor`
   (hoverContent) so the icon stays readable on the solid hover fill.
 - Quickshell leaves child processes running when it is killed: start long-running helpers
@@ -177,6 +216,9 @@ when you learn something the hard way, and keep it tool-neutral.
   the process is started.
 - `NotificationAction.invoke()` already dismisses a non-resident notification; dismissing it again
   logs "Cannot close destroyed notification".
+- `qs ipc call <target> show` lists the target's functions instead of calling `show()`: name
+  an IPC function `open`, never `show`.
+- A `LazyLoader` holds one component: put Timers / Connections beside it (in a `Scope`), not in it.
 - Things on screen read once a minute (`Time.now` follows the bar clock's precision): anything
   counting seconds (recording timer) needs its own one-second Timer.
 - Panels take the keyboard `OnDemand`, never `Exclusive`: when an exclusive layer lets go, Hyprland
@@ -193,7 +235,7 @@ when you learn something the hard way, and keep it tool-neutral.
   StatusNotifierWatcher; restart the dev instance before calling the tray broken.
 - mochi's own notifications use `symbol:<material name>` icons (`Notifs.notify(app, "symbol:alarm", ...)`).
 - The alarm / timer sound (`shell/assets/beep.wav`) is generated by `scripts/gen-beep.py`.
-- Never test alarms or timers at full volume: the ring is loud through the user's speakers.
+- Never test alarms or timers at full volume: the ring is loud through the speakers.
 - Emoji data (`shell/assets/emoji.tsv`) is generated by `scripts/gen-emoji.py` from
   nixpkgs#unicode-emoji and nixpkgs#cldr-annotations.
 - `Popout` draws a panel's content through one layer for as long as it's shown (switching to direct
@@ -229,8 +271,26 @@ when you learn something the hard way, and keep it tool-neutral.
   test with `replay.command` set to its store path, or a stub script.
 - A save that waits for a quiet moment must not restart its timer on every change: screen time
   restarted it every 10 s tick, so it never saved. Save on a repeating timer while dirty.
+- A `FileView`'s `reload()` reads in the background, and back-to-back reloads can land out of
+  order (an older value after a newer one). Small files read often (/sys LEDs) use
+  `blockAllReads: true` and are read on the spot.
+- Hyprland announces nothing when Caps / Num Lock change. `LockKeys` adds two runtime binds that
+  let the keys through (`non_consuming`) and send `hl.dsp.event("mochi-lockkeys")`, which arrives
+  as `custom>>mochi-lockkeys`; the LED goes dark up to ~20 ms after the key, so it reads a few
+  more times just after. Lua binds made through `hyprctl eval` are kept in a Lua global (globals
+  persist between evals) so they can be unbound before binding again.
+- Every `wtype` run (the on-screen keyboard's keys) makes a Wayland virtual keyboard that Hyprland
+  announces as `activelayout>>hl-virtual-keyboard-wtype,<none|error>`: `Kb` ignores
+  `hl-virtual-keyboard-*`, or the layout OSD popped on every key.
 - `MText { optical: true }` centers a short label by its ink: across by its own glyphs, up and down
   by all ten digits' ink for numbers (each digit's own ink put the workspace 2 a pixel low).
+- A list that fades out toward its edges fades each row by its own opacity (`LyricsView`): a
+  MultiEffect mask as the ListView's `layer.effect` drew no soft edge and froze the list.
+- A Markdown `TextEdit` indents lists by Qt's fixed 40 px a level and puts no space between
+  paragraphs, and QML can't reach either setting. Switching a TextEdit from `MarkdownText` to
+  `RichText` turns its document into HTML (read back through `text`), where margins can be set:
+  the AI chat draws answers that way (`AiPanel.answerHtml`). Set its text in a change handler,
+  not a binding: the binding also follows the converter's text and loops.
 - Put a Material Symbols icon next to its label with `IconLabel` (buttons, section titles, menu
   rows): it measures the gap from the glyph's ink (glyphs carry different side padding, so one
   spacing gave each button a different gap) and centers the icon on the label's capitals (by
@@ -245,47 +305,77 @@ when you learn something the hard way, and keep it tool-neutral.
 - Dev instance: `qs -p shell` (hot reload). Open panels with `qs -p shell ipc call panel toggle <name>`,
   screenshot with `grim -g "x,y wxh"`, close with `... panel close`. Fake notifications:
   `ipc call notifs test "title" "body"`.
-- Polkit prompt: only one agent can register (polkit-gnome runs here as a user service); stop it,
-  restart mochi, trigger with `timedatectl set-ntp true` (pkexec isn't setuid here), then stop
-  mochi, start polkit-gnome again and restart mochi.
+- Polkit prompt: only one agent can register: stop any other (polkit-gnome...), restart mochi,
+  trigger a prompt (`pkexec true`, or `timedatectl set-ntp true` where pkexec isn't setuid), then
+  stop mochi, start the other agent again and restart mochi.
 - Clicking things: `hyprctl dispatch 'hl.dsp.cursor.move({ x = X, y = Y })'` (logical px) then
-  `ydotool click 0xC0`; put the cursor back afterwards.
-- Package check: `nix build` (pinned to the dotfiles' nixpkgs/quickshell revisions in flake.lock).
+  `ydotool click 0xC0`; put the cursor back afterwards. A warp alone may not hover a panel's
+  item: nudge it with `ydotool mousemove -x 2 -y 2`.
+- Screenshots of panels catch the windows around them: crop to the panel, and delete a shot
+  that caught something private.
+- The login screen: greetd's `fakegreet` (run it from a temporary folder: it leaves
+  `greetd.sock` in the cwd, which breaks the flake eval in the repo) only lets in "user" with
+  "password", then asks "7 + 2:" (9). `MOCHI_GREETER_PASSWD` points the user list at a stand-in
+  passwd file, `MOCHI_GREETER_DIR` at a stand-in for /var/lib/mochi-greeter.
+- Media without sound: `mpv --no-config --ao=null --no-video --loop-file=inf --script=<mpv-mpris>/share/mpv/scripts/mpris.so
+  song.mp3` is an MPRIS player that plays nothing aloud (give a test file real tags for lyrics).
+  Song recognition: songrec isn't on the dev instance's PATH (restart it with songrec's store
+  path in PATH); a silent recording gives the "couldn't tell" path, a stand-in `songrec` script
+  that prints a canned Shazam JSON gives the match path. Never play music aloud to test it.
+- Sway: run it headless from a temporary folder (`WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1
+  sway -c <config>`, Hyprland's variables unset): nothing shows on screen, and mochi runs in it
+  with `WAYLAND_DISPLAY` / `SWAYSOCK` set and `HYPRLAND_INSTANCE_SIGNATURE` unset; `grim` with its
+  `WAYLAND_DISPLAY` takes shots. Stop the dev instance meanwhile (one `qs -p shell` at a time);
+  `scripts/dev/ipc` may not find that instance by its path: call it with `qs ipc --pid <pid> call ...`.
+  Niri has no headless mode: nested it's a window, and on a hidden special workspace it stops
+  answering, so Hyprland pops an "Application Not Responding" dialog on the screen. Ask before
+  running it nested on someone's desktop.
+- The AI chat: a stand-in server on 127.0.0.1 that speaks each provider's stream format, with
+  `ai.provider` / `ai.baseUrl` pointed at it and a stand-in key in the dev instance's environment
+  (`ANTHROPIC_API_KEY=...`); `mochi ipc call ai ask "..."` and ai-chat.json show the result.
+  Never save a test key in the keyring without removing it (`ai.py --forget-key <provider>`).
+- The plugin catalog: serve a test index.json on 127.0.0.1 (any free port) and set
+  `plugins.catalog` to it; installs go to ~/.config/mochi-shell/plugins (remove it afterwards).
+- Without a battery (or UPower), test the battery chip with stand-in values in a copy, then put
+  the real file back. Submaps: `hyprctl eval 'hl.define_submap("resize", function() hl.bind("escape",
+  hl.dsp.submap("reset")) end)'`, then `hyprctl dispatch 'hl.dsp.submap("resize")'` (and
+  `"reset"`).
+- Put the wallpaper back after testing the picker through `mochi ipc call wallpaper set <path>`
+  (it runs your `wallpaper.command`), and remove ~/.local/state/mochi-shell/wallpapers.json after
+  testing per-screen pictures.
+- Package check: `nix build` (nixpkgs / quickshell pinned in flake.lock).
   Flakes skip untracked files: `git add` new files first, or the package ships without them.
-- `session.lock` can be an external command (here `hyprlock || loginctl lock-session`): an idle or
+- `session.lock` can be an external command (such as `hyprlock`): an idle or
   session lock then doesn't show in `ipc call lock isLocked`; check for the locker process.
+- Timing what's on screen: `wf-recorder -D` at 60 fps doesn't keep real time (a run showed the OSD
+  missing changes it had made). Take `grim` shots of a small area in a loop, named by
+  `date +%s%3N`, and line them up with logged key presses.
 - IPC functions with parameters need every argument: `ipc call record toggle ""` (not `toggle`).
-- `grim` hangs while the monitors are DPMS-off: hypridle locks (hyprlock) after 5 idle minutes and
-  turns the screens off a minute later. Check `pgrep -a hyprlock` / `dpmsStatus` before screenshots
-  or clicks; while locked, test through IPC only. Never kill a PID without checking its name
-  (`ps -p PID -o comm=`): an unlabeled pgrep line once killed the user's hyprlock, leaving
-  Hyprland's "lockscreen app died" screen (`allow_session_lock_restore` is on here: starting
-  `hyprlock` again through `hl.dsp.exec_cmd` restores the lock).
+- `grim` hangs while the monitors are DPMS-off. When an idle daemon locks and turns the screens
+  off, check the locker (`pgrep -a hyprlock`) and `dpmsStatus` before screenshots or clicks; while
+  locked, test through IPC only. Never kill a PID without checking its name (`ps -p PID -o comm=`):
+  an unlabeled pgrep line once killed a running hyprlock, leaving Hyprland's "lockscreen app died"
+  screen (with `allow_session_lock_restore` on, starting `hyprlock` again through
+  `hl.dsp.exec_cmd` restores the lock).
 - Test CalDAV against a throwaway Radicale (`nix build nixpkgs#radicale`, htpasswd plain auth on
   127.0.0.1); `agenda.py --forget <account>` deletes a test account's saved password.
 - `pgrep -f`/`pkill -f` patterns also match the shell running them (its command line contains
   the pattern): kill by exact name (`pkill -x`) or an anchored full path.
 
-## Working with the maintainer
-- Answer in one sentence when asked to ("in one sentence", "short response"); otherwise keep it
-  brief and lead with the answer.
-- Don't edit `~/dotfiles` without asking (reading is fine). mochi never writes Hyprland config.
-- Commit and push only when asked. The remote is SSH (`git@github.com:...`; HTTPS has no
-  credentials here). Commits and PRs carry no AI attribution lines or session links.
+## Testing on someone's desktop
 - Tests change real state: back up `~/.config/mochi-shell/config.json` first and put back
   everything a test touched (config, clipboard and cliphist history, notes, clock state,
-  notifications, wallpaper, volume and mic at 1.00, power profile balanced, monitors, workspace 1 on
-  DP-2 and 2 on DP-3, the pointer's position, the polkit-gnome service).
+  notifications, wallpaper, volume and mic, power profile, monitors, workspaces, the pointer's
+  position, any service stopped for the test).
 - Never test alarms or timers at full volume.
 - Type with ydotool only when a mochi panel surely has the keyboard (type one character and check
   it arrived first); never send Escape or Ctrl+Z otherwise, and don't open keyboard-grabbing panels
-  while the maintainer may be typing.
+  while someone may be typing.
 - Before screenshots or clicks, check the session isn't locked (`pgrep -a hyprlock`) and the
   screens are on (`hyprctl -j monitors`, `dpmsStatus`). Never unlock it unless asked.
 - Anything published (README, website, GIFs) shows nothing personal: no home city in the weather
   (set a stand-in like Kyoto for the shot, then put it back), no notifications, no private window
   titles.
-- Keep the SF Pro Rounded font.
 
 ## Publishing
 - Public repo: github.com/shalevc1098/mochi-shell (MIT). The website is `docs/index.html`, served by
@@ -294,21 +384,25 @@ when you learn something the hard way, and keep it tool-neutral.
 - `.github/workflows/claude-review.yml` reviews pull requests with Claude
   (the owner's and collaborators' PRs on open and every push, others on a `/claude review` comment).
   It skips itself until the `CLAUDE_CODE_OAUTH_TOKEN` secret exists.
-- Re-recording the media: on DP-3's empty workspace 2 with no popups, set `weather.location` to a
-  stand-in ("Kyoto") so the calendar shows no home city, focus DP-3 with the pointer on it, then
-  record `wf-recorder -g "2560,49 2560x1391" -r 60 -c libx264` (y=49 leaves out the other shell's bar)
-  while opening the control center, calendar and launcher (1.4 s open, 0.9 s apart) and switching
-  to workspace 4 and back. Restart mochi first if the workspace strip doesn't start at 1. Then:
+- Re-recording the media: on an empty workspace of a 2560x1440 screen with no popups, set
+  `weather.location` to a stand-in ("Kyoto") so the calendar shows no home city, focus that screen
+  with the pointer on it, then record it below any other bar with
+  `wf-recorder -g "<x>,<y> <w>x<h>" -r 60 -c libx264` while opening the control center, calendar
+  and launcher (1.4 s open, 0.9 s apart) and switching to workspace 4 and back. Restart mochi
+  first if the workspace strip doesn't start at 1. Then:
   - `demo.mp4`: `scale=1280:-2`, libx264 crf 27, `+faststart`, no audio.
-  - `panel.gif`: the control center opening, `crop=1500:900:2340:0`, 600 px wide, 128 colors.
+  - `panel.gif`: the control center opening, cropped to it (1500x900), 600 px wide, 128 colors.
   - `pill.gif`: `crop=480:105:0:0`, 720 px wide, cut from shortly before the pill leaves 2 to as long
     after it lands back as it rested on 4, so the loop rests evenly; check the moves frame by frame.
   Put the weather, workspaces and pointer back afterwards.
 
 ## Open items (2026-12-05)
 - Not yet looked at on screen: Settings rows locked by `programs.mochi-shell.settings`.
-- Untested on real hardware or services: Bluetooth device battery (no device), the
+- The login screen was tested with fakegreet only; the NixOS module evaluates but hasn't run as
+  the real greeter.
+- Niri support was tested only against its documented IPC, not a running niri; Sway was tested
+  headless. The AI chat was tested against a stand-in server, not the real providers.
+- Untested on real hardware or services: Bluetooth device battery, the battery
+  tooltip's time left / power draw / health, the
   gpu-screen-recorder portal flow (the replay buffer was tested with a stub recorder), CalDAV against
   real providers (tested against Radicale).
-- The maintainer still runs another shell; mochi isn't wired into `~/dotfiles` yet.
-- Deferred: theming other apps from mochi's colors (GTK, Qt, terminals).

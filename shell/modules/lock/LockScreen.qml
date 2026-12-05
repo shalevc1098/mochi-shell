@@ -10,10 +10,13 @@ Scope {
         locked: Lock.locked
 
         WlSessionLockSurface {
+            id: lockSurface
+
             color: "black"
 
             LockSurface {
                 anchors.fill: parent
+                screenName: lockSurface.screen?.name ?? ""
             }
         }
     }
@@ -46,6 +49,7 @@ Scope {
 
                     LockSurface {
                         anchors.fill: parent
+                        screenName: modelData.name
                     }
                 }
             }

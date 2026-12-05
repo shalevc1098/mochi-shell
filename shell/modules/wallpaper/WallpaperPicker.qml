@@ -7,6 +7,7 @@ import qs.config
 import qs.services
 import qs.theme
 import qs.components
+import qs.modules.settings
 
 // Wallpaper grid. Click a picture to apply it (colors follow); arrows + Enter work too.
 Popout {
@@ -16,12 +17,17 @@ Popout {
     readonly property real pad: Style.gapLg
     readonly property real cellW: (fw - pad * 2) / columns - Style.gapSm
     readonly property real cellH: cellW * 9 / 16
+    // how far a card under the pointer grows past its cell (scale 1.03, plus its border): the grid
+    // clips a little outside its cards, else the first column and the top row were cut off on hover
+    readonly property real room: Math.ceil(cellW * 0.03 / 2) + 3
     // decode size, from the fixed panel width so pictures never re-decode while it animates
     readonly property size thumbSize: {
         const w = Math.max(64, (contentWidth - pad * 2) / columns - Style.gapSm);
         return Qt.size(Math.round(w * 2), Math.round(w * 2 * 9 / 16));
     }
     property int current: 0
+    // the screen a pick goes to ("" = every screen)
+    readonly property string target: Config.wallpaper.perMonitor && Quickshell.screens.length > 1 ? screenName : ""
 
     name: "wallpaper"
     align: "center"
@@ -37,7 +43,7 @@ Popout {
         target: Wall
 
         function onFilesChanged(): void {
-            root.current = Math.max(0, Wall.files.indexOf(Wall.current));
+            root.current = Math.max(0, Wall.files.indexOf(Wall.forScreen(root.screenName)));
             // centered, not just brought into view: at the edge it left a sliver of the next row
             // under it, which looked like a stray line
             grid.positionViewAtIndex(root.current, GridView.Center);
@@ -62,7 +68,7 @@ Popout {
             else if (event.key === Qt.Key_Up)
                 root.current = Math.max(0, root.current - root.columns);
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-                Wall.set(Wall.files[root.current]);
+                Wall.set(Wall.files[root.current], root.target);
             else if (event.key === Qt.Key_Escape)
                 Ui.close();
             else
@@ -100,11 +106,27 @@ Popout {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Style.gapXs
 
+            Choice {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Quickshell.screens.length > 1
+                value: Config.wallpaper.perMonitor
+                options: [
+                    {
+                        value: false,
+                        label: "All screens"
+                    },
+                    {
+                        value: true,
+                        label: "This screen"
+                    }
+                ]
+                onPicked: v => Config.wallpaper.perMonitor = v
+            }
             MButton {
                 text: "Surprise me"
                 icon: "shuffle"
                 variant: "tonal"
-                onClicked: Wall.random()
+                onClicked: Wall.random(root.target)
             }
             MButton {
                 text: "Open folder"
@@ -122,12 +144,16 @@ Popout {
         id: grid
 
         anchors.top: header.bottom
-        anchors.topMargin: Style.gapLg
+        anchors.topMargin: Style.gapLg - root.room
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.pad
-        x: root.pad
-        width: parent.width - root.pad * 2
-        cellWidth: width / root.columns
+        anchors.bottomMargin: root.pad - root.room
+        x: root.pad - root.room
+        width: parent.width - root.pad * 2 + root.room * 2
+        leftMargin: root.room
+        rightMargin: root.room
+        topMargin: root.room
+        bottomMargin: root.room
+        cellWidth: (width - root.room * 2) / root.columns
         cellHeight: root.cellH + Style.gapSm
         clip: true
         boundsBehavior: Flickable.DragOverBounds
@@ -145,7 +171,7 @@ Popout {
 
             required property string modelData
             required property int index
-            readonly property bool applied: modelData === Wall.current
+            readonly property bool applied: modelData === Wall.forScreen(root.screenName)
             readonly property bool focused: index === root.current
 
             width: root.cellW
@@ -247,7 +273,7 @@ Popout {
                     if (Ui.pointerMoved(hit, mouse.x, mouse.y))
                         root.current = cell.index;
                 }
-                onClicked: Wall.set(cell.modelData)
+                onClicked: Wall.set(cell.modelData, root.target)
             }
         }
     }

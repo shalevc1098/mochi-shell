@@ -22,6 +22,11 @@ Scope {
         function clipboard(): void {
             Ui.openClipboard("", undefined);
         }
+        // opened with this typed: "/" finds files, ":" emoji, "=" the calculator...
+        function search(text: string): void {
+            Ui.open("launcher", "", undefined);
+            Ui.launcherPrefix = text;
+        }
     }
 
     IpcHandler {
@@ -73,7 +78,11 @@ Scope {
             Ui.toggle("wallpaper", "", undefined);
         }
         function set(path: string): void {
-            Wall.set(path);
+            Wall.set(path, "");
+        }
+        // on one screen only (its name, as in `hyprctl monitors`)
+        function setOn(path: string, monitor: string): void {
+            Wall.set(path, monitor);
         }
         function random(): void {
             Wall.refresh();
@@ -85,7 +94,7 @@ Scope {
         id: randomTimer
 
         interval: 400
-        onTriggered: Wall.random()
+        onTriggered: Wall.random("")
     }
 
     IpcHandler {
@@ -147,6 +156,61 @@ Scope {
         }
         function isRunning(): bool {
             return Replay.running;
+        }
+    }
+
+    IpcHandler {
+        target: "ai"
+
+        function toggle(): void {
+            Ui.toggle("ai", "", undefined);
+        }
+        // opens the chat and asks this
+        function ask(question: string): void {
+            Ui.open("ai", "", undefined);
+            Ai.send(question);
+        }
+        // stops the answer being written
+        function stop(): void {
+            Ai.stop();
+        }
+        function newChat(): void {
+            Ai.newChat();
+        }
+    }
+
+    IpcHandler {
+        target: "osk"
+
+        // the on-screen keyboard, on the focused screen
+        function toggle(): void {
+            Osk.toggle("");
+        }
+        // ("show" is the ipc command's own word: `ipc call osk show` lists the functions)
+        function open(): void {
+            Osk.show("");
+        }
+        function hide(): void {
+            Osk.hide();
+        }
+        function isOpen(): bool {
+            return Osk.open;
+        }
+    }
+
+    IpcHandler {
+        target: "recognize"
+
+        // "what's this song?": listens recognize.seconds, the answer comes as a notification
+        function start(): void {
+            Recognize.start("");
+        }
+        // through the microphone instead of what the computer plays
+        function mic(): void {
+            Recognize.start("mic");
+        }
+        function isBusy(): bool {
+            return Recognize.busy;
         }
     }
 

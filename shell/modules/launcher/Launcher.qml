@@ -9,7 +9,8 @@ import qs.theme
 import qs.components
 
 // App launcher. Type to fuzzy-search apps; "=" or plain math is a calculator, ">" runs a command,
-// ";" searches the clipboard history (Ctrl+P pins an entry, Shift+Delete removes one).
+// ";" searches the clipboard history (Ctrl+P pins an entry, Shift+Delete removes one), "/" finds
+// files (Shift+Enter opens the folder one is in).
 // The panel's height springs with the number of results.
 Popout {
     id: root
@@ -38,8 +39,12 @@ Popout {
         const r = results[index];
         if (!r)
             return;
+        if (r.kind === "hint")
+            return;
         if (r.kind === "app")
             Apps.launch(r.app);
+        else if (r.kind === "file")
+            Files.open(r.path, false);
         else if (r.kind === "calc")
             Quickshell.clipboardText = r.value;
         else if (r.kind === "emoji") {
@@ -89,7 +94,10 @@ Popout {
             }
         }
     }
-    onQueryChanged: current = 0
+    onQueryChanged: {
+        current = 0;
+        Files.find(Config.launcher.files && query.startsWith("/") ? query.slice(1) : "");
+    }
     onOpened: {
         Emoji.load(); // the emoji list loads on first use; start it before ":" is typed
         input.text = Ui.launcherPrefix;
@@ -124,7 +132,7 @@ Popout {
                 anchors.left: parent.left
                 anchors.leftMargin: Style.gapLg
                 anchors.verticalCenter: parent.verticalCenter
-                icon: root.clipMode ? "content_paste_search" : root.query.startsWith(">") ? "terminal" : root.query.startsWith("=") ? "calculate" : root.query.startsWith("?") ? "travel_explore" : root.query.startsWith(":") ? "mood" : "search"
+                icon: root.clipMode ? "content_paste_search" : root.query.startsWith(">") ? "terminal" : root.query.startsWith("=") ? "calculate" : root.query.startsWith("?") ? "travel_explore" : root.query.startsWith(":") ? "mood" : root.query.startsWith("/") && Config.launcher.files ? "folder_open" : "search"
                 size: 22
                 color: Colors.primary
             }
@@ -154,6 +162,10 @@ Popout {
                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (event.key === Qt.Key_K && event.modifiers & Qt.ControlModifier)) {
                         root.current = n ? (root.current - 1 + n) % n : 0;
                         event.accepted = true;
+                    } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && event.modifiers & Qt.ShiftModifier && root.results[root.current]?.kind === "file") {
+                        Files.open(root.results[root.current].path, true);
+                        Ui.close();
+                        event.accepted = true;
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         root.activate(root.current);
                         event.accepted = true;
@@ -176,7 +188,7 @@ Popout {
                 MText {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text === ""
-                    text: "Apps, windows, actions   = math   > command   ; clipboard   : emoji   ? web"
+                    text: `Apps, windows, actions   = math   > run   ; clipboard   : emoji${Config.launcher.files ? "   / files" : ""}   ? web`
                     color: Colors.surfaceVariantContent
                     font.pixelSize: Style.textLg
                 }

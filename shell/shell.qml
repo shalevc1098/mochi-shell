@@ -15,6 +15,7 @@ import qs.modules.desktop
 import qs.modules.clock
 import qs.modules.displays
 import qs.modules.snip
+import qs.modules.osk
 
 ShellRoot {
     // touch the Hyprland integration right away so its layer rules are in place before the bar maps
@@ -28,6 +29,8 @@ ShellRoot {
     readonly property bool clockOn: Timers.restored
     readonly property bool agendaOn: Agenda.enabled
     readonly property bool displaysOn: Displays.confirming
+    readonly property var appColors: AppColors.enabled // writes other apps' colors when they change
+    readonly property bool greeterSync: GreeterSync.wanted // leaves your look for the login screen
 
     Shell {}
     Ipc {}
@@ -42,5 +45,6 @@ ShellRoot {
     IdentifyDisplays {}
     ConfirmDisplays {}
     SnipPicker {}
+    OnScreenKeyboard {}
 
 }
