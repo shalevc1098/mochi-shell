@@ -287,6 +287,24 @@ when you learn something the hard way, and keep it tool-neutral.
   titles.
 - Keep the SF Pro Rounded font.
 
+## Publishing
+- Public repo: github.com/shalevc1098/mochi-shell (MIT). The website is `docs/index.html`, served by
+  GitHub Pages from `main` /docs at shalevc1098.github.io/mochi-shell; README and site share the
+  media in `docs/assets/`.
+- `.github/workflows/claude-review.yml` reviews pull requests with Claude
+  (the owner's and collaborators' PRs on open and every push, others on a `/claude review` comment).
+  It skips itself until the `CLAUDE_CODE_OAUTH_TOKEN` secret exists.
+- Re-recording the media: on DP-3's empty workspace 2 with no popups, set `weather.location` to a
+  stand-in ("Kyoto") so the calendar shows no home city, focus DP-3 with the pointer on it, then
+  record `wf-recorder -g "2560,49 2560x1391" -r 60 -c libx264` (y=49 leaves out the other shell's bar)
+  while opening the control center, calendar and launcher (1.4 s open, 0.9 s apart) and switching
+  to workspace 4 and back. Restart mochi first if the workspace strip doesn't start at 1. Then:
+  - `demo.mp4`: `scale=1280:-2`, libx264 crf 27, `+faststart`, no audio.
+  - `panel.gif`: the control center opening, `crop=1500:900:2340:0`, 600 px wide, 128 colors.
+  - `pill.gif`: `crop=480:105:0:0`, 720 px wide, cut from shortly before the pill leaves 2 to as long
+    after it lands back as it rested on 4, so the loop rests evenly; check the moves frame by frame.
+  Put the weather, workspaces and pointer back afterwards.
+
 ## Open items (2026-12-05)
 - Not yet looked at on screen: Settings rows locked by `programs.mochi-shell.settings`.
 - Untested on real hardware or services: Bluetooth device battery (no device), the
