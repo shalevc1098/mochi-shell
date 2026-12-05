@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mochi: a soft, bouncy desktop shell for Hyprland</title>
+<meta name="description" content="A Material 3 desktop shell for Hyprland, built on Quickshell. Bar, panels, notifications, lock screen, dock and desktop widgets, colored from your wallpaper, with spring motion everywhere.">
+<meta property="og:title" content="mochi: a soft, bouncy desktop shell for Hyprland">
+<meta property="og:description" content="Bar, panels, notifications, lock screen, dock and desktop widgets for Hyprland, colored from your wallpaper.">
+<meta property="og:image" content="https://shalevc1098.github.io/mochi-shell/assets/hero.webp">
+<meta name="theme-color" content="#f5fbf5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 38c0-14 11-26 24-26s24 12 24 26c0 9-9 14-24 14S8 47 8 38z' fill='%23a7f2d1'/%3E%3Ccircle cx='24' cy='36' r='3.5' fill='%23002116'/%3E%3Ccircle cx='40' cy='36' r='3.5' fill='%23002116'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* The page wears the Material You palette mochi made from the wallpaper in the screenshots
+   (matugen, tonal spot), light by default like the rice cake, dark when the system asks. */
+:root {
+  --surface: #f5fbf5;
+  --container-low: #eff5f0;
+  --container: #eaefea;
+  --container-high: #e4eae4;
+  --ink: #171d1a;
+  --ink-soft: #404944;
+  --primary: #1c6b50;
+  --on-primary: #ffffff;
+  --mint: #a7f2d1;
+  --on-mint: #002116;
+  --sage: #cfe9da;
+  --sky: #c2e8fc;
+  --line: #bfc9c2;
+  --shot-shadow: 0 30px 60px -28px rgba(9, 32, 23, .45);
+
+  /* mochi's own spring (Motion.springFast at bounce 1.2) and its "slow" move */
+  --spring: cubic-bezier(.42, 1.8, .21, 1);
+  --slow: 700ms;
+
+  --font: "M PLUS Rounded 1c", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #0f1512;
+    --container-low: #171d1a;
+    --container: #1b211e;
+    --container-high: #252b28;
+    --ink: #dee4df;
+    --ink-soft: #bfc9c2;
+    --primary: #8bd6b5;
+    --on-primary: #003827;
+    --mint: #00513b;
+    --on-mint: #a7f2d1;
+    --sage: #354b41;
+    --sky: #254b5c;
+    --line: #404944;
+    --shot-shadow: 0 30px 70px -30px rgba(0, 0, 0, .8);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+img, video { display: block; max-width: 100%; height: auto; }
+a { color: var(--primary); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 8px; }
+
+.wrap { width: min(1120px, 100% - 48px); margin-inline: auto; }
+
+/* ---- the nav is a mochi bar: three islands ---- */
+.bar {
+  position: sticky;
+  top: 10px;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: min(1120px, 100% - 24px);
+  margin: 10px auto 0;
+  pointer-events: none;
+}
+.island {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--container) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.island a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 15px;
+  transition: background-color .2s;
+}
+.island a:hover { background: var(--container-high); }
+.island .logo { font-weight: 800; padding-left: 6px; }
+.blob { width: 30px; height: 22px; flex: none; }
+
+/* ---- hero ---- */
+.hero { text-align: center; padding: 64px 0 0; }
+.wordmark {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(88px, 17vw, 210px);
+  line-height: .9;
+  letter-spacing: -0.045em;
+  color: var(--primary);
+  cursor: pointer;
+  user-select: none;
+  display: inline-block;
+  transform-origin: 50% 85%;
+}
+.wordmark.squish { animation: squish 640ms var(--spring); }
+@keyframes squish {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.12, .8); }
+  100% { transform: scale(1, 1); }
+}
+.lede {
+  margin: 22px auto 0;
+  max-width: 30ch;
+  text-wrap: balance;
+  font-size: clamp(20px, 2.4vw, 26px);
+  line-height: 1.35;
+  font-weight: 500;
+}
+.sub { margin: 14px auto 0; max-width: 58ch; color: var(--ink-soft); text-wrap: balance; }
+.actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  transition: border-radius .35s var(--spring), transform .35s var(--spring);
+}
+.button:hover { border-radius: 14px; }
+.button:active { transform: scale(.94); }
+.button.filled { background: var(--primary); color: var(--on-primary); }
+.button.tonal { background: var(--mint); color: var(--on-mint); }
+
+/* the screenshot grows out of the bar's middle island, like mochi's panels from their chip */
+.stage { margin-top: 56px; perspective: 1400px; }
+.shot {
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: var(--shot-shadow);
+  background: var(--container-high);
+}
+.hero .shot {
+  transform-origin: 50% 0;
+  animation: grow 900ms var(--spring) 250ms both;
+}
+@keyframes grow {
+  from { transform: scale(.12, .04); border-radius: 200px; opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: none; border-radius: 28px; opacity: 1; }
+}
+.caption { margin: 12px 4px 0; color: var(--ink-soft); font-size: 15px; }
+
+/* ---- sections ---- */
+section { padding: 120px 0 0; }
+h2 {
+  margin: 0;
+  font-size: clamp(34px, 4.4vw, 52px);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  max-width: 18ch;
+  text-wrap: balance;
+}
+h3 { margin: 0 0 6px; font-size: 20px; font-weight: 700; }
+.intro { margin: 18px 0 0; max-width: 60ch; color: var(--ink-soft); font-size: 18px; }
+
+/* motion: the real video, then a spring you can set */
+.motion { display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px; margin-top: 44px; align-items: start; }
+.motion video { width: 100%; aspect-ratio: 3840 / 2086; object-fit: cover; }
+.try {
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--container);
+}
+.try p { margin: 6px 0 0; color: var(--ink-soft); font-size: 15px; }
+.track {
+  position: relative;
+  height: 48px;
+  margin: 26px 0 22px;
+  border-radius: 24px;
+  background: var(--container-high);
+}
+.puck {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 64px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--primary);
+  transition: transform var(--slow) var(--feel, var(--spring));
+}
+.track.across .puck { transform: translateX(calc(var(--track-w, 300px) - 76px)); }
+.choice { display: flex; gap: 3px; flex-wrap: wrap; }
+.choice button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--container-high);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-radius .35s var(--spring), background-color .2s, color .2s;
+}
+.choice button:first-child { border-radius: 20px 6px 6px 20px; }
+.choice button:last-child { border-radius: 6px 20px 20px 6px; }
+.choice button[aria-pressed="true"] { border-radius: 20px; background: var(--primary); color: var(--on-primary); }
+.pill-gif { margin-top: 22px; border-radius: 18px; overflow: hidden; }
+
+/* a look around: uneven sizes, the launcher leads */
+/* two rows: a wide shot and a narrow crop of a panel, both as tall as the wide one */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 34px 22px;
+  margin-top: 44px;
+}
+.gallery figure { margin: 0; display: flex; flex-direction: column; }
+.gallery .shot { border-radius: 22px; flex: 1; min-height: 0; }
+.g-wide { grid-column: span 4; }
+.g-wide img { width: 100%; aspect-ratio: 2560 / 1391; }
+.g-narrow { grid-column: span 2; }
+.g-narrow img { width: 100%; height: 100%; object-fit: cover; }
+.g-calendar img { object-position: 50% 0; }
+.g-power img { object-position: 50% 48%; }
+
+/* what's inside: plain lists in four columns */
+.inside { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; margin-top: 44px; }
+.inside ul { margin: 0; padding: 0; list-style: none; }
+.inside li { padding: 7px 0; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 16px; line-height: 1.45; }
+.inside li b { color: var(--ink); font-weight: 700; }
+
+/* settings */
+.split { display: grid; grid-template-columns: 1fr 1.25fr; gap: 48px; align-items: center; }
+.facts { margin: 26px 0 0; padding: 0; list-style: none; }
+.facts li { padding: 12px 0 12px 22px; position: relative; color: var(--ink-soft); }
+.facts li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.facts li b { color: var(--ink); }
+
+/* install: a real sequence, so numbered */
+.steps { margin: 44px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 18px; max-width: 860px; }
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: var(--mint);
+  color: var(--on-mint);
+  font-weight: 800;
+  font-size: 22px;
+}
+.steps p { margin: 10px 0 10px; }
+pre {
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--container);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+code { font-family: var(--mono); font-size: .9em; }
+p code { padding: 2px 7px; border-radius: 8px; background: var(--container); }
+.note { margin-top: 26px; max-width: 70ch; color: var(--ink-soft); font-size: 15px; }
+
+footer {
+  margin-top: 130px;
+  padding: 36px 0 48px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .motion, .split { grid-template-columns: 1fr; }
+  .inside { grid-template-columns: 1fr 1fr; }
+  .gallery { grid-template-columns: 1fr; }
+  .g-wide, .g-narrow { grid-column: auto; }
+  .g-narrow img { aspect-ratio: 4 / 3; height: auto; }
+}
+@media (max-width: 600px) {
+  .island.middle { display: none; }
+  .inside { grid-template-columns: 1fr; }
+  section { padding-top: 88px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero .shot, .wordmark.squish { animation: none; }
+  .puck, .button, .choice button { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="bar" aria-label="Main">
+  <div class="island">
+    <a class="logo" href="#top" aria-label="mochi, back to the top">
+      <svg class="blob" viewBox="0 0 30 22" aria-hidden="true"><path d="M1 13C1 6 7 1 15 1s14 5 14 12c0 5-5 8-14 8S1 18 1 13z" fill="var(--mint)"/><circle cx="10.5" cy="12" r="2" fill="var(--on-mint)"/><circle cx="19.5" cy="12" r="2" fill="var(--on-mint)"/></svg>
+      mochi
+    </a>
+  </div>
+  <div class="island middle">
+    <a href="#motion">Motion</a>
+    <a href="#look">A look around</a>
+    <a href="#settings">Settings</a>
+    <a href="#install">Install</a>
+  </div>
+  <div class="island">
+    <a href="https://github.com/shalevc1098/mochi-shell">GitHub</a>
+  </div>
+</nav>
+
+<main id="top">
+  <header class="hero wrap">
+    <h1 class="wordmark" id="wordmark" title="Squish it">mochi</h1>
+    <p class="lede">A soft, bouncy Material 3 desktop shell for Hyprland.</p>
+    <p class="sub">Bar, panels, notifications, lock screen, dock and desktop widgets in one Quickshell config. Colors come from your wallpaper, and everything springs into place.</p>
+    <div class="actions">
+      <a class="button filled" href="#install">Install with Nix</a>
+      <a class="button tonal" href="https://github.com/shalevc1098/mochi-shell">Source on GitHub</a>
+    </div>
+    <div class="stage">
+      <div class="shot"><img src="assets/hero.webp" width="1920" height="1043" alt="A Hyprland desktop with mochi: a bar of rounded islands along the top, a scallop-shaped clock and a countdown widget on the wallpaper, and the control center open on the right with volume, brightness, Wi-Fi, Bluetooth and quick toggles."></div>
+    </div>
+  </header>
+
+  <section id="motion" class="wrap">
+    <h2>Everything springs into place</h2>
+    <p class="intro">Panels grow out of the button that opened them and settle with one soft overshoot. The workspace pill stretches as it travels. A single setting decides how bouncy all of it is.</p>
+    <div class="motion">
+      <div class="shot"><video src="assets/demo.mp4" autoplay muted loop playsinline aria-label="mochi's control center, calendar and launcher opening and closing, then the workspace pill jumping across the bar."></video></div>
+      <div class="try">
+        <h3>Try the spring</h3>
+        <p>The same curve mochi uses. Pick a feel and watch the pill land.</p>
+        <div class="track" id="track"><div class="puck"></div></div>
+        <div class="choice" role="group" aria-label="Bounce">
+          <button type="button" data-bounce="0.5" aria-pressed="false">Calm</button>
+          <button type="button" data-bounce="1.2" aria-pressed="true">Balanced</button>
+          <button type="button" data-bounce="2" aria-pressed="false">Playful</button>
+        </div>
+        <div class="pill-gif"><img src="assets/pill.gif" width="720" height="158" alt="The workspace pill jumping from workspace 2 to 4 and back, landing with a small bounce." loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="look" class="wrap">
+    <h2>A look around</h2>
+    <p class="intro">Every panel is drawn in your wallpaper's colors and opens from where you clicked.</p>
+    <div class="gallery">
+      <figure class="g-wide">
+        <div class="shot"><img src="assets/launcher.webp" width="1600" height="869" alt="The launcher searching emoji: sparkle, heavy sparkle, glowing star and more, each copied with Enter." loading="lazy"></div>
+        <figcaption class="caption">The launcher finds apps and windows, does math, runs commands, searches your clipboard and emoji.</figcaption>
+      </figure>
+      <figure class="g-narrow g-calendar">
+        <div class="shot"><img src="assets/calendar.webp" width="1600" height="869" alt="The calendar panel with the month, today's weather and the next days' forecast." loading="lazy"></div>
+        <figcaption class="caption">Calendar and weather, with your events.</figcaption>
+      </figure>
+      <figure class="g-narrow g-power">
+        <div class="shot"><img src="assets/power.webp" width="1600" height="869" alt="The power menu: lock, sleep, log out, restart and shut down." loading="lazy"></div>
+        <figcaption class="caption">The power menu.</figcaption>
+      </figure>
+      <figure class="g-wide">
+        <div class="shot"><img src="assets/desktop.webp" width="1600" height="869" alt="The desktop with a scallop clock, a New Year countdown and system usage rings on the wallpaper." loading="lazy"></div>
+        <figcaption class="caption">Desktop widgets: clocks, weather, media, notes, photo frames and more.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="inside-title">
+    <h2 id="inside-title">What's inside</h2>
+    <div class="inside">
+      <div>
+        <h3>The bar</h3>
+        <ul>
+          <li><b>Workspaces</b> as numbers, dots or pills</li>
+          <li><b>Status</b> for network, Bluetooth, sound and battery</li>
+          <li><b>Tray</b>, media, clock, weather, CPU and memory</li>
+          <li><b>Your own modules</b> and QML plugins</li>
+          <li><b>Top, bottom or down the side</b>, per monitor</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Panels</h3>
+        <ul>
+          <li><b>Control center</b> with sliders and toggles</li>
+          <li><b>Launcher</b> with clipboard history and emoji</li>
+          <li><b>Notifications</b> with quick reply</li>
+          <li><b>Alt + Tab</b> with live window previews</li>
+          <li><b>Screen time</b> per app</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Around the desktop</h3>
+        <ul>
+          <li><b>Lock screen</b> and idle handling</li>
+          <li><b>Dock</b> with a magnify wave</li>
+          <li><b>Desktop widgets</b> you drag into place</li>
+          <li><b>Screen tools</b>: read, translate, search text</li>
+          <li><b>Hot corners</b> and a replay buffer</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Under the hood</h3>
+        <ul>
+          <li><b>Calendars</b> over CalDAV or iCal links</li>
+          <li><b>Automation rules</b> for game mode, night, battery</li>
+          <li><b>Profiles</b> that save whole setups</li>
+          <li><b>Display settings</b> that apply live</li>
+          <li><b>A Nix flake</b> with a home-manager module</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" class="wrap">
+    <div class="split">
+      <div>
+        <h2>Change anything, without editing a file</h2>
+        <ul class="facts">
+          <li><b>Presets first.</b> Bounce, speed and density are one click each.</li>
+          <li><b>Exact numbers behind Advanced.</b> Every gap, radius and timing has its own setting.</li>
+          <li><b>Search that speaks your words.</b> “Transparency” finds opacity, “alt tab” finds the switcher.</li>
+          <li><b>One JSON file.</b> Edit <code>config.json</code> by hand and mochi updates instantly.</li>
+        </ul>
+      </div>
+      <div class="shot"><img src="assets/settings.webp" width="1600" height="869" alt="The settings window over the dimmed desktop." loading="lazy"></div>
+    </div>
+  </section>
+
+  <section id="install" class="wrap">
+    <h2>Install</h2>
+    <p class="intro">mochi ships as a Nix flake with a home-manager module. It needs Hyprland (the Lua and the classic config both work) and Quickshell 0.3.</p>
+    <ol class="steps">
+      <li>
+        <div>
+          <p>Add the flake to your inputs.</p>
+<pre><code>mochi-shell = {
+  url = "github:shalevc1098/mochi-shell";
+  inputs.nixpkgs.follows = "nixpkgs";
+};</code></pre>
+        </div>
+      </li>
+      <li>
+        <div>
+          <p>Turn it on in home-manager.</p>
+<pre><code>imports = [ inputs.mochi-shell.homeManagerModules.default ];
+programs.mochi-shell.enable = true;
+programs.mochi-shell.systemd.enable = true; # or start it from Hyprland</code></pre>
+        </div>
+      </li>
+      <li>
+        <div>
+          <p>Bind your keys in Hyprland.</p>
+<pre><code>hl.bind("SUPER + Space", hl.dsp.exec_cmd("mochi ipc call launcher toggle"))
+hl.bind("SUPER + N", hl.dsp.exec_cmd("mochi ipc call panel toggle control"))
+hl.bind("ALT + Tab", hl.dsp.exec_cmd("mochi ipc call switcher next"))</code></pre>
+        </div>
+      </li>
+    </ol>
+    <p class="note">Only one notification daemon can run at a time, so stop any other shell or daemon (mako, dunst, swaync) first. Every key, setting and IPC call is in the <a href="https://github.com/shalevc1098/mochi-shell#readme">README</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>MIT licensed. Built on <a href="https://quickshell.org">Quickshell</a> for <a href="https://hyprland.org">Hyprland</a>.</span>
+    <a href="https://github.com/shalevc1098/mochi-shell">github.com/shalevc1098/mochi-shell</a>
+  </div>
+</footer>
+
+<script>
+// squish the wordmark
+const word = document.getElementById("wordmark");
+word.addEventListener("click", () => {
+  word.classList.remove("squish");
+  void word.offsetWidth;
+  word.classList.add("squish");
+});
+
+// the spring demo: mochi's curve is cubic-bezier(.42, 1 + .67 * bounce, .21, 1)
+const track = document.getElementById("track");
+const fit = () => track.style.setProperty("--track-w", track.clientWidth + "px");
+fit();
+addEventListener("resize", fit);
+const play = () => track.classList.toggle("across");
+track.addEventListener("click", play);
+document.querySelectorAll(".choice button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".choice button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  const bounce = Number(b.dataset.bounce);
+  track.style.setProperty("--feel", `cubic-bezier(.42, ${(1 + .67 * bounce).toFixed(3)}, .21, 1)`);
+  play();
+}));
+// one hop on its own once it scrolls into view
+new IntersectionObserver((entries, o) => {
+  if (entries.some(e => e.isIntersecting)) { setTimeout(play, 300); o.disconnect(); }
+}, { threshold: .6 }).observe(track);
+</script>
+</body>
+</html>
