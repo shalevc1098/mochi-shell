@@ -30,3 +30,7 @@ Using one is fine; `AGENTS.md` is written for them too (`CLAUDE.md` and `GEMINI.
 You're responsible for every line you send: read it, run it, and be able to explain it. Say in the
 PR when a large part was generated. Keep PR descriptions and issues short and in your own words,
 and only report problems you've reproduced.
+
+New pull requests get an automatic review from Claude once it's switched on (see
+`.github/workflows/claude-review.yml`); the maintainer can ask for another with a `/claude review`
+comment, optionally followed by what to focus on.
