@@ -371,3 +371,6 @@ AI assistants alike (`CLAUDE.md` and `GEMINI.md` point to it).
 
 [MIT](LICENSE). The emoji list (`shell/assets/emoji.tsv`) is built from Unicode's emoji data and
 CLDR annotations (© Unicode, Inc., [Unicode License v3](https://www.unicode.org/license.txt)).
+The pull request review workflow (`.github/workflows/claude-review.yml`) is adapted from
+[DankMaterialShell](https://github.com/duxlabs-dev/dux-shell)'s (© 2025 Avenge Media LLC,
+[MIT](https://github.com/duxlabs-dev/dux-shell/blob/master/LICENSE)).
