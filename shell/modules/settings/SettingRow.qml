@@ -16,7 +16,9 @@ Item {
     property bool wide: false
     property var keys: []
     readonly property bool isSettingRow: true
-    readonly property bool changed: keys.length > 0 && Config.anyChanged(keys)
+    // set in the Nix config (home-manager): it always wins, so the row is locked
+    readonly property bool fromNix: keys.length > 0 && Config.fromNix(keys)
+    readonly property bool changed: keys.length > 0 && !fromNix && Config.anyChanged(keys)
     default property alias control: slot.data
 
     width: parent?.width ?? 400
@@ -44,11 +46,11 @@ Item {
         }
 
         IconLabel {
-            visible: root.note !== ""
-            icon: "info"
+            visible: root.fromNix || root.note !== ""
+            icon: root.fromNix ? "lock" : "info"
             iconSize: 14
             iconColor: Colors.tertiary
-            text: root.note
+            text: root.fromNix ? "Set in your Nix config (programs.mochi-shell.settings)" : root.note
             color: Colors.tertiary
             font.pixelSize: Style.textXs
         }
@@ -67,6 +69,8 @@ Item {
     Item {
         id: slot
 
+        enabled: !root.fromNix
+        opacity: root.fromNix ? 0.45 : 1
         anchors.right: parent.right
         y: root.wide ? labels.y + labels.height + Style.gapSm : (root.height - height) / 2
         width: root.wide ? parent.width : childrenRect.width

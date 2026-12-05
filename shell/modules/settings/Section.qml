@@ -22,7 +22,8 @@ Column {
                 out.push(...c.keys);
         return out;
     }
-    readonly property bool changed: keys.length > 0 && Config.anyChanged(keys)
+    // (what Nix sets doesn't count: resetting can't change it)
+    readonly property bool changed: keys.length > 0 && Config.anyChanged(keys.filter(k => !Config.fromNix([k])))
 
     visible: (!advanced || Config.appearance.advancedSettings || (host?.showAdvanced ?? false)) && !searchHidden
 

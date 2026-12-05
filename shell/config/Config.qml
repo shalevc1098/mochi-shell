@@ -52,6 +52,109 @@ Singleton {
     // dark / light while an automation rule says so (not saved; the theme module reads it here)
     property string modeOverride: ""
 
+    // --- settings from Nix: home-manager's programs.mochi-shell.settings, written to nix.json ---
+    // They always win: applied over config.json on every load and whenever nix.json changes, and
+    // Settings locks their rows. Whatever Nix leaves out stays yours to change. A key taken out of
+    // Nix goes back to its default (the keys applied last are kept in the state folder for that).
+    readonly property string nixPath: `${dir}/nix.json`
+    readonly property string nixStatePath: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mochi-shell/nix-applied.json`
+    property var nix: ({})
+    property var nixKeys: [] // every setting nix.json sets, as dotted paths
+    property string nixText: ""
+    property var nixWarned: []
+    // whether Nix decides one of these settings (it sets it, or a whole section around it)
+    function fromNix(paths: var): bool {
+        return nixKeys.length > 0 && paths.some(p => nixKeys.some(k => k === p || p.startsWith(k + ".")));
+    }
+    function isSection(v: var): bool {
+        return v !== null && typeof v === "object" && v.objectName !== undefined;
+    }
+    function isMap(v: var): bool {
+        return v !== null && typeof v === "object" && !Array.isArray(v) && v.objectName === undefined && v.length === undefined;
+    }
+    function leaves(json: var, path: string): var {
+        let out = [];
+        for (const k in json) {
+            const p = path ? `${path}.${k}` : k;
+            out = isMap(json[k]) && Object.keys(json[k]).length > 0 ? out.concat(leaves(json[k], p)) : out.concat([p]);
+        }
+        return out;
+    }
+    function merged(a: var, b: var): var {
+        const out = JSON.parse(JSON.stringify(a ?? {}));
+        for (const k in b)
+            out[k] = isMap(b[k]) && isMap(out[k]) ? merged(out[k], b[k]) : b[k];
+        return out;
+    }
+    // nix.json's values into the settings: sections key by key, maps (bar.widgets...) merged
+    function applyNix(target: var, json: var, path: string): void {
+        for (const k in json) {
+            const v = json[k];
+            const cur = target[k];
+            if (cur === undefined) {
+                if (!nixWarned.includes(path + k)) {
+                    nixWarned.push(path + k);
+                    console.warn(`[mochi] nix.json: there's no setting ${path}${k}`);
+                }
+            } else if (isSection(cur) && isMap(v)) {
+                applyNix(cur, v, `${path}${k}.`);
+            } else {
+                const next = isMap(v) && isMap(plain(cur)) ? merged(plain(cur), v) : v;
+                if (JSON.stringify(plain(cur)) !== JSON.stringify(next))
+                    target[k] = next;
+            }
+        }
+    }
+    // a setting Nix no longer sets: back to its default (inside a map: the key taken out)
+    function unsetPath(path: string): void {
+        const parts = path.split(".");
+        let obj = adapter, i = 0;
+        while (i < parts.length - 1 && isSection(obj[parts[i]])) {
+            obj = obj[parts[i]];
+            i++;
+        }
+        if (i === parts.length - 1) {
+            if (defaultOf(path) !== undefined)
+                reset(path);
+            return;
+        }
+        const key = parts[i];
+        if (obj[key] === undefined)
+            return; // never was a setting
+        const map = JSON.parse(JSON.stringify(plain(obj[key]) ?? {}));
+        // take the key out, and any object it leaves empty (bar.widgets.clock: {})
+        const drop = (m, j) => {
+            if (!m || typeof m !== "object")
+                return;
+            if (j === parts.length - 1) {
+                delete m[parts[j]];
+                return;
+            }
+            drop(m[parts[j]], j + 1);
+            if (isMap(m[parts[j]]) && Object.keys(m[parts[j]]).length === 0)
+                delete m[parts[j]];
+        };
+        drop(map, i + 1);
+        obj[key] = map;
+    }
+    function applyNixNow(): void {
+        if (!ready || broken)
+            return;
+        const keys = leaves(nix, "");
+        let before = [];
+        try {
+            before = JSON.parse(nixStateFile.text() || "[]");
+        } catch (e) {}
+        for (const p of before)
+            if (!keys.some(k => k === p || p.startsWith(k + ".")))
+                unsetPath(p);
+        applyNix(adapter, nix, "");
+        if (JSON.stringify(nixKeys) !== JSON.stringify(keys))
+            nixKeys = keys;
+        if (JSON.stringify(before) !== JSON.stringify(keys))
+            nixStateFile.setText(JSON.stringify(keys));
+    }
+
     // A monitor's bar: its own settings from bar.monitors over the shared ones.
     readonly property var barKeys: ["position", "style", "height", "margin", "left", "center", "right"]
     function barFor(name: string): var {
@@ -178,6 +281,7 @@ Singleton {
             undoTimer.restart();
         for (const p of paths)
             reset(p);
+        applyNixNow(); // Nix's settings stay
     }
     function undoReset(): void {
         const before = undoValues;
@@ -236,6 +340,7 @@ Singleton {
                 root.broken = true;
             }
             root.ready = true;
+            root.applyNixNow();
         }
         onAdapterUpdated: root.save()
         onLoadFailed: err => {
@@ -272,6 +377,56 @@ Singleton {
         onExited: defaultsFile.path = ""
     }
 
+    FileView {
+        id: nixFile
+
+        path: root.nixPath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: nixReload.restart()
+        onLoaded: {
+            if (text() === root.nixText)
+                return;
+            root.nixText = text();
+            try {
+                const json = JSON.parse(text() || "{}");
+                root.nix = root.isMap(json) ? json : ({});
+            } catch (e) {
+                console.warn(`[mochi] couldn't read ${root.nixPath}: ${e}`);
+                return;
+            }
+            root.applyNixNow();
+        }
+        // none (or none any more): whatever it set goes back, once
+        onLoadFailed: {
+            if (root.nixText === "-")
+                return;
+            root.nixText = "-";
+            root.nix = ({});
+            root.applyNixNow();
+        }
+    }
+    FileView {
+        id: nixStateFile
+
+        path: root.nixStatePath
+        blockLoading: true
+        printErrors: false
+    }
+    Timer {
+        id: nixReload
+
+        interval: 150
+        onTriggered: nixFile.reload()
+    }
+    // home-manager swaps nix.json's link for a new one, which a watch on the old one can miss
+    Timer {
+        interval: 5000
+        repeat: true
+        running: root.ready
+        onTriggered: nixFile.reload()
+    }
+
     Timer {
         id: reloadTimer
 
@@ -292,8 +447,9 @@ Singleton {
 
         command: ["mkdir", "-p", root.dir]
         onExited: {
-            file.writeAdapter();
             root.ready = true;
+            root.applyNixNow();
+            file.writeAdapter();
         }
     }
 }

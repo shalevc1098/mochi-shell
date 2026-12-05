@@ -134,6 +134,28 @@ programs.mochi-shell.enable = true;
 # programs.mochi-shell.ocrLanguages = [ "eng" "deu" ]; # what the screen tools read (default English)
 ```
 
+### Settings from Nix
+
+`programs.mochi-shell.settings` takes the same keys as `config.json` (the table under
+[Configure](#configure)):
+
+```nix
+programs.mochi-shell.settings = {
+  theme.mode = "light";
+  animation.bounce = 2;
+  bar = {
+    position = "left";
+    workspaces.style = "dots";
+  };
+  dock.enabled = true;
+};
+```
+
+What you set there always wins: mochi applies it over `config.json` as soon as home-manager
+switches, and the Settings window locks those rows ("Set in your Nix config"). Everything you leave
+out stays editable in Settings and is saved in `config.json`, and a key you remove from Nix goes
+back to its default. Maps like `bar.widgets` merge with what Settings has.
+
 Only one notification daemon can run at a time, so stop any other shell or daemon
 (mako, dunst, swaync, ...) before switching.
 

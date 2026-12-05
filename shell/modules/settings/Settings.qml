@@ -595,7 +595,7 @@ Popout {
         return out;
     }
     readonly property var currentKeys: pageKeys(pageLoader.item)
-    readonly property bool pageChanged: currentKeys.length > 0 && Config.anyChanged(currentKeys)
+    readonly property bool pageChanged: currentKeys.length > 0 && Config.anyChanged(currentKeys.filter(k => !Config.fromNix([k])))
 
     Timer {
         id: confirmTimer

@@ -502,7 +502,13 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
           <p>Turn it on in home-manager.</p>
 <pre><code>imports = [ inputs.mochi-shell.homeManagerModules.default ];
 programs.mochi-shell.enable = true;
-programs.mochi-shell.systemd.enable = true; # or start it from Hyprland</code></pre>
+programs.mochi-shell.systemd.enable = true; # or start it from Hyprland
+
+# optional: settings in Nix win, the rest stays editable in Settings
+programs.mochi-shell.settings = {
+  animation.bounce = 2;
+  bar.workspaces.style = "dots";
+};</code></pre>
         </div>
       </li>
       <li>

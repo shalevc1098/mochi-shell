@@ -51,6 +51,12 @@ Command name: `mochi`.
 - `helpers/`: scripts mochi runs (`agenda.py`: iCal fetch + repeat expansion, CalDAV sign-in /
   discovery / calendar-query, standard library only; run it with `python3 -I`, and never name a
   helper like a stdlib module).
+- Settings from Nix: the home-manager module writes `programs.mochi-shell.settings` to
+  ~/.config/mochi-shell/nix.json (a store link; mochi only reads it). `Config.applyNixNow()` lays
+  it over config.json on every load, on changes and every 5 s (home-manager swaps the link, which
+  a watch can miss); maps merge. The keys applied last are kept in
+  ~/.local/state/mochi-shell/nix-applied.json, so one removed from Nix goes back to its default.
+  `Config.fromNix(keys)` locks a SettingRow and hides its reset arrow.
 - Secrets (CalDAV passwords) never go in config.json or on a command line (every user can read
   argv): the helper gets one in its environment and keeps it with `secret-tool` (keyring), else in
   a 0600 file. Here gnome-keyring runs without `org.freedesktop.secrets`, so it's the file.

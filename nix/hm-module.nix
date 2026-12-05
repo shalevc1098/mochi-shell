@@ -8,6 +8,7 @@ self:
 
 let
   cfg = config.programs.mochi-shell;
+  json = pkgs.formats.json { };
 in
 {
   options.programs.mochi-shell = {
@@ -29,6 +30,30 @@ in
       '';
     };
 
+    settings = lib.mkOption {
+      type = json.type;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          theme.mode = "light";
+          animation.bounce = 2;
+          bar = {
+            position = "left";
+            workspaces.style = "dots";
+            right = [ "tray" "status" "clock" "power" ];
+          };
+          dock.enabled = true;
+        }
+      '';
+      description = ''
+        mochi's settings, with the same keys as ~/.config/mochi-shell/config.json (every one is
+        listed in the README). What you set here always wins: mochi applies it over config.json
+        whenever it changes, and the Settings window locks those rows. Everything you leave out
+        stays editable there and is saved in config.json. A key you remove goes back to its
+        default. Maps like bar.widgets merge with what's set in the Settings window.
+      '';
+    };
+
     systemd.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -42,6 +67,11 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = [ cfg.package ] ++ cfg.package.passthru.fonts;
     fonts.fontconfig.enable = lib.mkDefault true;
+
+    # read by mochi (it never writes it), so a link into the store is fine
+    xdg.configFile."mochi-shell/nix.json" = lib.mkIf (cfg.settings != { }) {
+      source = json.generate "mochi-shell-settings.json" cfg.settings;
+    };
 
     systemd.user.services.mochi-shell = lib.mkIf cfg.systemd.enable {
       Unit = {
