@@ -33,16 +33,11 @@ Chip {
             color: Audio.muted ? Colors.error : Colors.surfaceVariantContent
         }
 
-        MText {
+        BarNumber {
             id: value
 
-            // grows to the widest value it has shown and stays there: 9% -> 12% would otherwise
-            // resize the pill and shift its whole island, and a fixed two-digit slot left a gap
-            property real widest: 0
-            width: root.vertical ? implicitWidth : Math.max(implicitWidth, widest)
-            onImplicitWidthChanged: widest = Math.max(widest, implicitWidth)
-            readonly property bool sideways: root.vertical
-            onSidewaysChanged: widest = 0
+            vertical: root.vertical
+            room: "100%"
             // ("Off" down a side bar: "Muted" doesn't fit across it)
             text: Audio.muted ? (root.vertical ? "Off" : "Muted") : `${Math.round(Audio.volume * 100)}%`
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)

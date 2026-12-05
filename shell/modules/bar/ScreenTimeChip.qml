@@ -27,7 +27,9 @@ Chip {
             color: Colors.surfaceVariantContent
         }
 
-        MText {
+        BarNumber {
+            vertical: root.vertical
+            room: "8h 88m"
             text: root.vertical ? ScreenTime.format(ScreenTime.todayTotal).replace(/ /, "\n") : ScreenTime.format(ScreenTime.todayTotal)
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)

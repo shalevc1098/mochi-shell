@@ -51,16 +51,11 @@ Chip {
                 size: root.bar.iconFor(root.widgetId) - 1
                 color: SysStats.cpu > 0.85 ? Colors.error : Colors.surfaceVariantContent
             }
-            MText {
+            BarNumber {
                 id: cpuText
 
-                // grows to the widest value it has shown and stays there: 9% -> 12% would otherwise
-                // resize the pill and shift its whole island, and a fixed two-digit slot left a gap
-                property real widest: 0
-                width: root.vertical ? implicitWidth : Math.max(implicitWidth, widest)
-                onImplicitWidthChanged: widest = Math.max(widest, implicitWidth)
-                readonly property bool sideways: root.vertical
-                onSidewaysChanged: widest = 0
+                vertical: root.vertical
+                room: "88%"
                 text: `${Math.round(SysStats.cpu * 100)}%`
                 font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
                 font.features: ({
@@ -79,16 +74,11 @@ Chip {
                 size: root.bar.iconFor(root.widgetId) - 1
                 color: SysStats.memRatio > 0.9 ? Colors.error : Colors.surfaceVariantContent
             }
-            MText {
+            BarNumber {
                 id: memText
 
-                // grows to the widest value it has shown and stays there: 9% -> 12% would otherwise
-                // resize the pill and shift its whole island, and a fixed two-digit slot left a gap
-                property real widest: 0
-                width: root.vertical ? implicitWidth : Math.max(implicitWidth, widest)
-                onImplicitWidthChanged: widest = Math.max(widest, implicitWidth)
-                readonly property bool sideways: root.vertical
-                onSidewaysChanged: widest = 0
+                vertical: root.vertical
+                room: "88.8 GiB"
                 // down a side bar the units shrink to fit: 28.2 GiB -> 28G
                 text: root.vertical ? SysStats.gib(SysStats.memUsed).replace(/^([\d.]+)\s*([KMGT])i?B$/, (m, n, u) => `${Number(n) >= 10 ? Math.round(Number(n)) : n}${u}`) : SysStats.gib(SysStats.memUsed)
                 font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)

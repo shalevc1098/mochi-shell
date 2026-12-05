@@ -27,7 +27,9 @@ Chip {
             color: Colors.primary
         }
 
-        MText {
+        BarNumber {
+            vertical: root.vertical
+            room: "88°"
             visible: root.bar.opt(root.widgetId, "showTemp", true)
             text: `${Math.round(Weather.temp)}°`
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSize)

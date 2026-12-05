@@ -38,7 +38,9 @@ Chip {
             color: !root.charging && root.level < 0.15 ? Colors.error : root.charging ? Colors.primary : Colors.surfaceVariantContent
         }
 
-        MText {
+        BarNumber {
+            vertical: root.vertical
+            room: "100%"
             text: `${Math.round(root.level * 100)}%`
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
             font.features: ({
