@@ -263,7 +263,7 @@ JsonAdapter {
         property string recordDir: "~/Videos"
         property bool recordAudio: false
         property string recordMode: "area"  // area (pick a region with slurp) | screen
-        property string ocrLanguages: ""    // tesseract languages, "eng+heb" ("" = the installed ones)
+        property string ocrLanguages: ""    // tesseract languages, "eng+deu" ("" = the installed ones)
         property string translateTo: ""     // language code, "he" ("" = the system's language)
         property string translateFrom: ""   // language code the text is in ("" = detect it)
         property list<string> translateRecent: [] // last picked target languages, shown first

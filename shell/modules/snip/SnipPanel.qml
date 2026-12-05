@@ -230,7 +230,7 @@ Popout {
             width: parent.width
             spacing: Style.gapSm
 
-            // Translation      [Hebrew (detected) v] -> [English v]
+            // Translation      [German (detected) v] -> [English v]
             Item {
                 width: parent.width
                 height: 36

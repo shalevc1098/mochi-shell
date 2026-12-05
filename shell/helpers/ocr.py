@@ -2,13 +2,13 @@
 """Read the text in a picture with tesseract, for mochi's screen tools.
 
 No single setup reads screens well: a second language in the mix garbles the first ("add" read
-as "800" with Hebrew next to English), and each thresholding method fails on some dark-theme
+as "800" with another script next to English), and each thresholding method fails on some dark-theme
 screens (one misses lines of a terminal, another a busy web page). So this tries a few setups
 at once and keeps the one tesseract read the most text from with confidence.
 
     ocr.py IMAGE [LANGS] [FALLBACK]
 
-LANGS pins the languages ("eng+heb"); empty means the installed ones: each alone, and all
+LANGS pins the languages ("eng+deu"); empty means the installed ones: each alone, and all
 together for mixed text. With many installed (a full install has 100+), just FALLBACK
 (default "eng"). Prints the text; standard library only, run with python3 -I.
 """

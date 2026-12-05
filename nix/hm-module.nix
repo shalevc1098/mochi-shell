@@ -22,7 +22,7 @@ in
     ocrLanguages = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ "eng" ];
-      example = [ "eng" "heb" ];
+      example = [ "eng" "deu" ];
       description = ''
         Languages the screen tools can read text in (tesseract codes: eng, heb, ara, rus, deu,
         fra, spa, chi_sim, jpn, ...). Each adds a few MB; mochi reads with all of them at once.

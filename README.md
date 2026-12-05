@@ -131,7 +131,7 @@ mochi-shell = {
 imports = [ inputs.mochi-shell.homeManagerModules.default ];
 programs.mochi-shell.enable = true;
 # programs.mochi-shell.systemd.enable = true; # or start it from Hyprland (below)
-# programs.mochi-shell.ocrLanguages = [ "eng" "heb" ]; # what the screen tools read (default English)
+# programs.mochi-shell.ocrLanguages = [ "eng" "deu" ]; # what the screen tools read (default English)
 ```
 
 Only one notification daemon can run at a time, so stop any other shell or daemon
@@ -219,7 +219,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `weather.*` | `enabled`, `location` (city; empty = from IP), `fahrenheit`, `refreshMinutes` |
 | `wallpaper.*` | `dir`, `command` (`{path}` = the picture), `columns` |
 | `tools.*` | screenshot / annotate / color picker commands, `recordDir`, `recordAudio`, `recordMode` (`area` `screen`) |
-| `tools.ocrLanguages` | pins the tesseract languages the screen tools read, `eng+heb` (`""` = the installed ones, each tried alone and together, best read kept; which are installed: the home-manager `ocrLanguages` option) |
+| `tools.ocrLanguages` | pins the tesseract languages the screen tools read, `eng+deu` (`""` = the installed ones, each tried alone and together, best read kept; which are installed: the home-manager `ocrLanguages` option) |
 | `tools.translateTo` / `tools.translateFrom` | language codes to translate into (`""` = the system's language) and from (`""` = detect it); pick from all ~250 of Google Translate's languages in the screen-text panel or Settings |
 | `tools.translateRecent` | the last picked target languages, shown first in the picker |
 | `nightLight.temperature` / `brightness.*` | night light kelvin / DDC brightness `enabled`, `linked`, `step` |

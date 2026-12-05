@@ -6799,7 +6799,7 @@ Popout {
 
                 SettingRow {
                     label: "Read text in"
-                    description: `Pins the tesseract languages for the screen tools, joined with + (eng+heb). Empty: ${Snip.installed.length ? `the installed ones (${Snip.installed.join(", ")}), each tried alone and together, keeping the best read` : "English"}`
+                    description: `Pins the tesseract languages for the screen tools, joined with + (eng+deu). Empty: ${Snip.installed.length ? `the installed ones (${Snip.installed.join(", ")}), each tried alone and together, keeping the best read` : "English"}`
                     keys: ["tools.ocrLanguages"]
                     wide: true
 

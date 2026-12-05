@@ -34,6 +34,7 @@ Column {
             add(value);
             for (const c of Config.tools.translateRecent)
                 add(c);
+            add(Snip.regionLanguage);
             for (const c of Snip.commonCodes)
                 add(c);
             const out = codes.map(code => ({

@@ -42,6 +42,17 @@ Singleton {
     readonly property string lensPath: `${runDir}/mochi-lens.html`
 
     readonly property string systemLanguage: Qt.locale().name.split("_")[0] || "en"
+    // the main language of the country your locale is for (en_DE: German, en_MX: Spanish), offered
+    // right after your own in the translate pickers
+    readonly property string regionLanguage: ({
+            IL: "iw", ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", PE: "es", FR: "fr", BE: "fr",
+            DE: "de", AT: "de", CH: "de", IT: "it", PT: "pt", BR: "pt", NL: "nl", PL: "pl", RU: "ru",
+            UA: "uk", TR: "tr", GR: "el", SE: "sv", NO: "no", DK: "da", FI: "fi", CZ: "cs", SK: "sk",
+            HU: "hu", RO: "ro", BG: "bg", RS: "sr", HR: "hr", JP: "ja", KR: "ko", CN: "zh-CN",
+            TW: "zh-TW", HK: "zh-TW", IN: "hi", PK: "ur", BD: "bn", ID: "id", MY: "ms", VN: "vi",
+            TH: "th", PH: "tl", IR: "fa", SA: "ar", AE: "ar", EG: "ar", MA: "ar", DZ: "ar", IQ: "ar",
+            JO: "ar", LB: "ar"
+        })[Qt.locale().name.split("_")[1] ?? ""] ?? ""
     readonly property string target: Config.tools.translateTo || systemLanguage
     readonly property string source: Config.tools.translateFrom // "" = detect it
 
@@ -68,7 +79,8 @@ Singleton {
         return out.sort((a, b) => a.name.localeCompare(b.name));
     }
     // shown before searching: recent picks first, then these
-    readonly property var commonCodes: ["en", "iw", "ar", "ru", "uk", "es", "fr", "de", "it", "pt", "nl", "pl", "tr", "hi", "zh-CN", "ja", "ko"]
+    // the languages offered before you search, most widely used first
+    readonly property var commonCodes: ["en", "es", "zh-CN", "hi", "ar", "fr", "pt", "ru", "ja", "de", "ko", "it", "tr", "pl", "uk", "nl", "iw"]
     readonly property string languageCache: `${Colors.cacheDir}/translate-languages.json`
 
     // Translation targets, with the tesseract code for reading each one.
