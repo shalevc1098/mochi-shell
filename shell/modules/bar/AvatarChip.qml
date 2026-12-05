@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -9,13 +10,13 @@ Chip {
 
     tip: ""
 
-    padding: 3
+    padding: bar.padFor(widgetId, Config.bar.avatarPadding, 0)
     active: Ui.isOpen("control", bar.screen?.name)
     onClicked: bar.toggle("control", root)
 
     Item {
-        width: root.height - 6
-        height: root.height
+        width: root.vertical ? parent.width : root.bar.chipHeight - 6
+        height: root.vertical ? root.bar.chipHeight - 6 : root.bar.chipHeight
 
         Avatar {
             anchors.centerIn: parent

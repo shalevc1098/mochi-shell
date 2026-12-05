@@ -15,6 +15,7 @@ Item {
     id: root
 
     required property var bar
+    property string widgetId: "" // set by the bar: its own settings (bar.widgets)
 
     readonly property var monitor: Hyprland.monitorFor(bar.screen)
     readonly property string scope: Config.bar.taskbar.scope
@@ -48,14 +49,18 @@ Item {
         return out;
     }
 
-    implicitWidth: groups.length > 0 ? row.implicitWidth : 0
-    implicitHeight: bar.chipHeight
+    // a column down a side bar
+    readonly property bool vertical: bar.vertical
+    implicitWidth: groups.length === 0 ? 0 : vertical ? bar.chipHeight : row.implicitWidth
+    implicitHeight: groups.length === 0 ? 0 : vertical ? row.implicitHeight : bar.chipHeight
 
-    Row {
+    Grid {
         id: row
 
-        height: parent.height
-        spacing: 2
+        // one column down a side bar, else one long row (only the column count changes:
+        // switching rows and columns together passed through a 1 x 1 grid)
+        columns: root.vertical ? 1 : 1000
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.taskbarGap, 0)
 
         Repeater {
             model: ScriptModel {
@@ -71,7 +76,7 @@ Item {
                 readonly property int focusedIndex: wins.findIndex(t => Hypr.addressOf(t) === root.activeAddress)
 
                 bar: root.bar
-                padding: Style.gapSm
+                padding: root.bar.padFor(root.widgetId, Config.bar.iconPadding, 0)
                 active: focusedIndex >= 0
                 onClicked: mouse => {
                     if (mouse.button === Qt.MiddleButton) {
@@ -87,13 +92,13 @@ Item {
                 }
 
                 Item {
-                    width: root.bar.iconSize + 4
-                    height: app.height
+                    width: root.vertical ? root.bar.chipHeight : root.bar.iconFor(root.widgetId) + 4
+                    height: root.vertical ? root.bar.iconFor(root.widgetId) + 8 : root.bar.chipHeight
 
                     AppIcon {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -1
-                        implicitSize: root.bar.iconSize + 2
+                        implicitSize: root.bar.iconFor(root.widgetId) + 2
                         name: Apps.iconFor(app.modelData.appId)
                     }
 

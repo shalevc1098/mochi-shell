@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -9,7 +10,7 @@ Chip {
 
     tip: Audio.sink ? Audio.nodeName(Audio.sink) : "Volume"
 
-    padding: Style.gapSm + 2
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, 0)
     active: Ui.isOpen("control", bar.screen?.name) && Ui.controlPage === "output"
     onClicked: mouse => {
         if (mouse.button === Qt.LeftButton)
@@ -19,16 +20,15 @@ Chip {
     }
     onStep: n => Audio.step(Math.max(-3, Math.min(3, n)))
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.chipGap
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
             icon: Audio.icon
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: 1
             color: Audio.muted ? Colors.error : Colors.surfaceVariantContent
         }
@@ -36,14 +36,16 @@ Chip {
         MText {
             id: value
 
-            anchors.verticalCenter: parent.verticalCenter
             // grows to the widest value it has shown and stays there: 9% -> 12% would otherwise
             // resize the pill and shift its whole island, and a fixed two-digit slot left a gap
             property real widest: 0
-            width: Math.max(implicitWidth, widest)
+            width: root.vertical ? implicitWidth : Math.max(implicitWidth, widest)
             onImplicitWidthChanged: widest = Math.max(widest, implicitWidth)
-            text: Audio.muted ? "Muted" : `${Math.round(Audio.volume * 100)}%`
-            font.pixelSize: root.bar.textSmall
+            readonly property bool sideways: root.vertical
+            onSidewaysChanged: widest = 0
+            // ("Off" down a side bar: "Muted" doesn't fit across it)
+            text: Audio.muted ? (root.vertical ? "Off" : "Muted") : `${Math.round(Audio.volume * 100)}%`
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
             font.features: ({
                     "tnum": 1
                 })

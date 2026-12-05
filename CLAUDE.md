@@ -24,7 +24,8 @@ Command name: `mochi`.
   radii, spacing), `Motion` (durations + bezier springs scaled by `animation.bounce/speed`).
 - `services/`: singletons wrapping system state (Ui panel state, Hypr, Audio, Players, Net, Bt,
   Notifs, Apps, Time, Session, SysStats, Kb, Clip, Wall, Weather, Binds, Tools, Brightness,
-  Privacy, Lock, Procs, LockKeys, Visualizer, Idle, Polkit, Desktop, Timers, Agenda, Notes, Displays, Snip).
+  Privacy, Lock, Procs, LockKeys, Visualizer, Idle, Polkit, Desktop, Timers, Agenda, Notes, Displays, Snip,
+  Actions, Rules, Hooks, Plugins, Profiles, Switcher, ScreenTime, Replay).
 - `components/`: shared widgets. `Popout` is the base of every panel (grows out of the chip
   that opened it). Use `Anim`/`CAnim` for all animations so the motion settings apply. Bar chips
   get a hover `Tooltip` by setting `tip` (a PopupWindow, since the bar window is only bar-tall).
@@ -40,12 +41,64 @@ Command name: `mochi`.
   Identify overlay (monitor settings: `services/Displays.qml` + `settings/DisplaysPage.qml`).
   `snip/`: the screen tools (area picker = per-monitor still frame, result panel; logic in
   `services/Snip.qml`: tesseract OCR via `helpers/ocr.py`, Google Translate over XHR, Lens via a
-  self-posting page).
+  self-posting page). `switcher/`: Alt + Tab (MRU list in `services/Switcher.qml`; the panel
+  commits on the Alt key's release). `screentime/`: the panel (`services/ScreenTime.qml` counts
+  the focused app every 10 s, saved in ~/.local/state/mochi-shell/screentime.json).
+  `corners/HotCorners.qml`: one small Overlay window per screen corner, running an `Actions` id.
 - Monitor changes go live through `hyprctl eval 'hl.monitor({...})'` (Lua) or `keyword monitor`;
   Hyprland drops them on config reload. The user's monitors are declared in Nix (`hostMonitors`),
   so mochi never writes Hyprland config; "Copy for Nix" mirrors that format.
-- `helpers/`: scripts mochi runs (`agenda.py`: iCal fetch + repeat expansion, standard library
-  only; run it with `python3 -I`, and never name a helper like a stdlib module).
+- `helpers/`: scripts mochi runs (`agenda.py`: iCal fetch + repeat expansion, CalDAV sign-in /
+  discovery / calendar-query, standard library only; run it with `python3 -I`, and never name a
+  helper like a stdlib module).
+- Secrets (CalDAV passwords) never go in config.json or on a command line (every user can read
+  argv): the helper gets one in its environment and keeps it with `secret-tool` (keyring), else in
+  a 0600 file. Here gnome-keyring runs without `org.freedesktop.secrets`, so it's the file.
+- A monitor's bar settings come from `Config.barFor(name)` (bar.monitors over the shared ones):
+  read position / style / height / margin / modules from it, never `Config.bar.*` directly.
+- Bars can run down the left / right edge (`bar.position`): `Bar.side` / `Bar.vertical`, islands
+  become columns, `Popout` opens panels beside a side bar (it reads `barSide` from the overlay's
+  root item), `Tooltip.side`. A chip module lays its items out in `ChipLayout` (no anchors on
+  them: it places them like a middle-anchored Row, or stacked down a side bar) and says it has
+  nothing to show with `available: false` instead of setting its width to 0. Never move items
+  between a Row and a Column to switch: an item hidden when it moved and shown later was never
+  drawn. Sizes in a module that follow the bar use `bar.chipHeight`, not the module's own height
+  (that follows its content down a side bar, and loops).
+- The bar's sections share its length in `Bar.qml`'s lane: the first and last get their room
+  first, the middle one stays centered unless a neighbour would touch it, and an island given
+  less than its modules need (`Island.maxLength`) clips them and scrolls, with arrows at its ends.
+- Bar widgets can be on the bar more than once (`clock#2`): the bar loads the module before the
+  `#` and sets `widgetId` to the whole id. `Chip` runs the widget's configured actions
+  (`bar.widgets.<id>.actions`, see `services/Actions.qml`) before its own click/scroll handling.
+- Automation: `services/Rules.qml` turns `automation.rules` into effects that its consumers OR
+  in (`Notifs.dnd`, the idle inhibitor, night light, the bar, `Config.modeOverride` for the theme,
+  which isn't saved) and undoes stateful ones (power profile, game mode); `services/Hooks.qml`
+  runs `automation.hooks` (startup waits for Hyprland's IPC). A rule's theme must never reach
+  `Config.theme.mode`: the theme-mode file only echoes it while an override applies.
+- Plugins (`services/Plugins.qml`): folders in ~/.config/mochi-shell/plugins, loaded by
+  `components/PluginLoader.qml` (only `initial` properties are passed at creation: undeclared
+  ones warn; the rest are set if the plugin declares them). Bar: `PluginWidget` (`plugin:<folder>`);
+  desktop: `modules/desktop/WPlugin.qml`. `Plugins.revision` busts the component cache when a
+  watched file changes; files that aren't watched need `Plugins.reload()` (a full reload).
+- Settings (`modules/settings/Settings.qml`): `pages` lists every page in sidebar order (a
+  `parent` makes it a sub-page, `advanced` hides it behind the Advanced switch); each page is a
+  `<id>Page` Component of `Section`s. A Section with `advanced: true` only shows with the switch
+  on. Sizes in px use `Stepper` rows, not sliders. The search reads Settings.qml's own text, so
+  keep a row's `label:` / `description:` string literals within 3 lines of `SettingRow {` and a
+  section's `title:` right under `Section {` (indent 16); in the results, `Section` keeps only
+  its matching rows (it finds the query on an ancestor's `searchQuery`).
+- Every row gets a plain-words label and a one-line `description:` on the line right after
+  `label:` (the search only reads it there). Up front: choices and named presets (Motion's Bounce /
+  Speed, the bar's Density); exact px / ms values and jargon go in an `advanced: true` section.
+  A page's advanced sections also show from its own "Advanced options" button (`pageAdvanced`,
+  read through `showAdvanced` on the page Loader). `note:` on a row says when something else
+  decides it right now (`barOwn()` / `widgetOwn()` / `Rules`). The search also matches the words
+  people use (`SearchWords.js`: groups of stand-ins, matched at word starts so "space" isn't
+  found in "monospace"); test it with node against the index before adding broad words.
+- Every size that can be a setting is one, in its own section (`bar.iconGap`, `dock.padding`,
+  `appearance.gaps.md`...); `Style` / `Motion` read them. Bar modules get padding and gaps
+  through `bar.padFor` / `bar.gapFor` / `bar.iconFor` / `bar.textFor` (a widget's own value in
+  `bar.widgets.<id>` wins).
 - New option: add it to `Config.qml` (and an alias if it's a new top-level section), a control in
   `modules/settings/Settings.qml`, and a row in the README table. New bar module: register it in
   `Bar.component()` and the catalog in `modules/settings/LayoutEditor.qml`.
@@ -129,6 +182,23 @@ Command name: `mochi`.
   up after ~25 s): its flow just completes and goes null, so `Polkit` closes the dialog then too.
 - A scroll area inside a panel runs to the panel's bottom edge, with the margin inside its
   content; stopping short cuts the content off in a hard line that looks like an overflow.
+- `Config` puts a key that's missing from config.json back to its default on every load
+  (`fillMissing`): JsonAdapter alone only sets what the file has, so a deleted key kept its old
+  value and the next save wrote it back.
+- A `ListView` item pushed by `displaced` while its `add` transition runs loses that transition
+  midway: the `displaced` transition must also finish x / opacity / scale (notification popups
+  got stuck half-entered when two arrived together).
+- Auto-paste (clipboard) sends `hl.dsp.send_shortcut({ mods = "CTRL", key = "V" })` (Ctrl+Shift+V
+  for `clipboard.terminals`) after the launcher is gone (`Ui.afterClose` + `clipboard.pasteDelay`):
+  sooner, the keys land in the closing launcher.
+- urllib follows redirects only for GET: WebDAV's PROPFIND / REPORT follow them by hand
+  (`agenda.py` `dav()`), keeping the method and refusing an https → http hop.
+- gpu-screen-recorder saves the replay on SIGUSR1 and prints the file's path; `-w portal` asks for
+  a screen once (the token file remembers it). A monitor name needs NixOS's
+  `programs.gpu-screen-recorder.enable` (cap_sys_admin). It isn't on the dev instance's PATH:
+  test with `replay.command` set to its store path, or a stub script.
+- A save that waits for a quiet moment must not restart its timer on every change: screen time
+  restarted it every 10 s tick, so it never saved. Save on a repeating timer while dirty.
 - Put a Material Symbols icon next to its label with `IconLabel` (buttons, section titles, menu
   rows): it measures the gap from the glyph's ink (glyphs carry different side padding, so one
   spacing gave each button a different gap) and centers the icon on the label's capitals (by
@@ -149,5 +219,13 @@ Command name: `mochi`.
 - `session.lock` can be an external command (here `hyprlock || loginctl lock-session`): an idle or
   session lock then doesn't show in `ipc call lock isLocked`; check for the locker process.
 - IPC functions with parameters need every argument: `ipc call record toggle ""` (not `toggle`).
+- `grim` hangs while the monitors are DPMS-off: hypridle locks (hyprlock) after 5 idle minutes and
+  turns the screens off a minute later. Check `pgrep -a hyprlock` / `dpmsStatus` before screenshots
+  or clicks; while locked, test through IPC only. Never kill a PID without checking its name
+  (`ps -p PID -o comm=`): an unlabeled pgrep line once killed the user's hyprlock, leaving
+  Hyprland's "lockscreen app died" screen (`allow_session_lock_restore` is on here: starting
+  `hyprlock` again through `hl.dsp.exec_cmd` restores the lock).
+- Test CalDAV against a throwaway Radicale (`nix build nixpkgs#radicale`, htpasswd plain auth on
+  127.0.0.1); `agenda.py --forget <account>` deletes a test account's saved password.
 - `pgrep -f`/`pkill -f` patterns also match the shell running them (its command line contains
   the pattern): kill by exact name (`pkill -x`) or an anchored full path.

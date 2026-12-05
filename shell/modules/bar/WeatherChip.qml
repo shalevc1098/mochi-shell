@@ -10,28 +10,27 @@ Chip {
 
     tip: Weather.ready ? `${Weather.description} - feels ${Math.round(Weather.feels)}${Weather.unit}` : ""
 
-    implicitWidth: Weather.ready && Config.weather.enabled ? inner.width + padding * 2 : 0
+    available: Weather.ready && Config.weather.enabled
     active: Ui.isOpen("calendar", bar.screen?.name)
     onClicked: bar.toggle("calendar", root)
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.chipGap
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
             icon: Weather.icon
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: 1
             color: Colors.primary
         }
 
         MText {
-            anchors.verticalCenter: parent.verticalCenter
+            visible: root.bar.opt(root.widgetId, "showTemp", true)
             text: `${Math.round(Weather.temp)}°`
-            font.pixelSize: root.bar.textSize
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSize)
             font.weight: Font.Medium
         }
     }

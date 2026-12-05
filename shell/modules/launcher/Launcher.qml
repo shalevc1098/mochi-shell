@@ -9,7 +9,7 @@ import qs.theme
 import qs.components
 
 // App launcher. Type to fuzzy-search apps; "=" or plain math is a calculator, ">" runs a command,
-// ";" searches the clipboard history (Shift+Delete removes an entry).
+// ";" searches the clipboard history (Ctrl+P pins an entry, Shift+Delete removes one).
 // The panel's height springs with the number of results.
 Popout {
     id: root
@@ -17,7 +17,7 @@ Popout {
     property string query: ""
     readonly property var results: Apps.search(query)
     readonly property int shownRows: Math.min(results.length, Config.launcher.maxResults)
-    readonly property real rowHeight: 56
+    readonly property real rowHeight: Config.launcher.rowHeight
     property int current: 0
 
     // When the results change under the same query (a deleted clipboard entry, a window renamed),
@@ -31,7 +31,7 @@ Popout {
 
     name: "launcher"
     align: "center"
-    contentWidth: 600
+    contentWidth: Config.launcher.width
     contentHeight: Style.gapMd * 2 + 52 + (shownRows > 0 ? Style.gapSm + shownRows * rowHeight : 0)
 
     function activate(index: int): void {
@@ -48,8 +48,11 @@ Popout {
         }
         else if (r.kind === "command")
             Apps.run(r.command);
-        else if (r.kind === "clip")
-            Clip.copy(r.entry);
+        else if (r.kind === "clip") {
+            // copies it, and pastes it where you were (clipboard.autoPaste); closes the launcher
+            Clip.choose(r.entry);
+            return;
+        }
         else if (r.kind === "window")
             Apps.focusWindow(r.toplevel);
         else if (r.kind === "web")
@@ -154,6 +157,11 @@ Popout {
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         root.activate(root.current);
                         event.accepted = true;
+                    } else if (event.key === Qt.Key_P && event.modifiers & Qt.ControlModifier && root.clipMode) {
+                        const r = root.results[root.current];
+                        if (r)
+                            Clip.togglePin(r.entry);
+                        event.accepted = true;
                     } else if (event.key === Qt.Key_Delete && event.modifiers & Qt.ShiftModifier && root.clipMode) {
                         const r = root.results[root.current];
                         if (r)
@@ -256,7 +264,7 @@ Popout {
 
                                 anchors.fill: parent
                                 // thumbnails are decoded in the background; load each once it's there
-                                source: entry && Clip.decoded[entry.id] ? `file://${entry.path}` : ""
+                                source: entry && (Clip.decoded[entry.id] || entry.pinned) ? `file://${entry.path}` : ""
                                 fillMode: strip ? Image.PreserveAspectFit : Image.PreserveAspectCrop
                                 sourceSize: strip ? Qt.size(144, 144) : Qt.size(96, 96)
                                 asynchronous: true
@@ -295,7 +303,7 @@ Popout {
 
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 36 - Style.gapMd
+                        width: parent.width - 36 - Style.gapMd - (row.modelData.kind === "clip" ? 40 : 0)
 
                         MText {
                             width: parent.width
@@ -327,6 +335,21 @@ Popout {
                             root.current = row.index;
                     }
                     onClicked: root.activate(row.index)
+                }
+
+                // a clipboard entry's pin (shown on the pinned ones, and the one you're on)
+                IconButton {
+                    readonly property bool isPinned: row.modelData.kind === "clip" && Clip.pinned(row.modelData.entry)
+
+                    visible: row.modelData.kind === "clip" && (isPinned || row.selected)
+                    anchors.right: parent.right
+                    anchors.rightMargin: Style.gapMd
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 32
+                    icon: "keep"
+                    toggled: isPinned
+                    contentColor: row.selected ? Colors.selectedContent : Colors.surfaceVariantContent
+                    onClicked: Clip.togglePin(row.modelData.entry)
                 }
             }
         }

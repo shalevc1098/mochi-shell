@@ -38,13 +38,13 @@ Singleton {
     // scaled up would look blurry for a moment.
     readonly property list<real> press: [0.2, 0.0, 0.0, 1.0, 1, 1]
 
-    readonly property int fast: d(380)
-    readonly property int normal: d(540)
-    readonly property int slow: d(700)
-    readonly property int effectFast: d(140)
-    readonly property int effect: d(220)
-    readonly property int effectSlow: d(340)
-    readonly property int exitTime: d(240)
+    readonly property int fast: d(Config.animation.timing.fast)
+    readonly property int normal: d(Config.animation.timing.normal)
+    readonly property int slow: d(Config.animation.timing.slow)
+    readonly property int effectFast: d(Config.animation.timing.fadeFast)
+    readonly property int effect: d(Config.animation.timing.fade)
+    readonly property int effectSlow: d(Config.animation.timing.fadeSlow)
+    readonly property int exitTime: d(Config.animation.timing.exit)
 
     function d(ms: real): int {
         return enabled ? Math.round(ms / speed) : 0;
@@ -65,11 +65,11 @@ Singleton {
         case "exit":
             return exitTime;
         case "close":
-            return d(300);
+            return d(Config.animation.timing.close);
         case "emphasized":
-            return d(450);
+            return d(Config.animation.timing.emphasized);
         case "press":
-            return d(200);
+            return d(Config.animation.timing.press);
         default:
             return normal;
         }

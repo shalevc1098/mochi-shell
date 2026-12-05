@@ -21,6 +21,9 @@ ShellRoot {
     readonly property bool rulesReady: Hypr.rulesReady
     // services that act on their own: idle timers and the polkit agent
     readonly property bool idleOn: Idle.enabled
+    readonly property var hooks: Hooks.events // starts the hooks (singletons are made on first use)
+    readonly property bool screenTime: ScreenTime.counting // starts counting screen time
+    readonly property bool replay: Replay.wanted // starts the replay buffer when it's on
     readonly property bool polkitOn: Polkit.registered
     readonly property bool clockOn: Timers.restored
     readonly property bool agendaOn: Agenda.enabled
@@ -32,6 +35,7 @@ ShellRoot {
     Osd {}
     LockScreen {}
     ScreenCorners {}
+    HotCorners {}
     Dock {}
     DesktopWidgets {}
     ClockRing {}

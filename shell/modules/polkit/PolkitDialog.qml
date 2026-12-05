@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -21,7 +22,7 @@ Popout {
     name: "polkit"
     align: "middle"
     scrim: true
-    contentWidth: 460
+    contentWidth: Config.polkit.width
     contentHeight: body.implicitHeight + Style.gapXl * 2
 
     onOpened: {

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import Quickshell
 import qs.theme
 
@@ -12,15 +13,24 @@ PopupWindow {
     property string text
     property bool show: false
     property bool above: false // for a bar at the bottom of the screen
+    // where it shows: below | above | right | left (beside a bar on the left / right edge)
+    property string side: above ? "above" : "below"
     property bool armed: false
 
+    readonly property int edge: ({
+            below: Edges.Bottom,
+            above: Edges.Top,
+            right: Edges.Right,
+            left: Edges.Left
+        })[side] ?? Edges.Bottom
+
     anchor.item: target
-    anchor.rect.x: target ? target.width / 2 : 0
-    anchor.rect.y: above ? -6 : (target ? target.height + 6 : 0)
+    anchor.rect.x: !target ? 0 : side === "right" ? target.width + 6 : side === "left" ? -6 : target.width / 2
+    anchor.rect.y: !target ? 0 : side === "above" ? -6 : side === "below" ? target.height + 6 : target.height / 2
     anchor.rect.width: 1
     anchor.rect.height: 1
-    anchor.edges: above ? Edges.Top : Edges.Bottom
-    anchor.gravity: above ? Edges.Top : Edges.Bottom
+    anchor.edges: edge
+    anchor.gravity: edge
     implicitWidth: Math.ceil(label.implicitWidth + Style.gapMd * 2)
     implicitHeight: Math.ceil(label.implicitHeight + Style.gapSm * 2)
     color: "transparent"
@@ -36,7 +46,7 @@ PopupWindow {
     Timer {
         id: wait
 
-        interval: 600
+        interval: Config.bar.tooltipDelay
         onTriggered: root.armed = root.show
     }
 

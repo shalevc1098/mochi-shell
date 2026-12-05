@@ -41,6 +41,97 @@ Singleton {
     property alias calendar: adapter.calendar
     property alias displays: adapter.displays
     property alias polkit: adapter.polkit
+    property alias automation: adapter.automation
+    property alias panels: adapter.panels
+    property alias clipboard: adapter.clipboard
+    property alias bluetooth: adapter.bluetooth
+    property alias hotCorners: adapter.hotCorners
+    property alias switcher: adapter.switcher
+    property alias screenTime: adapter.screenTime
+    property alias replay: adapter.replay
+    // dark / light while an automation rule says so (not saved; the theme module reads it here)
+    property string modeOverride: ""
+
+    // A monitor's bar: its own settings from bar.monitors over the shared ones.
+    readonly property var barKeys: ["position", "style", "height", "margin", "left", "center", "right"]
+    function barFor(name: string): var {
+        const own = bar.monitors?.[name] ?? {};
+        const r = {};
+        for (const k of barKeys)
+            r[k] = own[k] !== undefined ? own[k] : bar[k];
+        r.enabled = own.enabled !== undefined ? own.enabled : (bar.screens.length === 0 || bar.screens.includes(name));
+        return r;
+    }
+    // set one of a monitor's own bar settings; undefined goes back to the shared one
+    function setBarOverride(name: string, key: string, value: var): void {
+        const all = JSON.parse(JSON.stringify(bar.monitors ?? {}));
+        const own = all[name] ?? {};
+        if (value === undefined)
+            delete own[key];
+        else
+            own[key] = value;
+        if (Object.keys(own).length > 0)
+            all[name] = own;
+        else
+            delete all[name];
+        bar.monitors = all;
+    }
+
+    // one of a bar widget's options (bar.widgets.<id>.<key>); undefined or "" drops it
+    function setWidgetOption(id: string, key: string, value: var): void {
+        const all = JSON.parse(JSON.stringify(bar.widgets ?? {}));
+        const w = all[id] ?? {};
+        if (value === undefined || value === "")
+            delete w[key];
+        else
+            w[key] = value;
+        if (Object.keys(w).length > 0)
+            all[id] = w;
+        else
+            delete all[id];
+        bar.widgets = all;
+    }
+
+    // one of a bar widget's actions (bar.widgets.<id>.actions); "default" drops it
+    function setWidgetAction(id: string, trigger: string, value: string): void {
+        const all = JSON.parse(JSON.stringify(bar.widgets ?? {}));
+        const w = all[id] ?? {};
+        const actions = w.actions ?? {};
+        if (!value || value === "default")
+            delete actions[trigger];
+        else
+            actions[trigger] = value;
+        if (Object.keys(actions).length > 0)
+            w.actions = actions;
+        else
+            delete w.actions;
+        if (Object.keys(w).length > 0)
+            all[id] = w;
+        else
+            delete all[id];
+        bar.widgets = all;
+    }
+
+    // A setting taken out of the file goes back to its default: the adapter only sets what the
+    // file has, so a deleted key kept its old value (and the next save wrote it back)
+    function fillMissing(target: var, pristine: var, json: var): void {
+        for (const k in pristine) {
+            const d = pristine[k];
+            if (k === "objectName" || typeof d === "function" || !target)
+                continue;
+            const has = json !== null && typeof json === "object" && k in json;
+            // a section of its own (a JsonObject): look inside
+            if (d !== null && typeof d === "object" && d.objectName !== undefined) {
+                fillMissing(target[k], d, has ? json[k] : ({}));
+                continue;
+            }
+            if (has)
+                continue;
+            const v = JSON.parse(JSON.stringify(plain(d)) ?? "null");
+            if (JSON.stringify(plain(target[k])) !== JSON.stringify(v))
+                target[k] = v;
+        }
+    }
 
     function save(): void {
         saveTimer.restart();
@@ -138,8 +229,9 @@ Singleton {
             }
             root.emptyRetries = 0;
             try {
-                JSON.parse(text());
+                const json = JSON.parse(text());
                 root.broken = false;
+                root.fillMissing(adapter, defaults, json);
             } catch (e) {
                 root.broken = true;
             }

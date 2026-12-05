@@ -11,6 +11,9 @@ Chip {
 
     tip: "Calendar - right click for alarms and timers"
 
+    // this clock's own formats (bar.widgets), else the shared clock settings
+    readonly property string timeFormat: bar.opt(widgetId, "timeFormat", "")
+    readonly property string dateFormat: bar.opt(widgetId, "dateFormat", "")
     readonly property var timer: Timers.soonest
     readonly property bool stopwatch: Timers.stopwatch.running
     readonly property bool busy: Timers.ringing !== null || timer !== null || stopwatch
@@ -34,14 +37,17 @@ Chip {
     Component.onCompleted: Timers.watchers++
     Component.onDestruction: Timers.watchers = Math.max(0, Timers.watchers - 1)
 
-    Row {
-        height: root.height
-        spacing: Style.clockGap
+    ChipLayout {
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.clockGap, 0)
 
+        // down a side bar: hours above minutes (above seconds)
         MText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Time.time
-            font.pixelSize: root.bar.textSize
+            readonly property string format: root.timeFormat || Time.timeFormat
+            text: Qt.formatDateTime(Time.now, root.vertical ? format.replace(/:/g, "\n").replace(/\s*AP$/i, "") : format)
+            horizontalAlignment: Text.AlignHCenter
+            lineHeight: root.vertical ? 0.95 : 1
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSize)
             font.weight: Font.DemiBold
             font.features: ({
                     "tnum": 1
@@ -49,19 +55,19 @@ Chip {
         }
 
         MText {
-            visible: Config.clock.showDate
-            anchors.verticalCenter: parent.verticalCenter
-            text: Time.date
+            visible: root.bar.opt(root.widgetId, "showDate", Config.clock.showDate)
+            // (short down a side bar: the weekday and the day)
+            text: root.dateFormat ? Qt.formatDateTime(Time.now, root.dateFormat) : root.vertical ? Qt.formatDateTime(Time.now, "ddd d") : Time.date
             color: Colors.surfaceVariantContent
-            font.pixelSize: root.bar.textSmall
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
         }
 
         // what's running: the soonest timer, else the stopwatch; click for the clock panel
         Rectangle {
             visible: root.busy
-            anchors.verticalCenter: parent.verticalCenter
-            width: busyRow.implicitWidth + Style.gapSm * 2
-            height: root.height - Style.gapXs * 2
+            // (just the icon down a side bar)
+            width: root.vertical ? root.bar.chipHeight - Style.gapXs * 2 : busyRow.implicitWidth + Style.gapSm * 2
+            height: root.vertical ? width : root.bar.chipHeight - Style.gapXs * 2
             radius: height / 2
             color: Timers.ringing ? Colors.primary : Colors.soft
 
@@ -74,15 +80,16 @@ Chip {
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: Timers.ringing ? "alarm" : root.timer ? "hourglass_top" : "timer"
-                    size: root.bar.iconSize - 2
+                    size: root.bar.iconFor(root.widgetId) - 2
                     fill: 1
                     color: Timers.ringing ? Colors.primaryContent : Colors.softContent
                 }
                 MText {
+                    visible: !root.vertical
                     anchors.verticalCenter: parent.verticalCenter
                     text: Timers.ringing ? "Ringing" : root.timer ? Timers.format(Timers.remaining(root.timer)) : Timers.formatPrecise(Timers.elapsed(Timers.now)).slice(0, -3)
                     color: Timers.ringing ? Colors.primaryContent : Colors.softContent
-                    font.pixelSize: root.bar.textSmall
+                    font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
                     font.weight: Font.DemiBold
                     font.features: ({
                             "tnum": 1

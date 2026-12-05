@@ -41,7 +41,7 @@ Popout {
 
     name: "notifications"
     fallbackAlign: "right"
-    contentWidth: 400
+    contentWidth: Config.notifications.panelWidth
     contentHeight: pad * 2 + header + Style.gapSm + listHeight
 
     Behavior on contentHeight {

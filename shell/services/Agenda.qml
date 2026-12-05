@@ -5,16 +5,21 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Calendar events from `calendar.sources` (iCal links, files or folders), read by
-// helpers/agenda.py every `calendar.refresh` minutes. Shown in the calendar panel and At a
+// Calendar events from `calendar.sources` (iCal links, files or folders, CalDAV accounts), read
+// by helpers/agenda.py every `calendar.refresh` minutes. Shown in the calendar panel and At a
 // glance, with a notification `calendar.remind` minutes before each timed event.
+//   A CalDAV account signs in with `signIn()`: the helper checks it and keeps the password in the
+// keyring (or a private file without one), under the source's random `account` id; the config
+// only has the server and the user name.
 Singleton {
     id: root
 
-    readonly property var sources: (Config.calendar.sources ?? []).filter(s => (s.url ?? "") !== "" || (s.path ?? "") !== "")
+    readonly property string helper: `${Quickshell.shellDir}/helpers/agenda.py`
+    readonly property var sources: (Config.calendar.sources ?? []).filter(s => s.kind === "caldav" ? (s.account ?? "") !== "" : (s.url ?? "") !== "" || (s.path ?? "") !== "")
     readonly property bool enabled: sources.length > 0
     property var events: []      // { title, start, end, allDay, location, calendar, color }, by start
     property var errors: []
+    property var accounts: ({})  // account id -> its calendars [{ href, name, color }], from the last fetch
     property bool loading: false
     property double lastRefresh: 0
     property var reminded: ({})
@@ -84,8 +89,123 @@ Singleton {
             fetcher.again = true;
             return;
         }
-        fetcher.command = ["python3", "-I", `${Quickshell.shellDir}/helpers/agenda.py`, JSON.stringify(sources), "45", "200"];
+        fetcher.command = ["python3", "-I", helper, JSON.stringify(sources), "45", "200"];
         fetcher.running = true;
+    }
+
+    // --- CalDAV accounts (by their place in calendar.sources) ---
+
+    property int signingIn: -1      // the source being signed in
+    property int signInFailed: -1   // the source the last sign-in failed for, and why
+    property string signInError: ""
+    property var savedIn: ({})      // account id -> "keyring" / "file", for the ones signed in this session
+
+    function setSource(i: int, changes: var): void {
+        const list = Config.calendar.sources ?? [];
+        if (i >= 0 && i < list.length)
+            Config.calendar.sources = list.map((c, j) => j === i ? Object.assign({}, c, changes) : c);
+    }
+
+    function signIn(i: int, server: string, user: string, password: string): void {
+        if (login.running)
+            return;
+        login.index = i;
+        login.server = server.trim();
+        login.user = user.trim();
+        login.account = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        signingIn = i;
+        signInFailed = -1;
+        signInError = "";
+        // (in the environment, not the command line, which every user can read)
+        login.environment = {
+            MOCHI_CAL_PASSWORD: password
+        };
+        login.command = ["python3", "-I", helper, "--login", JSON.stringify({
+                server: login.server,
+                user: login.user,
+                account: login.account,
+                label: `mochi-shell calendar (${login.user})`
+            })];
+        login.running = true;
+    }
+
+    // forgets the password; the server and user name stay for signing in again
+    function signOut(i: int): void {
+        const s = (Config.calendar.sources ?? [])[i];
+        if (s?.account)
+            forget(s.account);
+        setSource(i, {
+            account: "",
+            hidden: []
+        });
+    }
+
+    function remove(i: int): void {
+        const list = Config.calendar.sources ?? [];
+        if (list[i]?.account)
+            forget(list[i].account);
+        Config.calendar.sources = list.filter((c, j) => j !== i);
+    }
+
+    function forget(account: string): void {
+        Quickshell.execDetached(["python3", "-I", helper, "--forget", account]);
+    }
+
+    function setHidden(i: int, href: string, hide: bool): void {
+        const hidden = ((Config.calendar.sources ?? [])[i]?.hidden ?? []).filter(h => h !== href);
+        setSource(i, {
+            hidden: hide ? [...hidden, href] : hidden
+        });
+    }
+
+    Process {
+        id: login
+
+        property int index: -1
+        property string server
+        property string user
+        property string account
+
+        onRunningChanged: if (!running) {
+            environment = ({});
+            root.signingIn = -1;
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let out;
+                try {
+                    out = JSON.parse(text);
+                } catch (e) {
+                    out = {
+                        ok: false,
+                        error: "the calendar helper failed (is python3 installed?)"
+                    };
+                }
+                if (!out.ok) {
+                    root.signInFailed = login.index;
+                    root.signInError = out.error ?? "couldn't sign in";
+                    return;
+                }
+                const old = (Config.calendar.sources ?? [])[login.index]?.account;
+                if (old && old !== login.account)
+                    root.forget(old);
+                root.accounts = Object.assign({}, root.accounts, {
+                    [login.account]: out.calendars ?? []
+                });
+                root.savedIn = Object.assign({}, root.savedIn, {
+                    [login.account]: out.where
+                });
+                root.setSource(login.index, {
+                    kind: "caldav",
+                    caldav: login.server,
+                    user: login.user,
+                    account: login.account,
+                    hidden: [],
+                    url: "",
+                    path: ""
+                });
+            }
+        }
     }
 
     // --- reminders: a one-shot timer waits for the next one ---
@@ -161,6 +281,7 @@ Singleton {
                     const out = JSON.parse(text);
                     root.events = out.events ?? [];
                     root.errors = out.errors ?? [];
+                    root.accounts = Object.assign({}, root.accounts, out.accounts ?? {});
                 } catch (e) {
                     root.errors = ["The calendar helper failed (is python3 installed?)"];
                 }

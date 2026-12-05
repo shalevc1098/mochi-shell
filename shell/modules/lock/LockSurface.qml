@@ -157,9 +157,9 @@ Item {
                 id: field
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 340
-                height: 56
-                radius: 28
+                width: Config.session.lockFieldWidth
+                height: Config.session.lockFieldHeight
+                radius: height / 2
                 color: Colors.alpha(Colors.card, 0.92)
                 border.width: input.activeFocus ? 2 : 0
                 border.color: Lock.error ? Colors.error : Colors.primary
@@ -298,7 +298,7 @@ Item {
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             anchors.margins: Style.gapXl
-            width: 380
+            width: Config.session.lockMediaWidth
             artSize: 72
             color: Colors.alpha(Colors.panel, 0.85)
         }

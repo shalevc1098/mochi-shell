@@ -20,7 +20,7 @@ Singleton {
     // so dismissing or removing one also takes it off the count)
     readonly property int unread: list.filter(i => i.fresh).length
     property string popupScreen: ""
-    readonly property bool dnd: Config.notifications.dnd
+    readonly property bool dnd: Config.notifications.dnd || Rules.dnd // or while a rule says so
 
     // apps that have sent notifications (history) or have a rule, for the settings page
     readonly property var knownApps: {

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -16,8 +17,8 @@ Popout {
     name: "keybinds"
     align: "middle"
     scrim: true
-    contentWidth: 920
-    contentHeight: 760
+    contentWidth: Config.panels.keybindsWidth
+    contentHeight: Config.panels.keybindsHeight
 
     onOpened: {
         Binds.refresh();

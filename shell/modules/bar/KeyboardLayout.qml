@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -10,8 +11,8 @@ Chip {
 
     tip: Kb.keymap || "Keyboard layout"
 
-    implicitWidth: Kb.code ? label.implicitWidth + padding * 2 : 0
-    padding: Style.gapSm + 2
+    available: !!Kb.code
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, 0)
     active: Ui.isOpen("layouts", bar.screen?.name)
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)
@@ -21,8 +22,8 @@ Chip {
     }
 
     Item {
-        width: label.implicitWidth
-        height: root.height
+        width: root.vertical ? parent.width : label.implicitWidth
+        height: root.vertical ? label.implicitHeight : root.bar.chipHeight
 
         MText {
             id: label
@@ -30,7 +31,7 @@ Chip {
             anchors.centerIn: parent
             optical: true
             text: Kb.code
-            font.pixelSize: root.bar.textSmall
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
             font.weight: Font.DemiBold
             color: Colors.surfaceVariantContent
 

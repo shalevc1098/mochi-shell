@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import Quickshell.Widgets
 import qs.services
 import qs.theme
@@ -22,7 +23,7 @@ Item {
     readonly property color inkSoft: hasArt ? Qt.rgba(1, 1, 1, 0.75) : Colors.surfaceVariantContent
     readonly property real length: player?.length ?? 0
 
-    implicitWidth: 380
+    implicitWidth: Config.desktop.mediaWidth
     implicitHeight: 190
 
     // the position only updates when asked

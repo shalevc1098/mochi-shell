@@ -25,6 +25,8 @@ import qs.modules.polkit
 import qs.modules.clock
 import qs.modules.notes
 import qs.modules.snip
+import qs.modules.switcher
+import qs.modules.screentime
 
 
 // Per monitor: a small bar window that reserves its space, and an overlay covering the rest of
@@ -38,9 +40,14 @@ Variants {
         id: scope
 
         required property ShellScreen modelData
-        readonly property bool hasBar: Config.bar.screens.length === 0 || Config.bar.screens.includes(modelData?.name)
-        readonly property bool barTop: Config.bar.position !== "bottom"
-        readonly property real zone: hasBar ? Config.bar.height + (Config.bar.style === "solid" ? 0 : Config.bar.margin) : 0
+        // this monitor's bar (bar.monitors over the shared settings)
+        readonly property var barCfg: Config.barFor(modelData?.name ?? "")
+        readonly property bool hasBar: barCfg.enabled && !Rules.hideBar
+        // the screen edge the bar runs along: top | bottom | left | right
+        readonly property string barSide: ["bottom", "left", "right"].includes(barCfg.position) ? barCfg.position : "top"
+        readonly property bool barTop: barSide === "top"
+        readonly property bool barVertical: barSide === "left" || barSide === "right"
+        readonly property real zone: hasBar ? barCfg.height + (barCfg.style === "solid" ? 0 : barCfg.margin) : 0
 
         // The window is taller than the space it reserves, leaving room for the bar's shadow.
         // Only the bar itself takes input; the shadow area is click-through.
@@ -53,11 +60,12 @@ Variants {
                 readonly property real shadowRoom: Config.bar.shadow.enabled ? Math.ceil(Config.bar.shadow.blur + Math.max(0, Config.bar.shadow.offsetY) + Config.bar.shadow.spread) : 0
 
                 screen: scope.modelData
-                anchors.top: scope.barTop
-                anchors.bottom: !scope.barTop
-                anchors.left: true
-                anchors.right: true
-                implicitHeight: scope.zone + shadowRoom
+                anchors.top: scope.barSide !== "bottom"
+                anchors.bottom: scope.barSide !== "top"
+                anchors.left: scope.barSide !== "right"
+                anchors.right: scope.barSide !== "left"
+                implicitHeight: scope.barVertical ? 1 : scope.zone + shadowRoom
+                implicitWidth: scope.barVertical ? scope.zone + shadowRoom : 1
                 exclusiveZone: scope.zone
                 color: "transparent"
                 visible: Hypr.rulesReady
@@ -74,7 +82,7 @@ Variants {
                 }
 
                 IdleInhibitor {
-                    enabled: Ui.keepAwake
+                    enabled: Ui.keepAwake || Rules.keepAwake
                     window: barWindow
                 }
             }
@@ -112,7 +120,12 @@ Variants {
             }
             // the space bars and docks keep for themselves ([left, top, right, bottom]); panels
             // stay out of it, but the dim covers the whole screen, bars included
-            readonly property var reserved: Hyprland.monitorFor(scope.modelData)?.lastIpcObject?.reserved ?? (scope.barTop ? [0, scope.zone, 0, 0] : [0, 0, 0, scope.zone])
+            readonly property var reserved: Hyprland.monitorFor(scope.modelData)?.lastIpcObject?.reserved ?? ({
+                        top: [0, scope.zone, 0, 0],
+                        bottom: [0, 0, 0, scope.zone],
+                        left: [scope.zone, 0, 0, 0],
+                        right: [0, 0, scope.zone, 0]
+                    })[scope.barSide]
             readonly property real dpr: scope.modelData?.devicePixelRatio || 1
             // whole physical pixels, or every panel would sit on a half pixel and look soft
             function snap(v: real): real {
@@ -162,6 +175,9 @@ Variants {
             FocusScope {
                 id: root
 
+                // where the bar is, for the panels in here (Popout reads it)
+                readonly property string barSide: scope.barSide
+
                 // sized from the monitor, not the window: a hidden window reports 0x0, and panels
                 // laid out from that re-laid out (and re-animated) everything on every open
                 x: overlay.snap(overlay.reserved[0])
@@ -192,6 +208,20 @@ Variants {
                     }
                 }
 
+                ScreenTimePanel {
+                    id: screenTimePanel
+
+                    screenName: scope.modelData?.name ?? ""
+                    barSpace: scope.zone
+                    barTop: scope.barTop
+                }
+                Switcher {
+                    id: switcher
+
+                    screenName: scope.modelData?.name ?? ""
+                    barSpace: scope.zone
+                    barTop: scope.barTop
+                }
                 Launcher {
                     id: launcher
 

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.config
 import Quickshell
 import Quickshell.Services.SystemTray
 import qs.services
@@ -13,16 +14,24 @@ Item {
     id: root
 
     required property var bar
+    property string widgetId: "" // set by the bar: its own settings (bar.widgets)
 
-    implicitWidth: SystemTray.items.values.length > 0 ? row.implicitWidth + Style.gapXs * 2 : 0
-    implicitHeight: bar.chipHeight
+    // a column down a side bar
+    readonly property bool vertical: bar.vertical
+    readonly property real pad: root.bar.padFor(root.widgetId, Config.bar.trayPadding, 0)
+    readonly property bool any: SystemTray.items.values.length > 0
+    implicitWidth: !any ? 0 : vertical ? bar.chipHeight : row.implicitWidth + pad * 2
+    implicitHeight: !any ? 0 : vertical ? row.implicitHeight + pad * 2 : bar.chipHeight
 
-    Row {
+    Grid {
         id: row
 
-        x: Style.gapXs
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 0
+        // one column down a side bar, else one long row (only the column count changes:
+        // switching rows and columns together passed through a 1 x 1 grid)
+        columns: root.vertical ? 1 : 1000
+        x: root.vertical ? 0 : root.pad
+        y: root.vertical ? root.pad : Math.floor(root.height / 2 + 0.5) - Math.floor(height / 2 + 0.5)
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.trayGap, 0)
 
         Repeater {
             model: SystemTray.items
@@ -53,7 +62,7 @@ Item {
                 AppIcon {
                     scale: 1 / cell.scale // the squish is for the circle; the icon stays sharp
                     anchors.centerIn: parent
-                    implicitSize: root.bar.iconSize
+                    implicitSize: root.bar.iconFor(root.widgetId)
                     name: cell.modelData.icon
                 }
 
@@ -61,7 +70,7 @@ Item {
                     target: cell
                     text: cell.modelData.tooltipTitle || cell.modelData.title || ""
                     show: area.containsMouse && !cell.menuOpen && !area.pressed
-                    above: !root.bar.atTop
+                    side: root.bar.tooltipSide
                 }
 
                 StateLayer {

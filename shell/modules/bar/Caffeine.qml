@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -9,18 +10,18 @@ Chip {
 
     tip: Ui.keepAwake ? "Keeping the screen awake" : "Keep awake"
 
-    padding: Style.gapSm
+    padding: bar.padFor(widgetId, Config.bar.iconPadding, 0)
     active: Ui.keepAwake
     onClicked: Ui.keepAwake = !Ui.keepAwake
 
     Item {
-        width: 20
-        height: root.height
+        width: root.vertical ? parent.width : 20
+        height: root.vertical ? 20 : root.bar.chipHeight
 
         Icon {
             anchors.centerIn: parent
             icon: "coffee"
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: Ui.keepAwake ? 1 : 0
             color: Ui.keepAwake ? Colors.softContent : Colors.surfaceVariantContent
         }

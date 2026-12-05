@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -10,29 +11,27 @@ Chip {
 
     tip: Notes.openTodos.length ? `${Notes.openTodos.length} to-do left` : "To-do and notes"
 
-    padding: Style.gapSm
+    padding: bar.padFor(widgetId, Config.bar.iconPadding, 0)
     active: Ui.isOpen("notes", bar.screen?.name)
     onClicked: mouse => {
         Ui.notesPage = mouse.button === Qt.RightButton ? "notes" : "todo";
         bar.toggle("notes", root);
     }
 
-    Row {
-        height: root.height
-        spacing: Style.chipGap
+    ChipLayout {
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
             icon: "checklist"
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             color: Colors.surfaceVariantContent
         }
         MText {
             visible: Notes.openTodos.length > 0
-            anchors.verticalCenter: parent.verticalCenter
             text: Notes.openTodos.length
             color: Colors.surfaceVariantContent
-            font.pixelSize: root.bar.textSmall
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
             font.weight: Font.DemiBold
             font.features: ({
                     "tnum": 1

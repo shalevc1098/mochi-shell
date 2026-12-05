@@ -3,25 +3,53 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
+import qs.config
 
-// Clipboard history from cliphist. Image entries get decoded into a cache so they can be previewed.
+// Clipboard history from cliphist, plus pinned entries of mochi's own (they outlive a wipe and
+// a full history: ~/.local/state/mochi-shell/clipboard-pins.json, an image's file next to it).
+// Image entries get decoded into a cache so they can be previewed. Choosing one copies it and,
+// with clipboard.autoPaste, pastes it into the app you were in (Ctrl+Shift+V in terminals).
 Singleton {
     id: root
 
     property var entries: [] // { id, text, image, width, height, path }
     readonly property string cacheDir: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/mochi-shell/clipboard`
+    readonly property string pinDir: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mochi-shell/clipboard-pins`
     // ids whose image is decoded into the cache: previews load only then (no "Cannot open")
     property var decoded: ({})
+    // { id ("pin-<time>"), text (all of it), image, width, height, path, pinned: true }
+    property var pins: []
 
     function refresh(): void {
         list.running = true;
     }
 
+    // copy it, and paste it where you were (clipboard.autoPaste)
+    function choose(e: var): void {
+        copy(e);
+        if (Config.clipboard.autoPaste)
+            Ui.afterClose(() => pasteTimer.restart());
+        else
+            Ui.close();
+    }
+
     function copy(e: var): void {
+        if (e.pinned) {
+            if (e.image)
+                Quickshell.execDetached(["sh", "-c", 'wl-copy --type "image/${1##*.}" < "$1"', "sh", e.path]);
+            else
+                Quickshell.execDetached(["wl-copy", "--", e.text]);
+            return;
+        }
         Quickshell.execDetached(["sh", "-c", `cliphist decode ${Number(e.id)} | wl-copy`]);
     }
 
     function remove(e: var): void {
+        if (e.pinned) {
+            unpin(e);
+            return;
+        }
         Quickshell.execDetached(["sh", "-c", `cliphist list | grep -m1 '^${Number(e.id)}\t' | cliphist delete`]);
         entries = entries.filter(x => x.id !== e.id);
     }
@@ -29,6 +57,125 @@ Singleton {
     function wipe(): void {
         Quickshell.execDetached(["cliphist", "wipe"]);
         entries = [];
+    }
+
+    // --- pins ---
+    function pinned(e: var): bool {
+        return !!e && (e.pinned || pins.some(p => !p.image && !e.image && p.text.replace(/\s+/g, " ").trim().startsWith(e.text.replace(/\s+/g, " ").trim())));
+    }
+    function togglePin(e: var): void {
+        if (pinned(e))
+            unpin(e.pinned ? e : pins.find(p => !p.image && p.text.replace(/\s+/g, " ").trim().startsWith(e.text.replace(/\s+/g, " ").trim())));
+        else
+            pin(e);
+    }
+    function pin(e: var): void {
+        if (!e || e.pinned)
+            return;
+        const id = `pin-${Date.now()}`;
+        if (e.image) {
+            const ext = e.path.split(".").pop();
+            const path = `${pinDir}/${id}.${ext}`;
+            pinning.entry = {
+                id,
+                text: e.text,
+                image: true,
+                width: e.width,
+                height: e.height,
+                path,
+                pinned: true
+            };
+            pinning.command = ["sh", "-c", 'mkdir -p "$1" && cliphist decode "$2" > "$3"', "sh", pinDir, String(Number(e.id)), path];
+        } else {
+            pinning.entry = {
+                id,
+                text: e.text,
+                image: false,
+                path: "",
+                pinned: true
+            };
+            pinning.command = ["sh", "-c", 'cliphist decode "$1"', "sh", String(Number(e.id))];
+        }
+        pinning.running = true;
+    }
+    function unpin(p: var): void {
+        if (!p)
+            return;
+        if (p.image)
+            Quickshell.execDetached(["rm", "-f", p.path]);
+        pins = pins.filter(x => x.id !== p.id);
+        save();
+    }
+    function save(): void {
+        pinsFile.setText(JSON.stringify(pins.map(p => ({
+                    id: p.id,
+                    text: p.text,
+                    image: p.image,
+                    width: p.width ?? 0,
+                    height: p.height ?? 0,
+                    path: p.path
+                })), null, 2));
+    }
+
+    Process {
+        id: pinning
+
+        property var entry: null
+
+        stdout: StdioCollector {
+            id: pinOut
+        }
+        onExited: code => {
+            if (code !== 0 || !entry)
+                return;
+            const e = Object.assign({}, entry);
+            if (!e.image)
+                e.text = pinOut.text;
+            root.pins = [e, ...root.pins];
+            if (e.image) {
+                const d = Object.assign({}, root.decoded);
+                d[e.id] = true;
+                root.decoded = d;
+            }
+            root.save();
+        }
+    }
+
+    FileView {
+        id: pinsFile
+
+        path: `${root.pinDir}.json`
+        printErrors: false
+        onLoaded: {
+            try {
+                const list = JSON.parse(text());
+                root.pins = list.map(p => Object.assign({}, p, {
+                        pinned: true
+                    }));
+                const d = Object.assign({}, root.decoded);
+                for (const p of root.pins)
+                    if (p.image)
+                        d[p.id] = true;
+                root.decoded = d;
+            } catch (e) {}
+        }
+    }
+
+    // --- paste where you were ---
+    Timer {
+        id: pasteTimer
+
+        interval: Config.clipboard.pasteDelay
+        onTriggered: {
+            const t = Hyprland.activeToplevel;
+            const app = `${t?.wayland?.appId ?? ""} ${t?.lastIpcObject?.class ?? ""}`.toLowerCase();
+            const terminal = Config.clipboard.terminals.some(n => n && app.split(" ").includes(String(n).toLowerCase()));
+            const mods = terminal ? "CTRL SHIFT" : "CTRL";
+            if (Hypr.lua)
+                Hyprland.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "V" })`);
+            else
+                Hyprland.dispatch(`sendshortcut ${mods.replace(" ", "_")}, V,`);
+        }
     }
 
     Process {
@@ -60,7 +207,7 @@ Singleton {
                         image: false,
                         path: ""
                     });
-                    if (items.length >= 200)
+                    if (items.length >= Config.clipboard.maxItems)
                         break;
                 }
                 root.entries = items;

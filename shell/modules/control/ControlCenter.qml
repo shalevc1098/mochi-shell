@@ -20,7 +20,7 @@ Popout {
 
     fallbackAlign: "right"
     name: "control"
-    contentWidth: 420
+    contentWidth: Config.panels.controlWidth
     contentHeight: column.implicitHeight + pad * 2
 
     onOpened: uptimeFile.reload()
@@ -349,10 +349,10 @@ Popout {
 
                 Tile {
                     width: tiles.cell
-                    icon: Config.notifications.dnd ? "do_not_disturb_on" : "notifications"
+                    icon: Notifs.dnd ? "do_not_disturb_on" : "notifications"
                     label: "Do not disturb"
-                    sublabel: Config.notifications.dnd ? "On" : "Off"
-                    active: Config.notifications.dnd
+                    sublabel: Config.notifications.dnd ? "On" : Rules.dnd ? "On by a rule" : "Off"
+                    active: Notifs.dnd
                     onClicked: Notifs.toggleDnd()
                 }
 

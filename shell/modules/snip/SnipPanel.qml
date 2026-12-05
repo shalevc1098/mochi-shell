@@ -23,7 +23,7 @@ Popout {
     name: "snip"
     align: "middle"
     scrim: true
-    contentWidth: 600
+    contentWidth: Config.panels.snipWidth
     contentHeight: body.implicitHeight + Style.gapXl * 2
 
     onOpened: {

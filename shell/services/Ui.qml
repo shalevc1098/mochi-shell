@@ -18,6 +18,7 @@ Singleton {
     property string launcherPrefix: "" // text the launcher opens with (";" = clipboard); also applied while it's open
     property bool launcherClip: false // the launcher is showing clipboard history
     property string settingsPage: "" // page the settings panel opens on
+    property string settingsQuery: "" // a search to show when Settings opens
     property string systemSort: "cpu" // what the system popout sorts processes by
     property string controlPage: "" // "" | wifi | bluetooth | output | input
     property string clockPage: "timers" // the clock panel's tab: alarms | timers | stopwatch

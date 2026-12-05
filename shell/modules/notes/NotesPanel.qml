@@ -28,8 +28,8 @@ Popout {
 
     name: "notes"
     fallbackAlign: "right"
-    contentWidth: 420
-    contentHeight: Math.min(680, body.implicitHeight + pad * 2)
+    contentWidth: Config.panels.notesWidth
+    contentHeight: Math.min(Config.panels.notesHeight, body.implicitHeight + pad * 2)
 
     onOpened: {
         Notes.dropEmpty(); // empty notes from last time (by now anything typed is saved)

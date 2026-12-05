@@ -13,19 +13,19 @@ Chip {
 
     readonly property bool shown: Visualizer.available && (Visualizer.playing || !Config.bar.visualizer.onlyWhilePlaying)
 
-    padding: Style.gapSm + 2
-    implicitWidth: shown ? inner.width + padding * 2 : 0
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, 0)
+    available: shown
     active: Ui.isOpen("media", bar.screen?.name)
     onClicked: bar.toggle("media", root)
 
     Component.onCompleted: Visualizer.watchers++
     Component.onDestruction: Visualizer.watchers = Math.max(0, Visualizer.watchers - 1)
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: 2
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.visualizer.gap, 0)
 
         Repeater {
             model: Visualizer.bars
@@ -33,9 +33,10 @@ Chip {
             Rectangle {
                 required property int index
 
-                anchors.verticalCenter: parent.verticalCenter
-                width: 3
-                height: Math.max(3, (Visualizer.values[index] ?? 0) * (root.height - 10))
+                // (lying down, growing sideways, down a side bar)
+                readonly property real level: Math.max(3, (Visualizer.values[index] ?? 0) * (root.bar.chipHeight - 10))
+                width: root.vertical ? level : 3
+                height: root.vertical ? 3 : level
                 radius: 1.5
                 color: Colors.primary
             }

@@ -45,35 +45,32 @@ Chip {
     }
     onStep: n => Audio.step(Math.max(-3, Math.min(3, n)))
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.gapSm
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.status.gap, 0)
 
         Icon {
             visible: Audio.micMuted && Config.bar.status.microphone
-            anchors.verticalCenter: parent.verticalCenter
             icon: "mic_off"
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             color: Colors.error
         }
 
         Icon {
-            visible: Config.notifications.dnd && Config.bar.status.dnd
-            anchors.verticalCenter: parent.verticalCenter
+            visible: Notifs.dnd && Config.bar.status.dnd
             icon: "do_not_disturb_on"
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: 1
         }
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
             id: netIcon
 
             visible: Config.bar.status.network
             icon: Net.icon
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: 1
         }
 
@@ -81,9 +78,8 @@ Chip {
             id: vpnIcon
 
             visible: Vpn.connected && Config.bar.status.vpn
-            anchors.verticalCenter: parent.verticalCenter
             icon: "vpn_lock"
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: 1
         }
 
@@ -91,18 +87,16 @@ Chip {
             id: btIcon
 
             visible: Bt.available && Bt.enabled && Config.bar.status.bluetooth
-            anchors.verticalCenter: parent.verticalCenter
             icon: Bt.icon
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
         }
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
             id: volIcon
 
             visible: Config.bar.status.volume
             icon: Audio.icon
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: 1
         }
 
@@ -110,7 +104,6 @@ Chip {
             id: badgeBox
 
             visible: Notifs.unread > 0 && Config.bar.status.badge
-            anchors.verticalCenter: parent.verticalCenter
             width: Math.max(height, badge.implicitWidth + 8)
             height: 17
             radius: height / 2

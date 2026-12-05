@@ -66,8 +66,11 @@ Variants {
                 readonly property bool interactive: ["media", "photo", "todo"].includes(modelData.type)
 
                 screen: scr.modelData
+                // only whether it has a size: a widget whose text changes while its window maps
+                // (data arriving right then) re-entered `visible` through its width
+                readonly property bool sized: w > 0
                 // after mochi's layer rules exist, or this window would miss them
-                visible: view.shown && w > 0 && Hypr.rulesReady
+                visible: view.shown && sized && Hypr.rulesReady
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "mochi-desktop"
                 exclusionMode: ExclusionMode.Normal

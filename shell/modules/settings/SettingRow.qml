@@ -5,12 +5,14 @@ import qs.components
 
 // label + description on the left, a control on the right (or below when `wide`).
 // `keys` are the config paths the row edits; when any differs from its default, a small reset
-// button appears next to the label.
+// button appears next to the label. `note` says when something else decides it right now (an
+// automation rule, a monitor's own bar settings...).
 Item {
     id: root
 
     property string label
     property string description
+    property string note
     property bool wide: false
     property var keys: []
     readonly property bool isSettingRow: true
@@ -39,6 +41,16 @@ Item {
             color: Colors.surfaceVariantContent
             font.pixelSize: Style.textXs
             wrapMode: Text.Wrap
+        }
+
+        IconLabel {
+            visible: root.note !== ""
+            icon: "info"
+            iconSize: 14
+            iconColor: Colors.tertiary
+            text: root.note
+            color: Colors.tertiary
+            font.pixelSize: Style.textXs
         }
     }
 

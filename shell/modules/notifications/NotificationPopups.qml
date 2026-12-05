@@ -60,7 +60,7 @@ PanelWindow {
         // full height, not just the cards': a list that shrinks the moment a card is removed
         // culls that card before its exit animation can play
         height: root.height - Style.gapSm * 2
-        spacing: Style.gapSm
+        spacing: Style.space(Config.notifications.gap)
         interactive: false
         model: ScriptModel {
             values: root.shown
@@ -122,10 +122,24 @@ PanelWindow {
             }
         }
 
+        // a card pushed down while it's still sliding in has its own entrance cut short (that's
+        // how ListView works): finish it here, or it stays half in, faded and shrunk
         displaced: Transition {
-            Anim {
-                property: "y"
-                kind: "fast"
+            ParallelAnimation {
+                Anim {
+                    property: "y"
+                    kind: "fast"
+                }
+                Anim {
+                    property: "x"
+                    to: 0
+                    kind: "spatial"
+                }
+                Anim {
+                    properties: "opacity,scale"
+                    to: 1
+                    kind: "effect"
+                }
             }
         }
     }

@@ -13,6 +13,9 @@ Singleton {
     readonly property string time: Qt.formatDateTime(now, timeFormat) ?? ""
     readonly property string date: Qt.formatDateTime(now, Config.clock.dateFormat ?? "") ?? ""
 
+    // a bar clock with its own format that shows seconds ("ss") needs the clock to tick them
+    readonly property bool widgetSeconds: Object.values(Config.bar.widgets ?? {}).some(w => /s/.test(w?.timeFormat ?? ""))
+
     function format(fmt: string): string {
         return Qt.formatDateTime(clock.date, fmt);
     }
@@ -31,6 +34,6 @@ Singleton {
     SystemClock {
         id: clock
 
-        precision: Config.clock.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
+        precision: Config.clock.showSeconds || root.widgetSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 }

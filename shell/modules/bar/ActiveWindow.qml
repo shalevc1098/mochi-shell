@@ -11,6 +11,7 @@ Item {
     id: root
 
     required property var bar
+    property string widgetId: "" // set by the bar: its own settings (bar.widgets)
 
     readonly property var monitor: Hyprland.monitorFor(bar.screen)
     readonly property var toplevel: {
@@ -22,8 +23,10 @@ Item {
     readonly property string title: toplevel?.title ?? ""
     readonly property string appId: Apps.appIdOf(toplevel)
 
-    implicitWidth: title ? row.implicitWidth + Style.gapMd * 2 : 0
-    implicitHeight: bar.chipHeight
+    // down a side bar: just the app's icon (the title is in its tooltip... and too long to fit)
+    readonly property bool vertical: bar.vertical
+    implicitWidth: !title ? 0 : vertical ? bar.chipHeight : row.implicitWidth + root.bar.padFor(root.widgetId, Config.bar.windowPadding, 0) * 2
+    implicitHeight: !title ? 0 : vertical ? row.implicitHeight + root.bar.padFor(root.widgetId, Config.bar.windowPadding, 0) : bar.chipHeight
     clip: true
 
     onAppIdChanged: if (appId)
@@ -32,24 +35,25 @@ Item {
     Row {
         id: row
 
-        x: Style.gapMd
+        x: root.vertical ? Math.round((root.width - width) / 2) : root.bar.padFor(root.widgetId, Config.bar.windowPadding, 0)
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 4 // the icon's own padding already adds to this
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.windowGap, 0) // the icon's own padding already adds to this
         transform: Translate {
             id: shift
         }
 
         AppIcon {
             anchors.verticalCenter: parent.verticalCenter
-            implicitSize: root.bar.iconSize
+            implicitSize: root.bar.iconFor(root.widgetId)
             name: Apps.iconFor(root.appId)
         }
 
         MText {
+            visible: !root.vertical
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Config.bar.windowTitleWidth)
             text: root.title
-            font.pixelSize: root.bar.textSize
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSize)
             font.weight: Font.Medium
         }
     }

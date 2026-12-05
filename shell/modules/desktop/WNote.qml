@@ -7,7 +7,7 @@ import qs.components
 Rectangle {
     required property var widget
 
-    implicitWidth: 300
+    implicitWidth: Config.desktop.noteWidth
     implicitHeight: Math.max(120, note.implicitHeight + Style.gapXl * 2)
     radius: Style.radiusXl
     color: Colors.tertiaryContainer

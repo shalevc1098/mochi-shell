@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -10,8 +11,8 @@ Chip {
 
     tip: Vpn.connected ? `VPN - ${Vpn.label}` : "VPN off"
 
-    padding: Style.gapSm + 2
-    implicitWidth: Vpn.available ? inner.width + padding * 2 : 0
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, 0)
+    available: Vpn.available
     active: Ui.isOpen("control", bar.screen?.name) && Ui.controlPage === "vpn"
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)
@@ -20,27 +21,25 @@ Chip {
             bar.openControl("vpn", root);
     }
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.chipGap
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
             icon: Vpn.connected ? "vpn_lock" : "vpn_key_off"
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: Vpn.connected ? 1 : 0
             color: Vpn.connected ? Colors.primary : Colors.surfaceVariantContent
         }
 
         MText {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: Vpn.connected
+            visible: Vpn.connected && !root.vertical
             width: Math.min(implicitWidth, 140)
             text: Vpn.label
             elide: Text.ElideRight
-            font.pixelSize: root.bar.textSmall
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
         }
     }
 }

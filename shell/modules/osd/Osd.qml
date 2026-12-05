@@ -2,31 +2,39 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Services.UPower
 import qs.config
 import qs.services
 import qs.theme
 import qs.components
 
-// Popup at the bottom of the focused monitor for volume, mic, brightness, Caps / Num Lock and the
-// keyboard layout. Pops up with a bounce when one changes (from keys, the bar, anywhere) and
-// tucks away after a moment.
+// Popup at the bottom (or top) of the focused monitor for volume, mic, brightness, Caps / Num
+// Lock, the keyboard layout and the toggles (Wi-Fi, Bluetooth, keep awake, night light, power
+// mode, do not disturb). Pops up with a bounce when one changes (from keys, the bar, a rule,
+// anywhere) and tucks away after a moment.
 PanelWindow {
     id: root
 
     property bool shown: false
     property bool armed: false
-    property string kind: "volume"   // volume | mic | brightness | caps | num | layout
+    // volume | mic | brightness | caps | num | layout | wifi | bluetooth | keepawake | nightlight |
+    // powerprofile | dnd
+    property string kind: "volume"
     property real brightness: 0
     readonly property bool hasLevel: ["volume", "mic", "brightness"].includes(kind)
     readonly property bool lockOn: kind === "caps" ? LockKeys.caps : LockKeys.num
 
     screen: Quickshell.screens.find(s => s.name === Ui.focusedScreen()) ?? Quickshell.screens[0]
-    anchors.bottom: true
+    readonly property bool atTop: Config.osd.position === "top"
+    anchors.bottom: !atTop
+    anchors.top: atTop
     // room around the pill (320 x 60 at most) for its whole shadow: a window just around the pill
     // cut the shadow off a few pixels out, leaving a dark band that looked dropped too low
-    margins.bottom: 54
-    implicitWidth: 380
-    implicitHeight: 120
+    // (`osd.bottom` is the distance from the edge it's at)
+    margins.bottom: Math.max(0, Config.osd.bottom - 30)
+    margins.top: Math.max(0, Config.osd.bottom - 30)
+    implicitWidth: Config.osd.width + 20 + 60
+    implicitHeight: Config.osd.height + 60
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     visible: shown || pill.opacity > 0.01
@@ -91,6 +99,26 @@ PanelWindow {
         }
     }
 
+    // the toggles: shown when one changes, whatever changed it
+    readonly property bool wifiOn: Net.wifiEnabled
+    readonly property bool btOn: Bt.enabled
+    readonly property bool awakeOn: Ui.keepAwake || Rules.keepAwake
+    readonly property bool nightOn: Tools.nightLight || Rules.nightLight
+    readonly property int profile: PowerProfiles.profile
+    readonly property bool dndOn: Notifs.dnd
+    onWifiOnChanged: if (Config.osd.wifi && Net.hasWifi)
+        show("wifi")
+    onBtOnChanged: if (Config.osd.bluetooth && Bt.available)
+        show("bluetooth")
+    onAwakeOnChanged: if (Config.osd.keepAwake)
+        show("keepawake")
+    onNightOnChanged: if (Config.osd.nightLight && Tools.canNightLight)
+        show("nightlight")
+    onProfileChanged: if (Config.osd.powerProfile)
+        show("powerprofile")
+    onDndOnChanged: if (Config.osd.dnd)
+        show("dnd")
+
     Connections {
         target: Config.osd.enabled && Config.osd.keyboardLayout ? Kb : null
 
@@ -146,6 +174,18 @@ PanelWindow {
                 return "dialpad";
             case "layout":
                 return "keyboard";
+            case "wifi":
+                return root.wifiOn ? "wifi" : "wifi_off";
+            case "bluetooth":
+                return root.btOn ? "bluetooth" : "bluetooth_disabled";
+            case "keepawake":
+                return "coffee";
+            case "nightlight":
+                return "nightlight";
+            case "powerprofile":
+                return root.profile === PowerProfile.Performance ? "bolt" : root.profile === PowerProfile.PowerSaver ? "eco" : "balance";
+            case "dnd":
+                return root.dndOn ? "do_not_disturb_on" : "notifications";
             }
             return Audio.icon;
         }
@@ -158,15 +198,44 @@ PanelWindow {
                 return LockKeys.num ? "Num Lock on" : "Num Lock off";
             case "layout":
                 return Kb.keymap;
+            case "wifi":
+                return root.wifiOn ? "Wi-Fi on" : "Wi-Fi off";
+            case "bluetooth":
+                return root.btOn ? "Bluetooth on" : "Bluetooth off";
+            case "keepawake":
+                return root.awakeOn ? "Keep awake on" : "Keep awake off";
+            case "nightlight":
+                return root.nightOn ? "Night light on" : "Night light off";
+            case "powerprofile":
+                return root.profile === PowerProfile.Performance ? "Performance" : root.profile === PowerProfile.PowerSaver ? "Power saver" : "Balanced";
+            case "dnd":
+                return root.dndOn ? "Do not disturb on" : "Do not disturb off";
             }
             return "";
         }
         // the badge stays bright for "on" and goes quiet for "off"
-        readonly property bool lit: root.hasLevel || root.kind === "layout" || root.lockOn
+        readonly property bool lit: {
+            switch (root.kind) {
+            case "caps":
+            case "num":
+                return root.lockOn;
+            case "wifi":
+                return root.wifiOn;
+            case "bluetooth":
+                return root.btOn;
+            case "keepawake":
+                return root.awakeOn;
+            case "nightlight":
+                return root.nightOn;
+            case "dnd":
+                return root.dndOn;
+            }
+            return true;
+        }
 
         anchors.centerIn: parent
-        width: root.hasLevel ? 300 : Math.min(320, Math.max(220, labelText.implicitWidth + 44 + 8 + Style.gapMd + Style.gapXl + (codeChip.visible ? codeChip.width + Style.gapSm : 0)))
-        height: 60
+        width: root.hasLevel ? Config.osd.width : Math.min(Config.osd.width + 20, Math.max(220, labelText.implicitWidth + 44 + 8 + Style.gapMd + Style.gapXl + (codeChip.visible ? codeChip.width + Style.gapSm : 0)))
+        height: Config.osd.height
         radius: height / 2
         color: Colors.alpha(Colors.panel, Config.appearance.panelOpacity)
         opacity: root.shown ? 1 : 0
@@ -174,7 +243,7 @@ PanelWindow {
         transform: Translate {
             id: lift
 
-            y: root.shown ? 0 : 24
+            y: root.shown ? 0 : (root.atTop ? -24 : 24)
 
             Behavior on y {
                 Anim {
@@ -197,11 +266,11 @@ PanelWindow {
         Rectangle {
             id: badge
 
-            x: 8
+            x: (pill.height - height) / 2
             anchors.verticalCenter: parent.verticalCenter
-            width: 44
-            height: 44
-            radius: 22
+            width: pill.height - 16
+            height: width
+            radius: width / 2
             color: pill.lit ? Colors.primaryContainer : Colors.soft
 
             Icon {

@@ -25,8 +25,8 @@ Chip {
         }
     }
 
-    padding: shownText !== "" ? Style.gapSm + 2 : Style.gapSm
-    implicitWidth: def && (def.icon || shownText !== "") ? inner.width + padding * 2 : 0
+    padding: bar.padFor(widgetId, shownText !== "" ? Config.bar.modulePadding : Config.bar.iconPadding, 0)
+    available: def && (def.icon || shownText !== "")
     onClicked: mouse => run(mouse.button === Qt.RightButton ? def?.rightCommand : mouse.button === Qt.MiddleButton ? def?.middleCommand : def?.command)
     onStep: n => {
         for (let i = 0; i < Math.min(3, Math.abs(n)); i++)
@@ -59,27 +59,25 @@ Chip {
         }
     }
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.chipGap
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
             visible: !!root.def?.icon
-            anchors.verticalCenter: parent.verticalCenter
             icon: root.def?.icon ?? ""
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             color: Colors.surfaceVariantContent
         }
 
         MText {
             visible: root.shownText !== ""
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 260)
+            width: Math.min(implicitWidth, root.vertical ? root.width - 4 : 260)
             text: root.shownText
             elide: Text.ElideRight
-            font.pixelSize: root.bar.textSmall
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
         }
     }
 }

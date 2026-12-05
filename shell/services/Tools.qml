@@ -121,7 +121,7 @@ Singleton {
     Process {
         id: sunset
 
-        running: root.nightLight && root.canNightLight && root.appliedWarmth > 0 && !root.sunsetRestarting
+        running: (root.nightLight || Rules.nightLight) && root.canNightLight && root.appliedWarmth > 0 && !root.sunsetRestarting
         command: Session.tied(["wlsunset", "-t", String(root.appliedWarmth), "-T", String(root.appliedWarmth + 1)])
         onExited: root.sunsetRestarting = false
     }

@@ -13,7 +13,8 @@ import qs.components
 // Dock: pinned + running apps. Icons magnify in a wave under the pointer, bounce while an app
 // starts, and show dots for open windows. Auto-hides while windows are open.
 Variants {
-    model: Config.dock.enabled ? (Config.bar.screens.length > 0 ? Quickshell.screens.filter(s => Config.bar.screens.includes(s.name)) : Quickshell.screens) : []
+    // on the monitors that have a bar
+    model: Config.dock.enabled ? Quickshell.screens.filter(s => Config.barFor(s.name).enabled) : []
 
     PanelWindow {
         id: win
@@ -21,12 +22,12 @@ Variants {
         required property ShellScreen modelData
         readonly property var monitor: Hyprland.monitorFor(modelData)
         readonly property real icon: Config.dock.iconSize
-        readonly property real pad: Style.gapSm
+        readonly property real pad: Style.space(Config.dock.padding)
         readonly property real body: icon + pad * 2 + 8
         readonly property real headroom: Config.dock.magnify ? icon * 0.6 : 0
         readonly property bool emptyWorkspace: (monitor?.activeWorkspace?.toplevels?.values?.length ?? 0) === 0
         readonly property bool shown: !Config.dock.autoHide || hover.hovered || edgeHover.hovered || emptyWorkspace || holdOpen.running || menu.visible
-        readonly property real slotGap: 4
+        readonly property real slotGap: Style.space(Config.dock.gap)
         // where the first icon would sit with nothing magnified (stable reference for the wave)
         readonly property real baseLeft: (width - (apps.length * icon + (apps.length - 1) * slotGap)) / 2
         property real pointerX: -10000
@@ -68,8 +69,8 @@ Variants {
         anchors.bottom: true
         anchors.left: true
         anchors.right: true
-        implicitHeight: body + Style.gapSm * 2 + headroom
-        exclusiveZone: Config.dock.autoHide ? 0 : body + Style.gapSm * 2
+        implicitHeight: body + Style.space(Config.dock.margin) * 2 + headroom
+        exclusiveZone: Config.dock.autoHide ? 0 : body + Style.space(Config.dock.margin) * 2
         exclusionMode: Config.dock.autoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
         color: "transparent"
         visible: apps.length > 0
@@ -103,7 +104,7 @@ Variants {
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             width: dock.width
-            height: win.shown ? Style.gapSm + 3 : 3
+            height: win.shown ? Style.space(Config.dock.margin) + 3 : 3
 
             HoverHandler {
                 id: edgeHover
@@ -129,7 +130,7 @@ Variants {
             property real mouseX: -1000
 
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: Style.gapSm
+            anchors.bottomMargin: Style.space(Config.dock.margin)
             anchors.horizontalCenter: parent.horizontalCenter
             width: row.width + win.pad * 2
             height: win.body
@@ -139,7 +140,7 @@ Variants {
             transform: Translate {
                 id: dockShift
 
-                y: win.shown ? 0 : win.body + Style.gapSm * 2
+                y: win.shown ? 0 : win.body + Style.space(Config.dock.margin) * 2
 
                 Behavior on y {
                     Anim {
@@ -256,7 +257,7 @@ Variants {
                                 model: Math.min(3, app.modelData.windows.length)
 
                                 Rectangle {
-                                    width: app.focused ? 14 : 5
+                                    width: app.focused ? Config.dock.focusedDotWidth : Config.dock.dotWidth
                                     height: 4
                                     radius: 2
                                     color: app.focused ? Colors.primary : Colors.surfaceVariantContent

@@ -1,25 +1,32 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
 
-// Appears (with a pop) while the mic, camera or screen is in use, or a recording runs.
-// Click while recording to stop it.
+// Appears (with a pop) while the mic, camera or screen is in use, a recording runs, or the replay
+// buffer keeps the last seconds. Click while recording to stop it; else with the replay buffer on,
+// click to save a replay.
 Chip {
     id: root
 
-    tip: Privacy.summary + (Tools.recording ? "\nClick to stop recording" : "")
+    readonly property bool replay: Replay.running && Config.replay.showInBar
+    tip: [Privacy.any ? Privacy.summary : "", replay ? `Replay buffer: the last ${Config.replay.seconds} s` : "", Tools.recording ? "Click to stop recording" : replay ? "Click to save a replay" : ""].filter(t => t).join("\n")
 
     // its own second tick: Time.now only moves once a minute when the bar clock hides seconds
     property real recNow: Date.now()
     readonly property real recSeconds: Tools.recording ? Math.max(0, (recNow - Tools.recordStart) / 1000) : 0
 
-    implicitWidth: Privacy.any ? inner.width + padding * 2 : 0
-    padding: Style.gapSm + 2
+    available: Privacy.any || replay
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, 0)
     color: Privacy.recording ? Colors.errorContainer : Colors.tertiaryContainer
-    scale: Privacy.any ? (pressed ? 0.92 : 1) : 0.4
-    onClicked: if (Tools.recording)
-        Tools.toggleRecording("")
+    scale: available ? (pressed ? 0.92 : 1) : 0.4
+    onClicked: {
+        if (Tools.recording)
+            Tools.toggleRecording("");
+        else if (Replay.running)
+            Replay.save();
+    }
 
     Timer {
         running: Tools.recording
@@ -29,15 +36,14 @@ Chip {
         onTriggered: root.recNow = Date.now()
     }
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.chipGap
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Rectangle {
             visible: Privacy.recording
-            anchors.verticalCenter: parent.verticalCenter
             width: 10
             height: 10
             radius: 5
@@ -45,33 +51,37 @@ Chip {
         }
         MText {
             visible: Privacy.recording
-            anchors.verticalCenter: parent.verticalCenter
             text: Players.formatTime(root.recSeconds)
             color: Colors.errorContainerContent
-            font.pixelSize: root.bar.textSmall
+            font.pixelSize: Math.round(root.bar.textFor(root.widgetId, root.bar.textSmall) * (root.vertical ? 0.85 : 1))
             font.weight: Font.DemiBold
         }
         Icon {
             visible: Privacy.mic
-            anchors.verticalCenter: parent.verticalCenter
             icon: "mic"
-            size: root.bar.iconSize - 2
+            size: root.bar.iconFor(root.widgetId) - 2
             fill: 1
             color: Colors.tertiaryContainerContent
         }
         Icon {
             visible: Privacy.camera
-            anchors.verticalCenter: parent.verticalCenter
             icon: "videocam"
-            size: root.bar.iconSize - 2
+            size: root.bar.iconFor(root.widgetId) - 2
+            fill: 1
+            color: Colors.tertiaryContainerContent
+        }
+        // (the replay buffer's own capture shows as this, not as sharing the screen)
+        Icon {
+            visible: root.replay
+            icon: "replay"
+            size: root.bar.iconFor(root.widgetId) - 2
             fill: 1
             color: Colors.tertiaryContainerContent
         }
         Icon {
-            visible: Privacy.sharing
-            anchors.verticalCenter: parent.verticalCenter
+            visible: Privacy.sharing && !root.replay
             icon: "screen_share"
-            size: root.bar.iconSize - 2
+            size: root.bar.iconFor(root.widgetId) - 2
             fill: 1
             color: Colors.tertiaryContainerContent
         }

@@ -11,8 +11,16 @@ Rectangle {
     // an "add" field: empties itself once committed (it kept the text, and committing again when
     // it lost focus later undid what you had picked for the added app since)
     property bool clearOnCommit: false
+    property bool password: false // shows dots
+    readonly property alias text: field.text
 
     signal committed(string value)
+    signal submitted // Enter
+
+    function clear(): void {
+        field.text = "";
+        field.dirty = false;
+    }
 
     // typing replaces the text binding, so the field stopped following the setting: a reset
     // arrow or a hand edit of the config left the old text showing, and it was saved back the
@@ -42,6 +50,8 @@ Rectangle {
         font.pixelSize: Style.textSm
         clip: true
         selectByMouse: true
+        echoMode: root.password ? TextInput.Password : TextInput.Normal
+        onAccepted: root.submitted()
         // typed since the last commit (not just focused: after Enter the field keeps the focus)
         property bool dirty: false
 

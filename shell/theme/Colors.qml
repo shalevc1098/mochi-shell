@@ -10,7 +10,8 @@ import qs.config
 Singleton {
     id: root
 
-    readonly property bool dark: Config.theme.mode !== "light"
+    // an automation rule's dark / light wins while it applies
+    readonly property bool dark: (Config.modeOverride || Config.theme.mode) !== "light"
     readonly property string home: Quickshell.env("HOME")
     readonly property string cacheDir: `${Quickshell.env("XDG_CACHE_HOME") || home + "/.cache"}/mochi-shell`
 
@@ -24,7 +25,7 @@ Singleton {
     property bool booted: false
 
     // Everything that should trigger a regeneration.
-    readonly property string recipe: [wallpaper, Config.theme.mode, Config.theme.source, Config.theme.scheme, Config.theme.seedColor, Config.theme.contrast, Config.ready].join("|")
+    readonly property string recipe: [wallpaper, mode, Config.theme.source, Config.theme.scheme, Config.theme.seedColor, Config.theme.contrast, Config.ready].join("|")
     onRecipeChanged: regenTimer.restart()
 
     // let apps follow dark / light (only on real changes, not at startup)
@@ -49,8 +50,14 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             const m = text().trim();
+            // while an automation rule sets dark / light, the file only echoes it (the mode
+            // command we ran wrote it): taking it as yours saved the rule's mode as your own
+            if (Config.modeOverride)
+                return;
             if ((m === "dark" || m === "light") && m !== Config.theme.mode && Config.ready) {
-                root.fromModeFile = true;
+                // marked only when it changes what's shown: a flag left set by a no-op change
+                // made the next real change skip the mode command (apps stayed in the old mode)
+                root.fromModeFile = m !== root.mode;
                 Config.theme.mode = m;
             }
         }
@@ -226,6 +233,9 @@ Singleton {
         regenTimer.restart();
     }
 
+    // a new palette is on screen (for the "colors" hook)
+    signal applied
+
     function apply(palette: var): void {
         for (const key in palette) {
             // on_primary -> primaryContent (QML reserves "onX" names for signal handlers)
@@ -235,6 +245,7 @@ Singleton {
             if (root[name] !== undefined && typeof palette[key] === "string")
                 root[name] = palette[key];
         }
+        applied();
     }
 
     function applyJson(text: string): void {

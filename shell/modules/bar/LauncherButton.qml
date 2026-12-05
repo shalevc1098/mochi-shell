@@ -41,7 +41,7 @@ Chip {
         return Math.round(v * dpr) / dpr;
     }
 
-    padding: Style.gapSm + 2
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, 0)
     active: Ui.isOpen("launcher", bar.screen?.name)
     onClicked: bar.toggle("launcher", root)
 
@@ -57,8 +57,8 @@ Chip {
     }
 
     Item {
-        width: 24
-        height: root.height
+        width: root.vertical ? parent.width : 24
+        height: root.vertical ? 24 : root.bar.chipHeight
 
         Rectangle {
             id: blob

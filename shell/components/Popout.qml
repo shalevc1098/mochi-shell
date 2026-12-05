@@ -23,10 +23,10 @@ Item {
     property string fallbackAlign: "center" // used by "anchor" panels opened without a chip (keybind / IPC)
     readonly property string place: align === "anchor" && !hasOrigin ? fallbackAlign : align
     property bool scrim: false // dims the whole screen (drawn by the overlay window in Shell)
-    property real gap: Style.gapSm
-    property real edge: Style.gapSm
+    property real gap: Style.space(Config.panels.gap)
+    property real edge: Style.space(Config.panels.edge)
     property color color: Colors.alpha(Colors.panel, Config.appearance.panelOpacity)
-    property real radius: Style.radiusXl
+    property real radius: Config.panels.radius * Style.roundScale
     default property alias content: body.data
 
     readonly property bool open: Ui.panel === name && Ui.screen === screenName
@@ -49,10 +49,17 @@ Item {
     property rect origin: Qt.rect(0, 0, 0, 0)
     property bool hasOrigin: false
 
+    // the screen edge the bar is on (from the overlay this panel is in): top | bottom | left |
+    // right. Beside a bar down the side, a panel opens next to it, level with its chip.
+    readonly property string barSide: parent?.barSide ?? (barTop ? "top" : "bottom")
+    readonly property bool sideBar: barSide === "left" || barSide === "right"
+
     // final geometry
-    readonly property real fw: Math.min(contentWidth, width - edge * 2)
-    readonly property real fh: Math.min(contentHeight, place === "middle" ? height - edge * 2 : height - gap - edge)
+    readonly property real fw: Math.min(contentWidth, sideBar && place !== "middle" ? width - gap - edge : width - edge * 2)
+    readonly property real fh: Math.min(contentHeight, place === "middle" || sideBar ? height - edge * 2 : height - gap - edge)
     readonly property real fx: {
+        if (sideBar && (place === "anchor" || place === "center"))
+            return barSide === "left" ? gap : width - fw - gap;
         switch (place) {
         case "left":
             return edge;
@@ -65,7 +72,15 @@ Item {
             return Style.clamp(origin.x + origin.width / 2 - fw / 2, edge, width - fw - edge);
         }
     }
-    readonly property real fy: place === "middle" ? (height - fh) / 2 : barTop ? gap : height - gap - fh
+    readonly property real fy: {
+        if (place === "middle")
+            return (height - fh) / 2;
+        if (!sideBar)
+            return barTop ? gap : height - gap - fh;
+        if (place === "anchor")
+            return Style.clamp(origin.y + origin.height / 2 - fh / 2, edge, height - fh - edge);
+        return place === "center" ? (height - fh) / 2 : edge;
+    }
 
     // the final geometry in whole pixels (where the frame and the content come to rest)
     readonly property real restX: Math.round(fx)
@@ -75,14 +90,16 @@ Item {
 
     // start geometry
     readonly property bool fromChip: hasOrigin && place !== "middle"
-    // chip position in overlay coordinates (the bar window is directly above / below us)
-    readonly property real originY: barTop ? origin.y - barSpace : height + origin.y
+    // chip position in overlay coordinates (the bar window is directly above / below us, or
+    // beside us for a bar down the side)
+    readonly property real originX: barSide === "left" ? origin.x - barSpace : barSide === "right" ? width + origin.x : origin.x
+    readonly property real originY: sideBar ? origin.y : barTop ? origin.y - barSpace : height + origin.y
     // (from the whole-pixel rest geometry: from the fractional one, a centered panel's middle
     // started up to a pixel off where it ends, and the content nudged into place at the end)
-    readonly property real sx: fromChip ? origin.x : restX + restW * 0.18
-    readonly property real sy: fromChip ? originY : place === "middle" ? restY + restH * 0.15 : barTop ? restY - gap : restY + restH + gap
-    readonly property real sw: fromChip ? origin.width : restW * 0.64
-    readonly property real sh: fromChip ? origin.height : place === "middle" ? restH * 0.7 : 0
+    readonly property real sx: fromChip ? originX : sideBar && place !== "middle" ? (barSide === "left" ? restX - gap : restX + restW + gap) : restX + restW * 0.18
+    readonly property real sy: fromChip ? originY : place === "middle" ? restY + restH * 0.15 : sideBar ? restY + restH * 0.18 : barTop ? restY - gap : restY + restH + gap
+    readonly property real sw: fromChip ? origin.width : sideBar && place !== "middle" ? 0 : restW * 0.64
+    readonly property real sh: fromChip ? origin.height : place === "middle" ? restH * 0.7 : sideBar ? restH * 0.64 : 0
 
     signal opened
     signal closed // closing starts (the panel is still on screen, animating away)

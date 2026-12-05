@@ -6,12 +6,14 @@
   matugen,
   material-symbols,
   wf-recorder,
+  gpu-screen-recorder,
   wlsunset,
   cava,
   slurp,
   util-linux,
   python3,
   tesseract,
+  libsecret,
   # languages the screen tools can read (tesseract codes); each adds a few MB, all of them ~1 GB
   ocrLanguages ? [ "eng" ],
 }:
@@ -40,7 +42,7 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${lib.getExe' quickshell "qs"} $out/bin/mochi \
       --set QS_CONFIG_PATH $out/share/mochi-shell \
       --prefix PATH : ${lib.makeBinPath [ matugen ]} \
-      --suffix PATH : ${lib.makeBinPath [ wf-recorder wlsunset cava slurp util-linux python3 ocr ]}
+      --suffix PATH : ${lib.makeBinPath [ wf-recorder gpu-screen-recorder wlsunset cava slurp util-linux python3 ocr libsecret ]}
 
     runHook postInstall
   '';
@@ -50,6 +52,8 @@ stdenvNoCC.mkDerivation {
   meta = {
     description = "A soft, bouncy Material 3 desktop shell for Hyprland";
     mainProgram = "mochi";
+    license = lib.licenses.mit;
+    homepage = "https://github.com/shalevc1098/mochi-shell";
     platforms = lib.platforms.linux;
   };
 }

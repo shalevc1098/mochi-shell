@@ -265,6 +265,47 @@ Column {
                     })
                 }
 
+                // a plugin's own options (its plugin.json)
+                Repeater {
+                    model: String(card.modelData.type ?? "").startsWith("plugin:") ? (Plugins.find(card.modelData.type.slice(7))?.options ?? []).filter(o => o?.key) : []
+
+                    Column {
+                        id: opt
+
+                        required property var modelData
+
+                        width: parent.width
+                        spacing: 4
+
+                        Field {
+                            visible: !opt.modelData.choices
+                            widget: card.modelData
+                            key: opt.modelData.key
+                            label: opt.modelData.label ?? opt.modelData.key
+                            placeholder: opt.modelData.placeholder ?? ""
+                        }
+                        MText {
+                            visible: !!opt.modelData.choices
+                            text: opt.modelData.label ?? opt.modelData.key
+                            color: Colors.surfaceVariantContent
+                            font.pixelSize: Style.textXs
+                        }
+                        Choice {
+                            visible: !!opt.modelData.choices
+                            value: card.modelData[opt.modelData.key] ?? ""
+                            options: (opt.modelData.choices ?? []).map(c => ({
+                                        value: c[0],
+                                        label: c[1]
+                                    }))
+                            onPicked: v => {
+                                const changes = {};
+                                changes[opt.modelData.key] = v;
+                                Desktop.update(card.modelData.id, changes);
+                            }
+                        }
+                    }
+                }
+
                 Item {
                     width: parent.width
                     height: 36

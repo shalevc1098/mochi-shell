@@ -46,9 +46,14 @@ Scope {
     IpcHandler {
         target: "settings"
 
-        // look | motion | bar | layout | alerts | system | displays
+        // look | motion | bar | layout | alerts | automation | system | displays
         function open(page: string): void {
             Ui.settingsPage = page;
+            Ui.open("settings", "", undefined);
+        }
+        // Settings with this search filled in
+        function search(text: string): void {
+            Ui.settingsQuery = text;
             Ui.open("settings", "", undefined);
         }
     }
@@ -125,6 +130,112 @@ Scope {
     }
 
     IpcHandler {
+        target: "replay"
+
+        // save the last replay.seconds (bind a key to this)
+        function save(): void {
+            Replay.save();
+        }
+        function start(): void {
+            Replay.start();
+        }
+        function stop(): void {
+            Replay.stop();
+        }
+        function toggle(): void {
+            Replay.toggle();
+        }
+        function isRunning(): bool {
+            return Replay.running;
+        }
+    }
+
+    IpcHandler {
+        target: "screentime"
+
+        function toggle(): void {
+            Ui.toggle("screentime", "", undefined);
+        }
+        // today's time per app, one per line
+        function today(): string {
+            return ScreenTime.totals(1).map(([a, s]) => `${a}\t${ScreenTime.format(s)}`).join("\n");
+        }
+    }
+
+    IpcHandler {
+        target: "calendar"
+
+        function refresh(): void {
+            Agenda.refresh();
+        }
+        // today's events, one per line: time, title
+        function today(): string {
+            return Agenda.on(new Date()).map(e => `${Agenda.timeRange(e)}\t${e.title}`).join("\n");
+        }
+        // the next timed event within a day: "Dentist in 20 min"
+        function next(): string {
+            const e = Agenda.upcoming(Date.now(), 24);
+            return e ? `${e.title} ${Agenda.relative(e, Date.now())}` : "";
+        }
+        function errors(): string {
+            return Agenda.errors.join("\n");
+        }
+    }
+
+    IpcHandler {
+        target: "switcher"
+
+        // Alt + Tab: open on the window before this one, then move along
+        function next(): void {
+            Switcher.next();
+        }
+        // Alt + Shift + Tab
+        function prev(): void {
+            Switcher.prev();
+        }
+        // switch to the selected window (letting go of Alt does this too)
+        function commit(): void {
+            Switcher.commit();
+        }
+        function cancel(): void {
+            Switcher.cancel();
+        }
+    }
+
+    IpcHandler {
+        target: "profiles"
+
+        // the saved setups, one per line
+        function list(): string {
+            return Profiles.names.join("\n");
+        }
+        // switch to one (what you had is kept: undo brings it back)
+        function apply(name: string): void {
+            Profiles.apply(name);
+        }
+        // save what you have under a name (over an existing one too)
+        function save(name: string): void {
+            Profiles.save(name);
+        }
+        function undo(): void {
+            Profiles.undo();
+        }
+    }
+
+    IpcHandler {
+        target: "plugins"
+
+        // the plugins found, one per line: folder, name, what they add (or why they don't load)
+        function list(): string {
+            return Plugins.list.map(p => `${p.id}\t${p.name}\t${p.error ? `error: ${p.error}` : [p.bar ? "bar" : "", p.desktop ? "desktop" : ""].filter(s => s).join(",")}`).join("\n");
+        }
+        // restart mochi, picking up every plugin file
+        function reload(): void {
+            Plugins.reload();
+        }
+    }
+
+    IpcHandler {
         target: "record"
 
         // mode: area | screen | "" (= tools.recordMode); stops a running recording instead
@@ -153,6 +264,11 @@ Scope {
         }
         function preview(): void {
             Ui.afterClose(() => Lock.startPreview());
+        }
+        // closes the preview (what Escape does in it)
+        function endPreview(): void {
+            if (Lock.preview)
+                Lock.finish();
         }
         function isLocked(): bool {
             return Lock.locked;
@@ -346,6 +462,15 @@ Scope {
         }
         function setWallpaper(path: string): void {
             Config.theme.wallpaper = path;
+        }
+    }
+
+    IpcHandler {
+        target: "rules"
+
+        // the automation rules applying right now, by name (one per line)
+        function active(): string {
+            return Rules.activeRules.map(r => r.name || "(unnamed)").join("\n");
         }
     }
 

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -9,7 +10,7 @@ Chip {
 
     tip: "Clipboard history"
 
-    padding: Style.gapSm
+    padding: bar.padFor(widgetId, Config.bar.iconPadding, 0)
     active: Ui.isOpen("launcher", bar.screen?.name) && Ui.launcherClip
     onClicked: {
         if (Ui.isOpen("launcher", bar.screen?.name) && Ui.launcherClip)
@@ -21,13 +22,13 @@ Chip {
     }
 
     Item {
-        width: 20
-        height: root.height
+        width: root.vertical ? parent.width : 20
+        height: root.vertical ? 20 : root.bar.chipHeight
 
         Icon {
             anchors.centerIn: parent
             icon: "content_paste"
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             color: Colors.surfaceVariantContent
         }
     }

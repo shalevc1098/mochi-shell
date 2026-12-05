@@ -1,0 +1,222 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Services.UPower
+import qs.config
+
+// Automation rules (automation.rules): "when these all hold, do these", undone when they stop
+// holding. Each rule:
+//   { id, name, enabled, when: { ... }, then: { ... } }
+// when (every one given must hold; a rule with none never applies):
+//   fullscreen: true|false   a window is fullscreen (any monitor)
+//   app: "regex"             the focused window's app id or title matches (any case)
+//   battery: "battery" | "plugged" | "below:N"   on battery / plugged in / on battery under N %
+//   media: "playing" | "stopped"
+//   time: "HH:MM-HH:MM"      (may wrap midnight: "22:00-07:00")
+//   sun: "day" | "night"     from the weather's sunrise / sunset
+//   workspace: "1 2 3"       the focused workspace is one of these
+// then (while it applies):
+//   dnd, keepAwake, nightLight, hideBar, gameMode: true
+//   theme: "dark" | "light";  powerProfile: "performance" | "balanced" | "power-saver"
+//   onEnter / onExit: commands run when it starts / stops applying
+Singleton {
+    id: root
+
+    readonly property var rules: Config.automation.rules ?? []
+
+    // what the conditions look at
+    readonly property bool anyFullscreen: Quickshell.screens.some(s => Hyprland.monitorFor(s)?.activeWorkspace?.hasFullscreen ?? false)
+    // (`var`: a reload tears the services down under this binding, which then gives undefined)
+    readonly property var focusedApp: {
+        const t = Hyprland.activeToplevel;
+        return t ? `${Apps.appIdOf(t)} ${t.title ?? ""}` : "";
+    }
+    readonly property bool onBattery: UPower.onBattery
+    readonly property real batteryPercent: (UPower.displayDevice?.percentage ?? 1) * 100
+    readonly property bool mediaPlaying: Players.active?.isPlaying ?? false
+    readonly property string hhmm: Qt.formatDateTime(Time.now, "HH:mm")
+    readonly property bool night: Weather.sunrise !== "" && Weather.sunset !== "" && (hhmm < Weather.sunrise || hhmm >= Weather.sunset)
+    readonly property int workspace: Hyprland.focusedWorkspace?.id ?? 0
+
+    function inWindow(range: string): bool {
+        const m = /^(\d\d?:\d\d)\s*-\s*(\d\d?:\d\d)$/.exec(range.trim());
+        if (!m)
+            return false;
+        const pad = t => t.length === 4 ? `0${t}` : t;
+        const [from, to] = [pad(m[1]), pad(m[2])];
+        return from <= to ? hhmm >= from && hhmm < to : hhmm >= from || hhmm < to;
+    }
+
+    function holds(rule: var): bool {
+        if (!rule || rule.enabled === false)
+            return false;
+        const w = rule.when ?? {};
+        let any = false;
+        if (w.fullscreen !== undefined) {
+            any = true;
+            if (w.fullscreen !== anyFullscreen)
+                return false;
+        }
+        if (w.app) {
+            any = true;
+            try {
+                if (!new RegExp(w.app, "i").test(String(focusedApp ?? "")))
+                    return false;
+            } catch (e) {
+                return false;
+            }
+        }
+        if (w.battery) {
+            any = true;
+            if (w.battery === "battery" && !onBattery)
+                return false;
+            if (w.battery === "plugged" && onBattery)
+                return false;
+            if (w.battery.startsWith("below:") && !(onBattery && batteryPercent < Number(w.battery.slice(6))))
+                return false;
+        }
+        if (w.media) {
+            any = true;
+            if ((w.media === "playing") !== mediaPlaying)
+                return false;
+        }
+        if (w.time) {
+            any = true;
+            if (!inWindow(w.time))
+                return false;
+        }
+        if (w.sun) {
+            any = true;
+            if ((w.sun === "night") !== night)
+                return false;
+        }
+        if (w.workspace) {
+            any = true;
+            if (!String(w.workspace).split(/[\s,]+/).map(Number).includes(workspace))
+                return false;
+        }
+        return any;
+    }
+
+    // per rule, whether it applies right now (same order as `rules`)
+    readonly property var active: rules.map(r => holds(r))
+    readonly property var activeRules: rules.filter((r, i) => active[i])
+
+    function any(key: string): bool {
+        return activeRules.some(r => r.then?.[key] === true);
+    }
+    // the last applying rule that sets it wins
+    function last(key: string): string {
+        const r = activeRules.filter(r => r.then?.[key]).pop();
+        return r ? String(r.then[key]) : "";
+    }
+
+    readonly property bool dnd: any("dnd")
+    readonly property bool keepAwake: any("keepAwake")
+    readonly property bool nightLight: any("nightLight")
+    readonly property bool hideBar: any("hideBar")
+    readonly property bool gameMode: any("gameMode")
+    readonly property string theme: last("theme")
+    readonly property string powerProfile: last("powerProfile")
+
+    // the theme goes through Config (the theme module can't read services)
+    Binding {
+        target: Config
+        property: "modeOverride"
+        value: root.theme
+    }
+
+    // commands when a rule starts / stops applying
+    property var was: ({})
+    function key(r: var, i: int): string {
+        return r?.id ?? `${i}:${r?.name ?? ""}`;
+    }
+    onActiveChanged: {
+        const now = {};
+        rules.forEach((r, i) => {
+            const k = key(r, i);
+            now[k] = active[i];
+            if (active[i] && !was[k] && r.then?.onEnter)
+                Apps.run(r.then.onEnter);
+            else if (!active[i] && was[k] && r.then?.onExit)
+                Apps.run(r.then.onExit);
+        });
+        was = now;
+    }
+
+    // power profile: set while a rule asks for one, then put back what it was
+    property int savedProfile: -1
+    onPowerProfileChanged: {
+        const map = {
+            "performance": PowerProfile.Performance,
+            "balanced": PowerProfile.Balanced,
+            "power-saver": PowerProfile.PowerSaver
+        };
+        if (powerProfile && map[powerProfile] !== undefined) {
+            if (savedProfile < 0)
+                savedProfile = PowerProfiles.profile;
+            if (powerProfile !== "performance" || PowerProfiles.hasPerformanceProfile)
+                PowerProfiles.profile = map[powerProfile];
+        } else if (savedProfile >= 0) {
+            PowerProfiles.profile = savedProfile;
+            savedProfile = -1;
+        }
+    }
+
+    // game mode: Hyprland's animations, blur, shadows and gaps off; the values it had come back
+    // after (live changes only: a Hyprland reload brings them back too)
+    readonly property var gameOptions: ["animations:enabled", "decoration:blur:enabled", "decoration:shadow:enabled", "general:gaps_in", "general:gaps_out"]
+    property var savedOptions: null
+    onGameModeChanged: {
+        if (gameMode) {
+            saveOptions.running = true;
+        } else if (savedOptions) {
+            setOptions(savedOptions);
+            savedOptions = null;
+        }
+    }
+    function setOptions(values: var): void {
+        if (Hypr.lua) {
+            const lua = `hl.config({ animations = { enabled = ${!!values["animations:enabled"]} }, decoration = { blur = { enabled = ${!!values["decoration:blur:enabled"]} }, shadow = { enabled = ${!!values["decoration:shadow:enabled"]} } }, general = { gaps_in = ${values["general:gaps_in"]}, gaps_out = ${values["general:gaps_out"]} } })`;
+            Quickshell.execDetached(["hyprctl", "eval", lua]);
+        } else {
+            const b = v => v ? 1 : 0;
+            Quickshell.execDetached(["hyprctl", "--batch", `keyword animations:enabled ${b(values["animations:enabled"])} ; keyword decoration:blur:enabled ${b(values["decoration:blur:enabled"])} ; keyword decoration:shadow:enabled ${b(values["decoration:shadow:enabled"])} ; keyword general:gaps_in ${values["general:gaps_in"]} ; keyword general:gaps_out ${values["general:gaps_out"]}`]);
+        }
+    }
+    Process {
+        id: saveOptions
+
+        // one getoption per line, as JSON
+        command: ["sh", "-c", root.gameOptions.map(o => `hyprctl -j getoption ${o}`).join(" ; ")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const vals = {};
+                const objs = text.trim().split(/\n(?=\{)/);
+                root.gameOptions.forEach((o, i) => {
+                    try {
+                        const j = JSON.parse(objs[i]);
+                        // gaps come back as css "7 7 7 7" (the first one: a uniform gap), switches as bool
+                        const css = j.css ?? j.custom;
+                        vals[o] = css !== undefined ? Number(String(css).trim().split(/\s+/)[0]) : j.bool !== undefined ? (j.bool ? 1 : 0) : (j.int ?? j.float ?? 0);
+                    } catch (e) {
+                        vals[o] = o.startsWith("general:") ? 0 : 1;
+                    }
+                });
+                if (!root.gameMode)
+                    return;
+                root.savedOptions = vals;
+                root.setOptions({
+                    "animations:enabled": 0,
+                    "decoration:blur:enabled": 0,
+                    "decoration:shadow:enabled": 0,
+                    "general:gaps_in": 0,
+                    "general:gaps_out": 0
+                });
+            }
+        }
+    }
+}

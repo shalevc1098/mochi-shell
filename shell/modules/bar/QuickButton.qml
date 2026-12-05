@@ -53,8 +53,8 @@ Chip {
     }
     readonly property bool shown: kind !== "nightlight" || Tools.canNightLight
 
-    padding: Style.gapSm
-    implicitWidth: shown ? 20 + padding * 2 : 0
+    padding: bar.padFor(widgetId, Config.bar.iconPadding, 0)
+    available: shown
     active: on
     onClicked: mouse => {
         const right = mouse.button === Qt.RightButton;
@@ -100,13 +100,15 @@ Chip {
     }
 
     Item {
-        width: 20
-        height: root.height
+        id: slot
+
+        width: root.vertical ? parent.width : root.bar.iconFor(root.widgetId) + 2
+        height: root.vertical ? root.bar.iconFor(root.widgetId) + 2 : root.bar.chipHeight
 
         Icon {
             anchors.centerIn: parent
             icon: root.icon
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             fill: root.on ? 1 : 0
             color: root.on ? Colors.softContent : Colors.surfaceVariantContent
         }

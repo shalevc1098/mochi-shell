@@ -21,10 +21,13 @@ Item {
 
     readonly property var monitor: Hyprland.monitorFor(bar.screen)
     readonly property int activeId: Math.max(1, monitor?.activeWorkspace?.id ?? 1)
-    readonly property string style: Config.bar.workspaces.style
+    property string widgetId: "" // set by the bar: this strip's own settings (bar.widgets)
+    readonly property string style: bar.opt(widgetId, "style", Config.bar.workspaces.style)
     readonly property int maxSlots: Math.max(1, Config.bar.workspaces.max)
-    readonly property real slot: bar.chipHeight
-    readonly property real inset: 3
+    // a slot is as wide as the bar's modules are tall unless set (Fine-tune)
+    readonly property real slot: Config.bar.workspaces.slotWidth > 0 ? Config.bar.workspaces.slotWidth : bar.chipHeight
+    readonly property real slotH: bar.chipHeight
+    readonly property real inset: Config.bar.workspaces.inset
 
     readonly property var byId: {
         const m = {};
@@ -63,10 +66,11 @@ Item {
     property real phase: 1 // 0 -> 1 linearly over the move
     readonly property real edgeL: fromL + (toL - fromL) * bounced(goingRight ? trailAt(phase) : leadAt(phase))
     readonly property real edgeR: fromR + (toR - fromR) * bounced(goingRight ? leadAt(phase) : trailAt(phase))
-    // Past the first or last slot the pill swings out of the strip, into the gap beside it, but
-    // only this far: a long jump there gets a smaller bounce of the same shape (held flat against
-    // the end, as before, it didn't bounce at all).
-    readonly property real room: 6
+    // It swings past the slot by at most this much, wherever it lands: the spring's overshoot
+    // grows with the distance, so a jump across three slots swung clean past its number (and
+    // past the strip's end into the gap beside it). A long jump gets a smaller bounce of the same
+    // shape instead (held flat at the target, it didn't bounce at all).
+    readonly property real room: Config.bar.workspaces.overshoot
     property real bounceScale: 1
     function bounced(y: real): real {
         return y > 1 ? 1 + (y - 1) * bounceScale : y;
@@ -124,10 +128,11 @@ Item {
         }
     }
 
-    implicitWidth: stripWidth
+    readonly property bool vertical: bar.vertical
+    implicitWidth: vertical ? bar.chipHeight : stripWidth
     // slots drawn: the ones a shrinking strip hasn't slid past yet stay until it has
     readonly property int slots: Math.max(count, Math.ceil(stripWidth / Math.max(1, slot) - 0.01))
-    implicitHeight: bar.chipHeight
+    implicitHeight: vertical ? stripWidth : bar.chipHeight
 
     function elsewhere(id: int): bool {
         const ws = byId[id];
@@ -170,8 +175,7 @@ Item {
         toR = (idx + 1) * slot;
         goingRight = right;
         const over = (springAt(springPeak) - 1) * Math.max(Math.abs(toL - l), Math.abs(toR - r));
-        const atEnd = right ? idx === count - 1 : idx === 0;
-        bounceScale = atEnd && over > room ? room / over : 1;
+        bounceScale = over > room ? room / over : 1;
         phase = 0;
         move.start();
     }
@@ -211,277 +215,291 @@ Item {
     }
 
     // occupied capsules (slide with the carousel; cut off at the strip's ends)
+    // the strip itself; down a side bar it's turned upright (the numbers turn back, so they read
+    // the right way up)
     Item {
-        width: parent.width
-        height: parent.height
-        clip: true
+        id: strip
+
+        width: root.stripWidth
+        height: root.bar.chipHeight
+        transformOrigin: Item.TopLeft
+        rotation: root.vertical ? 90 : 0
+        x: root.vertical ? height : 0
 
         Item {
-            x: root.shift
             width: parent.width
             height: parent.height
+            clip: true
 
-            Repeater {
-                model: root.slots
+            Item {
+                x: root.shift
+                width: parent.width
+                height: parent.height
 
-                Rectangle {
-                    id: cap
+                Repeater {
+                    model: root.slots
 
-                    required property int index
-                    readonly property int wsId: root.start + index
-                    readonly property bool occ: root.occupied[wsId] === true
-                    readonly property bool joinL: occ && index > 0 && root.occupied[wsId - 1] === true
-                    readonly property bool joinR: occ && index < root.count - 1 && root.occupied[wsId + 1] === true
-                    readonly property real r: height / 2
+                    Rectangle {
+                        id: cap
 
-                    x: index * root.slot + (joinL ? 0 : root.inset)
-                    y: root.inset
-                    width: root.slot - (joinL ? 0 : root.inset) - (joinR ? 0 : root.inset)
-                    height: root.slot - root.inset * 2
-                    color: Colors.field
-                    opacity: occ ? 1 : 0
-                    scale: occ ? 1 : 0.4
-                    topLeftRadius: joinL ? 0 : r
-                    bottomLeftRadius: joinL ? 0 : r
-                    topRightRadius: joinR ? 0 : r
-                    bottomRightRadius: joinR ? 0 : r
+                        required property int index
+                        readonly property int wsId: root.start + index
+                        readonly property bool occ: root.occupied[wsId] === true
+                        readonly property bool joinL: occ && index > 0 && root.occupied[wsId - 1] === true
+                        readonly property bool joinR: occ && index < root.count - 1 && root.occupied[wsId + 1] === true
+                        readonly property real r: height / 2
 
-                    Behavior on opacity {
-                        Anim {
-                            kind: "effect"
+                        x: index * root.slot + (joinL ? 0 : root.inset)
+                        y: root.inset
+                        width: root.slot - (joinL ? 0 : root.inset) - (joinR ? 0 : root.inset)
+                        height: root.slotH - root.inset * 2
+                        color: Colors.field
+                        opacity: occ ? 1 : 0
+                        scale: occ ? 1 : 0.4
+                        topLeftRadius: joinL ? 0 : r
+                        bottomLeftRadius: joinL ? 0 : r
+                        topRightRadius: joinR ? 0 : r
+                        bottomRightRadius: joinR ? 0 : r
+
+                        Behavior on opacity {
+                            Anim {
+                                kind: "effect"
+                            }
                         }
-                    }
-                    Behavior on scale {
-                        Anim {
-                            kind: "fast"
+                        Behavior on scale {
+                            Anim {
+                                kind: "fast"
+                            }
                         }
-                    }
-                    Behavior on x {
-                        Anim {
-                            kind: "fast"
+                        Behavior on x {
+                            Anim {
+                                kind: "fast"
+                            }
                         }
-                    }
-                    Behavior on width {
-                        Anim {
-                            kind: "fast"
+                        Behavior on width {
+                            Anim {
+                                kind: "fast"
+                            }
                         }
-                    }
-                    Behavior on topLeftRadius {
-                        Anim {
-                            kind: "fast"
+                        Behavior on topLeftRadius {
+                            Anim {
+                                kind: "fast"
+                            }
                         }
-                    }
-                    Behavior on bottomLeftRadius {
-                        Anim {
-                            kind: "fast"
+                        Behavior on bottomLeftRadius {
+                            Anim {
+                                kind: "fast"
+                            }
                         }
-                    }
-                    Behavior on topRightRadius {
-                        Anim {
-                            kind: "fast"
+                        Behavior on topRightRadius {
+                            Anim {
+                                kind: "fast"
+                            }
                         }
-                    }
-                    Behavior on bottomRightRadius {
-                        Anim {
-                            kind: "fast"
+                        Behavior on bottomRightRadius {
+                            Anim {
+                                kind: "fast"
+                            }
                         }
                     }
                 }
             }
         }
-    }
 
-    // labels / marks + click targets (cut off at the strip's ends too)
-    Item {
-        width: parent.width
-        height: parent.height
-        clip: true
-
+        // labels / marks + click targets (cut off at the strip's ends too)
         Item {
-            x: root.shift
             width: parent.width
             height: parent.height
+            clip: true
 
-            Repeater {
-                model: root.slots
+            Item {
+                x: root.shift
+                width: parent.width
+                height: parent.height
 
-                Item {
-                    id: cell
+                Repeater {
+                    model: root.slots
 
-                    required property int index
-                    readonly property int wsId: root.start + index
-                    readonly property bool isActive: wsId === root.activeId
-                    readonly property bool occ: root.occupied[wsId] === true
-                    readonly property bool away: root.elsewhere(wsId)
-                    readonly property real press: hit.pressed ? 0.75 : 1
+                    Item {
+                        id: cell
 
-                    x: index * root.slot
-                    width: root.slot
-                    height: root.slot
+                        required property int index
+                        readonly property int wsId: root.start + index
+                        readonly property bool isActive: wsId === root.activeId
+                        readonly property bool occ: root.occupied[wsId] === true
+                        readonly property bool away: root.elsewhere(wsId)
+                        readonly property real press: hit.pressed ? 0.75 : 1
 
-                    // numbers
-                    MText {
-                        visible: root.style === "numbers"
-                        anchors.centerIn: parent
-                        optical: true
-                        text: cell.wsId
-                        font.pixelSize: cell.wsId > 99 ? Math.round(root.bar.textSmall * 0.85) : root.bar.textSmall
-                        font.weight: cell.isActive ? Font.Bold : Font.DemiBold
-                        color: cell.occ ? Colors.surfaceContent : Colors.surfaceVariantContent
-                        // pressed: dims for a moment (a scaled number would blur)
-                        opacity: (cell.occ ? 1 : cell.away ? 0.35 : 0.6) * (cell.press < 1 ? 0.55 : 1)
+                        x: index * root.slot
+                        width: root.slot
+                        height: root.slotH
 
-                        Behavior on opacity {
-                            Anim {
-                                kind: "effectFast"
+                        // numbers
+                        MText {
+                            visible: root.style === "numbers"
+                            anchors.centerIn: parent
+                            optical: true
+                            text: cell.wsId
+                        rotation: root.vertical ? -90 : 0
+                            font.pixelSize: cell.wsId > 99 ? Math.round(root.bar.textFor(root.widgetId, root.bar.textSmall) * 0.85) : root.bar.textFor(root.widgetId, root.bar.textSmall)
+                            font.weight: cell.isActive ? Font.Bold : Font.DemiBold
+                            color: cell.occ ? Colors.surfaceContent : Colors.surfaceVariantContent
+                            // pressed: dims for a moment (a scaled number would blur)
+                            opacity: (cell.occ ? 1 : cell.away ? 0.35 : 0.6) * (cell.press < 1 ? 0.55 : 1)
+
+                            Behavior on opacity {
+                                Anim {
+                                    kind: "effectFast"
+                                }
                             }
                         }
-                    }
 
-                    // dots: fixed-size and scaled around the center so they never shift a sub-pixel
-                    Rectangle {
-                        visible: root.style === "dots"
-                        x: (cell.width - width) / 2
-                        y: (cell.height - height) / 2
-                        width: 8
-                        height: 8
-                        radius: 4
-                        scale: (cell.isActive ? 7 : cell.occ ? 6 : cell.away ? 7 : 5) / 8 * cell.press
-                        color: cell.occ ? Colors.surfaceVariantContent : cell.away ? "transparent" : Colors.outline
-                        border.width: cell.away ? 1.7 : 0
-                        border.color: Colors.outline
-                        opacity: cell.occ ? 1 : 0.55
+                        // dots: fixed-size and scaled around the center so they never shift a sub-pixel
+                        Rectangle {
+                            visible: root.style === "dots"
+                            x: (cell.width - width) / 2
+                            y: (cell.height - height) / 2
+                            width: Config.bar.workspaces.dotSize
+                            height: width
+                            radius: width / 2
+                            scale: (cell.isActive ? 7 : cell.occ ? 6 : cell.away ? 7 : 5) / 8 * cell.press
+                            color: cell.occ ? Colors.surfaceVariantContent : cell.away ? "transparent" : Colors.outline
+                            border.width: cell.away ? 1.7 : 0
+                            border.color: Colors.outline
+                            opacity: cell.occ ? 1 : 0.55
 
-                        Behavior on scale {
-                            Anim {
-                                kind: "press"
+                            Behavior on scale {
+                                Anim {
+                                    kind: "press"
+                                }
+                            }
+                            Behavior on color {
+                                CAnim {}
                             }
                         }
-                        Behavior on color {
-                            CAnim {}
-                        }
-                    }
 
-                    // pills: short bars; the active one is the big primary pill drawn above
-                    Rectangle {
-                        visible: root.style === "pills" && !cell.isActive
-                        x: (cell.width - width) / 2
-                        y: (cell.height - height) / 2
-                        width: 14
-                        height: 6
-                        radius: 3
-                        scale: cell.press
-                        color: cell.occ ? Colors.surfaceVariantContent : cell.away ? "transparent" : Colors.outline
-                        border.width: cell.away ? 1.5 : 0
-                        border.color: Colors.outline
-                        opacity: cell.occ ? 1 : 0.55
+                        // pills: short bars; the active one is the big primary pill drawn above
+                        Rectangle {
+                            visible: root.style === "pills" && !cell.isActive
+                            x: (cell.width - width) / 2
+                            y: (cell.height - height) / 2
+                            width: Config.bar.workspaces.pillWidth
+                            height: Config.bar.workspaces.pillHeight
+                            radius: height / 2
+                            scale: cell.press
+                            color: cell.occ ? Colors.surfaceVariantContent : cell.away ? "transparent" : Colors.outline
+                            border.width: cell.away ? 1.5 : 0
+                            border.color: Colors.outline
+                            opacity: cell.occ ? 1 : 0.55
 
-                        Behavior on scale {
-                            Anim {
-                                kind: "press"
+                            Behavior on scale {
+                                Anim {
+                                    kind: "press"
+                                }
                             }
                         }
-                    }
 
-                    MouseArea {
-                        id: hit
+                        MouseArea {
+                            id: hit
 
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Hypr.focusWorkspace(cell.wsId)
-                        onPressedChanged: root.pressedId = pressed ? cell.wsId : 0
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Hypr.focusWorkspace(cell.wsId)
+                            onPressedChanged: root.pressedId = pressed ? cell.wsId : 0
+                        }
                     }
                 }
             }
         }
-    }
 
-    // active pill (stays put while the carousel slides under it). It may swing `room` past the
-    // strip's ends; any further it squashes against that instead of overlapping its neighbours.
-    Rectangle {
-        id: pill
+        // active pill (stays put while the carousel slides under it). It may swing `room` past the
+        // strip's ends; any further it squashes against that instead of overlapping its neighbours.
+        Rectangle {
+            id: pill
 
-        property real h: root.style === "pills" ? 10 : root.slot - root.inset * 2
-        readonly property real startX: Math.max(root.inset - root.room, root.edgeL + root.inset)
-        readonly property real endX: Math.min(root.width - root.inset + root.room, root.edgeR - root.inset)
+            property real h: root.style === "pills" ? Config.bar.workspaces.activeHeight : root.slotH - root.inset * 2
+            readonly property real startX: Math.max(root.inset - root.room, root.edgeL + root.inset)
+            readonly property real endX: Math.min(strip.width - root.inset + root.room, root.edgeR - root.inset)
 
-        x: Math.min(startX, root.width - root.inset + root.room - h)
-        y: (root.height - h) / 2
-        width: Math.max(h, endX - x)
-        height: h
-        radius: h / 2
-        color: Colors.primary
+            x: Math.min(startX, strip.width - root.inset + root.room - h)
+            y: (strip.height - h) / 2
+            width: Math.max(h, endX - x)
+            height: h
+            radius: h / 2
+            color: Colors.primary
 
-        Behavior on h {
-            Anim {
-                kind: "fast"
+            Behavior on h {
+                Anim {
+                    kind: "fast"
+                }
             }
         }
-    }
 
-    // the marks again in the on-pill color, clipped to the pill: wherever the pill is (even halfway
-    // across a number while it travels) the part under it is dark and the rest stays as it is
-    Item {
-        x: pill.x
-        y: pill.y
-        width: pill.width
-        height: pill.height
-        clip: true
-        visible: root.style !== "pills"
-
+        // the marks again in the on-pill color, clipped to the pill: wherever the pill is (even halfway
+        // across a number while it travels) the part under it is dark and the rest stays as it is
         Item {
-            x: root.shift - pill.x
-            y: -pill.y
-            width: root.width
-            height: root.height
+            x: pill.x
+            y: pill.y
+            width: pill.width
+            height: pill.height
+            clip: true
+            visible: root.style !== "pills"
 
-            Repeater {
-                model: root.slots
+            Item {
+                x: root.shift - pill.x
+                y: -pill.y
+                width: strip.width
+                height: strip.height
 
-                Item {
-                    id: inkCell
+                Repeater {
+                    model: root.slots
 
-                    required property int index
-                    readonly property int wsId: root.start + index
-                    readonly property bool isActive: wsId === root.activeId
-                    readonly property bool occ: root.occupied[wsId] === true
-                    readonly property bool away: root.elsewhere(wsId)
-                    readonly property real press: root.pressedId === wsId ? 0.75 : 1
+                    Item {
+                        id: inkCell
 
-                    x: index * root.slot
-                    width: root.slot
-                    height: root.slot
+                        required property int index
+                        readonly property int wsId: root.start + index
+                        readonly property bool isActive: wsId === root.activeId
+                        readonly property bool occ: root.occupied[wsId] === true
+                        readonly property bool away: root.elsewhere(wsId)
+                        readonly property real press: root.pressedId === wsId ? 0.75 : 1
 
-                    MText {
-                        visible: root.style === "numbers"
-                        anchors.centerIn: parent
-                        optical: true
-                        text: inkCell.wsId
-                        font.pixelSize: inkCell.wsId > 99 ? Math.round(root.bar.textSmall * 0.85) : root.bar.textSmall
-                        font.weight: inkCell.isActive ? Font.Bold : Font.DemiBold
-                        color: Colors.primaryContent
-                        opacity: inkCell.press < 1 ? 0.55 : 1
+                        x: index * root.slot
+                        width: root.slot
+                        height: root.slotH
 
-                        Behavior on opacity {
-                            Anim {
-                                kind: "effectFast"
+                        MText {
+                            visible: root.style === "numbers"
+                            anchors.centerIn: parent
+                            optical: true
+                            text: inkCell.wsId
+                        rotation: root.vertical ? -90 : 0
+                            font.pixelSize: inkCell.wsId > 99 ? Math.round(root.bar.textFor(root.widgetId, root.bar.textSmall) * 0.85) : root.bar.textFor(root.widgetId, root.bar.textSmall)
+                            font.weight: inkCell.isActive ? Font.Bold : Font.DemiBold
+                            color: Colors.primaryContent
+                            opacity: inkCell.press < 1 ? 0.55 : 1
+
+                            Behavior on opacity {
+                                Anim {
+                                    kind: "effectFast"
+                                }
                             }
                         }
-                    }
 
-                    Rectangle {
-                        visible: root.style === "dots"
-                        x: (inkCell.width - width) / 2
-                        y: (inkCell.height - height) / 2
-                        width: 8
-                        height: 8
-                        radius: 4
-                        scale: (inkCell.isActive ? 7 : inkCell.occ ? 6 : inkCell.away ? 7 : 5) / 8 * inkCell.press
-                        color: Colors.primaryContent
+                        Rectangle {
+                            visible: root.style === "dots"
+                            x: (inkCell.width - width) / 2
+                            y: (inkCell.height - height) / 2
+                            width: Config.bar.workspaces.dotSize
+                            height: width
+                            radius: width / 2
+                            scale: (inkCell.isActive ? 7 : inkCell.occ ? 6 : inkCell.away ? 7 : 5) / 8 * inkCell.press
+                            color: Colors.primaryContent
 
-                        Behavior on scale {
-                            Anim {
-                                kind: "press"
+                            Behavior on scale {
+                                Anim {
+                                    kind: "press"
+                                }
                             }
                         }
                     }

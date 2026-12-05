@@ -11,7 +11,7 @@ Chip {
 
     tip: Notifs.unread > 0 ? `Notifications - ${Notifs.unread} new` : "Notifications"
 
-    padding: Style.gapSm + 1
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, -1)
     active: Ui.isOpen("notifications", bar.screen?.name)
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)
@@ -20,23 +20,21 @@ Chip {
             bar.toggle("notifications", root);
     }
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.chipGap
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            icon: Config.notifications.dnd ? "notifications_off" : Notifs.unread > 0 ? "notifications_unread" : "notifications"
-            size: root.bar.iconSize
+            icon: Notifs.dnd ? "notifications_off" : Notifs.unread > 0 ? "notifications_unread" : "notifications"
+            size: root.bar.iconFor(root.widgetId)
             fill: Notifs.unread > 0 ? 1 : 0
-            color: Notifs.unread > 0 && !Config.notifications.dnd ? Colors.primary : Colors.surfaceVariantContent
+            color: Notifs.unread > 0 && !Notifs.dnd ? Colors.primary : Colors.surfaceVariantContent
         }
 
         Rectangle {
             visible: Notifs.unread > 0
-            anchors.verticalCenter: parent.verticalCenter
             width: Math.max(height, count.implicitWidth + 8)
             height: 17
             radius: height / 2

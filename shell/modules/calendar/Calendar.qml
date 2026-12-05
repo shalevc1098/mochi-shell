@@ -38,7 +38,7 @@ Popout {
     }
 
     name: "calendar"
-    contentWidth: 380
+    contentWidth: Config.panels.calendarWidth
     contentHeight: column.implicitHeight + pad * 2
 
     onOpened: {

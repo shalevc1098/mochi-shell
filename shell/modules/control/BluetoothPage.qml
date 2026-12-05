@@ -59,6 +59,7 @@ PageFrame {
                 return d.paired ? "Paired" : "Available";
             }
             selected: modelData.connected
+            trailing: modelData.connected && modelData.batteryAvailable ? Bt.batteryIcon(modelData.battery) : ""
             onClicked: {
                 failed = false;
                 if (modelData.connected) {

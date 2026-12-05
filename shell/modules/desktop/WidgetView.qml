@@ -44,7 +44,7 @@ Item {
             case "todo":
                 return todoC;
             }
-            return null;
+            return String(view.widget.type ?? "").startsWith("plugin:") ? pluginC : null;
         }
     }
 
@@ -117,6 +117,14 @@ Item {
 
         WTodo {
             widget: view.widget
+        }
+    }
+    Component {
+        id: pluginC
+
+        WPlugin {
+            widget: view.widget
+            editing: view.editing
         }
     }
     Component {

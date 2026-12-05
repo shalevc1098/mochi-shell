@@ -8,6 +8,36 @@ JsonAdapter {
     property JsonObject appearance: JsonObject {
         property string fontFamily: ""      // empty = pick a nice installed font
         property string monoFamily: ""
+        property bool advancedSettings: false // Settings shows its advanced sections too
+        // sizes one by one (fontScale / rounding / spacing below multiply them)
+        property JsonObject text: JsonObject {
+            property real xs: 11            // captions, hints, badges
+            property real sm: 12.5          // secondary text
+            property real md: 14            // most text
+            property real lg: 16            // card titles
+            property real xl: 20            // panel titles
+            property real xxl: 28           // big numbers
+            property real huge: 44          // clocks
+        }
+        property JsonObject gaps: JsonObject {
+            property int xs: 4
+            property int sm: 8
+            property int md: 12             // most padding inside panels and cards
+            property int lg: 16
+            property int xl: 24             // panel edges
+            property int appIcon: 2         // an app icon to its name (rows mixing app icons and text)
+            property int buttonIcon: 5      // a button's icon to its text
+            property int titleIcon: 5       // a section title's or menu row's icon to its text
+            property int tileIcon: 12       // control center tiles: icon to text
+            property int launcherIcon: 12   // launcher results: icon to name
+        }
+        property JsonObject corners: JsonObject {
+            property int xs: 6              // tiny badges
+            property int sm: 10             // fields, small buttons
+            property int md: 16             // tiles, list rows
+            property int lg: 22             // cards
+            property int xl: 30             // big cards, dock
+        }
         property real fontScale: 1.0
         property real rounding: 1.0         // multiplies every corner radius
         property real spacing: 1.0          // multiplies paddings and gaps
@@ -44,14 +74,58 @@ JsonAdapter {
         property bool enabled: true
         property real speed: 1.0    // > 1 is faster
         property real bounce: 1.2   // 0 = no overshoot, 1 = Material 3 Expressive, 2 = jelly
+        // how long each kind of motion takes (ms at speed 1)
+        property JsonObject timing: JsonObject {
+            property int fast: 380          // hover, toggles, small things
+            property int normal: 540        // panels opening
+            property int slow: 700          // big moves, the workspace pill
+            property int fadeFast: 140
+            property int fade: 220          // colors, opacity
+            property int fadeSlow: 340
+            property int exit: 240          // popups going away
+            property int close: 300         // panels closing
+            property int emphasized: 450
+            property int press: 200         // the squish when pressed
+        }
+    }
+
+    // Panels: where they sit and how big they are (the ones with a section of their own, like
+    // the launcher, have their size there)
+    property JsonObject panels: JsonObject {
+        property int gap: 8                 // from the bar
+        property int edge: 8                // from the screen edges
+        property int radius: 30
+        property int controlWidth: 420
+        property int calendarWidth: 380
+        property int mediaWidth: 460
+        property int systemWidth: 580
+        property int systemHeight: 720
+        property int settingsWidth: 900
+        property int settingsHeight: 780
+        property int notesWidth: 420
+        property int notesHeight: 680       // at most
+        property int keybindsWidth: 920
+        property int keybindsHeight: 760
+        property int trayMenuWidth: 280
+        property int layoutsWidth: 260
+        property int snipWidth: 600
+        property int screenTimeWidth: 440
+        property int screenTimeHeight: 600  // at most
     }
 
     property JsonObject bar: JsonObject {
-        property string position: "top"     // top | bottom
+        property string position: "top"     // top | bottom | left | right
         property string style: "islands"    // islands | floating | solid
         property int height: 40
         property int margin: 6              // gap around the bar (islands / floating)
         property list<string> screens: []   // monitor names; empty = every monitor
+        // Per-monitor changes, by monitor name, over the settings here: any of enabled, position,
+        // style, height, margin, left, center, right. E.g. { "DP-3": { "right": ["clock"] } }
+        property var monitors: ({})
+        // Per-widget settings, by the widget's id in the layout ("clock", "cpu", "clock#2" for a
+        // second clock): { "actions": { "left", "middle", "right", "scrollUp", "scrollDown" } },
+        // each "default", "none", an action id (services/Actions.qml) or "cmd:<shell command>".
+        property var widgets: ({})
         property list<string> left: ["launcher", "workspaces", "window"]
         property list<string> center: ["clock"]
         property list<string> right: ["media", "tray", "weather", "privacy", "notifications", "status", "power"]
@@ -65,6 +139,11 @@ JsonAdapter {
         property real opacity: 1.0          // background opacity
         property int iconSize: 18
         property real fontScale: 1.0
+        property int iconGap: 4             // inside a module: its icon to its text
+        property int modulePadding: 10      // at each end of a module with text
+        property int iconPadding: 8         // at each end of an icon-only module
+        property int widePadding: 12        // clock, weather, status icons, system usage
+        property int tooltipDelay: 600      // ms the pointer rests on a module before its tooltip
 
         property JsonObject border: JsonObject {
             property int width: 0
@@ -73,7 +152,15 @@ JsonAdapter {
 
         // modules
         property int windowTitleWidth: 320
+        property int windowGap: 4           // window title: icon to title
+        property int windowPadding: 12
         property int mediaWidth: 220
+        property int mediaGap: 8            // now playing: cover to title
+        property int clockGap: 8            // clock: time to date
+        property int trayGap: 0             // between tray icons
+        property int trayPadding: 4
+        property int taskbarGap: 2          // between taskbar apps
+        property int avatarPadding: 3       // around your picture
         property string systemMonitor: "missioncenter" // opened by the system module
         property string launcherIcon: "mochi"   // mochi | distro (its logo) | symbol | image
         property string launcherSymbol: "apps"  // a Material Symbols name, for "symbol"
@@ -88,11 +175,13 @@ JsonAdapter {
             property bool microphone: true  // only shows while muted
             property bool dnd: true         // only shows while on
             property bool badge: false      // unread count on the status icons (the bell module shows it too)
+            property int gap: 8             // between the icons
         }
 
         property JsonObject system: JsonObject {
             property bool cpu: true
             property bool memory: true
+            property int gap: 12            // CPU to memory
         }
 
         property JsonObject taskbar: JsonObject {
@@ -104,17 +193,20 @@ JsonAdapter {
             property bool download: true
             property bool upload: true
             property bool bits: false       // Mb/s instead of MB/s
+            property int gap: 8             // download to upload
         }
 
         property JsonObject lockKeys: JsonObject {
             property bool caps: true
             property bool num: false
             property bool hideWhenOff: true // only show a key while it's on
+            property int gap: 8             // between the keys
         }
 
         property JsonObject visualizer: JsonObject {
             property int bars: 8
             property bool onlyWhilePlaying: true
+            property int gap: 2             // between the bars
         }
 
         property int spacerWidth: 12        // width of the "spacer" module
@@ -129,6 +221,13 @@ JsonAdapter {
             property string style: "numbers" // numbers | dots | pills
             property int shown: 5           // minimum number of slots
             property int max: 10            // maximum slots; past it the strip slides along
+            property int slotWidth: 0       // 0 = as wide as the bar's modules are tall
+            property real inset: 3          // room around the active pill inside its slot
+            property int dotSize: 8         // dots style
+            property int pillWidth: 14      // pills style
+            property int pillHeight: 6
+            property int activeHeight: 10   // pills style: the active pill
+            property int overshoot: 6       // how far the active pill may swing past the workspace it lands on
         }
 
         property JsonObject shadow: JsonObject {
@@ -145,6 +244,8 @@ JsonAdapter {
         // {path} is replaced with the chosen image (already quoted)
         property string command: "awww img {path} --transition-type grow --transition-fps 120 || swww img {path} --transition-type grow"
         property int columns: 4
+        property int pickerWidth: 980
+        property int pickerHeight: 720
     }
 
     property JsonObject weather: JsonObject {
@@ -181,6 +282,13 @@ JsonAdapter {
     property JsonObject desktop: JsonObject {
         property bool enabled: true         // widgets on the wallpaper, under windows
         property int grid: 16               // snap step (px) while arranging
+        // base sizes (each placed widget also has its own scale)
+        property int noteWidth: 300
+        property int todoWidth: 300
+        property int weatherWidth: 300
+        property int mediaWidth: 380
+        property int visualizerWidth: 420
+        property int visualizerHeight: 140
         // placed widgets: { id, type, screen ("" = every monitor), x, y (center, 0..1), scale, ...options }
         property var widgets: [
             {
@@ -210,6 +318,11 @@ JsonAdapter {
         property bool autoHide: true        // hide while windows are open; touch the bottom edge to show
         property list<string> pinned: []    // desktop entry ids, e.g. "kitty", "org.kde.dolphin"
         property int iconSize: 48
+        property int padding: 8             // around the icons
+        property int gap: 4                 // between icons
+        property int margin: 8              // from the screen edge
+        property int dotWidth: 5            // open-window dots
+        property int focusedDotWidth: 14
         property bool magnify: true
         property bool showRunning: true     // also show running apps that aren't pinned
     }
@@ -223,6 +336,73 @@ JsonAdapter {
         property int volume: 50             // percent of the system volume it swells to (starts at a third)
         property int snooze: 10             // minutes
         property int ringMinutes: 5         // stop ringing after this long (a notification stays)
+        property int panelWidth: 420
+        property int panelHeight: 660       // at most
+    }
+
+    // Replay buffer: the last few seconds always recorded (in memory), saved on demand
+    // (`mochi ipc call replay save`), like ShadowPlay. Uses gpu-screen-recorder.
+    property JsonObject replay: JsonObject {
+        property bool enabled: false        // keep the buffer running (from login)
+        property int seconds: 30            // how much it keeps
+        // what it records: "portal" (pick a screen once, it's remembered) or a monitor's name
+        // (DP-1...: needs NixOS's programs.gpu-screen-recorder.enable)
+        property string capture: "portal"
+        property int fps: 60
+        property string quality: "very_high" // medium | high | very_high | ultra
+        property string audio: "default_output" // what's heard: default_output, default_input, "" for none (several: a|b)
+        property string codec: "auto"       // auto | h264 | hevc | av1
+        property string dir: "~/Videos/Replays"
+        property bool notify: true          // a notification for each saved replay
+        property bool showInBar: true       // a replay icon in the privacy module while it runs (click it to save)
+        property string command: "gpu-screen-recorder" // the recorder itself
+    }
+
+    // Screen time: how long each app had the focus, per day (kept on this computer only:
+    // ~/.local/state/mochi-shell/screentime.json)
+    property JsonObject screenTime: JsonObject {
+        property bool enabled: true
+        property int idleAfter: 5           // minutes without input that stop the count
+        property int keepDays: 30           // days kept
+        property list<string> ignore: []    // app ids not counted
+    }
+
+    // The window switcher (Alt + Tab: bind it to `mochi ipc call switcher next` / `prev`)
+    property JsonObject switcher: JsonObject {
+        property string style: "cards"      // cards (window previews) | icons
+        property string order: "recent"     // recent (last used first) | workspace (by workspace, left to right)
+        property string scope: "all"        // all | monitor (this monitor's) | workspace (the one on screen)
+        property int cardWidth: 260         // a preview card's width
+        property bool showTitles: true      // window titles under the cards
+        property bool releaseToSwitch: true // letting go of Alt (or Super) switches to the selected window
+    }
+
+    // Resting the pointer in a screen corner runs something: each corner an action id
+    // (services/Actions.qml: "panel:overview", "toggle:dnd", "cmd:<command>"...) or "none"
+    property JsonObject hotCorners: JsonObject {
+        property bool enabled: false
+        property string topLeft: "panel:overview"
+        property string topRight: "none"
+        property string bottomLeft: "none"
+        property string bottomRight: "none"
+        property int delay: 150             // ms the pointer rests there first
+        property int size: 2                // px of the corner that counts
+        property bool ignoreFullscreen: true // not over a fullscreen window (games)
+        property bool outerOnly: true       // not where two monitors meet (the pointer crosses those)
+    }
+
+    property JsonObject bluetooth: JsonObject {
+        property int lowBattery: 20         // percent a connected device's battery warns at (a notification); 0 = never
+        property bool barBattery: true      // the bar's Bluetooth module shows the device's battery
+    }
+
+    // Clipboard history (the launcher's ";" list, cliphist underneath)
+    property JsonObject clipboard: JsonObject {
+        property bool autoPaste: true       // choosing an entry also pastes it into the app you were in
+        property int pasteDelay: 150        // ms after the launcher closes, before pasting
+        // apps that paste with Ctrl+Shift+V (app ids or window classes, any case)
+        property list<string> terminals: ["kitty", "foot", "alacritty", "wezterm", "org.wezfurlong.wezterm", "ghostty", "com.mitchellh.ghostty", "konsole", "org.kde.konsole", "xterm", "st", "st-256color", "urxvt", "terminator", "tilix", "gnome-terminal", "org.gnome.Terminal", "kgx", "org.gnome.Console", "com.raggesilver.BlackBox"]
+        property int maxItems: 200          // history entries listed
     }
 
     property JsonObject launcher: JsonObject {
@@ -233,6 +413,8 @@ JsonAdapter {
         property bool actions: true         // lock / reboot / settings / ... as results
         property bool webSearch: true       // last result searches the web
         property string searchUrl: "https://www.google.com/search?q=%s"
+        property int width: 600
+        property int rowHeight: 56
     }
 
     property JsonObject notifications: JsonObject {
@@ -240,7 +422,9 @@ JsonAdapter {
         property bool persist: true         // keep the history across restarts
         property int timeout: 6000          // ms, when the app doesn't ask for one
         property int maxPopups: 4
-        property int width: 400
+        property int width: 400             // popups
+        property int gap: 8                 // between popups
+        property int panelWidth: 400        // the notification center
         // per-app rules by app name (lowercase): "quiet" = history only, no popup (critical ones
         // still pop up); "mute" = dropped entirely
         property var rules: ({})
@@ -252,6 +436,17 @@ JsonAdapter {
         property bool lockKeys: true        // Caps Lock / Num Lock on and off
         property bool keyboardLayout: true  // the layout you switched to
         property bool brightness: true      // brightness keys and scrolling the brightness chip
+        // switching these on or off, from anywhere (the control center, keys, a rule)
+        property bool wifi: true
+        property bool bluetooth: true
+        property bool keepAwake: true
+        property bool nightLight: true
+        property bool powerProfile: true
+        property bool dnd: true
+        property string position: "bottom"  // bottom | top
+        property int width: 300
+        property int height: 60
+        property int bottom: 84             // from the bottom of the screen
     }
 
     property JsonObject audio: JsonObject {
@@ -262,10 +457,18 @@ JsonAdapter {
     property JsonObject session: JsonObject {
         property string lock: "hyprlock || loginctl lock-session" // or "mochi" for the built-in lock screen
         property string lockPam: "login"    // PAM service the built-in lock screen authenticates with
+        property int lockFieldWidth: 340    // built-in lock screen: the password field
+        property int lockFieldHeight: 56
+        property int lockMediaWidth: 380    // its now-playing card
         property string suspend: "systemctl suspend"
         property string logout: ""          // empty = exit Hyprland
         property string reboot: "systemctl reboot"
         property string poweroff: "systemctl poweroff"
+        property string firmware: "systemctl reboot --firmware-setup" // restart into the firmware (UEFI) setup
+        // the power menu's buttons, in order: lock, sleep, logout, restart, shutdown, firmware
+        property list<string> buttons: ["lock", "sleep", "logout", "restart", "shutdown"]
+        property int countdown: 0           // seconds log out / restart / shut down wait (press again to go now); 0 = off
+        property bool showShortcuts: false  // each button's number key on it (the keys work either way)
     }
 
     // Calendar events. sources: [{ "name": "Work", "url": "https://...ics" }, { "name": "Home", "path":
@@ -294,9 +497,18 @@ JsonAdapter {
         property real suspendAfter: 0
     }
 
+    // Rules that change things by themselves, and commands to run on events (Settings ->
+    // Automation). See services/Rules.qml and services/Hooks.qml for what they can say.
+    property JsonObject automation: JsonObject {
+        property var rules: []
+        property var hooks: ({})
+        property int batteryLow: 15 // percent: the "batteryLow" hook fires when it drops under it
+    }
+
     // Password prompts for apps that need admin rights (polkit). If another agent such as
     // polkit-gnome runs, it keeps them and mochi stays out of the way.
     property JsonObject polkit: JsonObject {
         property bool enabled: true
+        property int width: 460
     }
 }

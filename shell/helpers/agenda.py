@@ -2,21 +2,33 @@
 """Calendar events for mochi, from iCal (.ics) links, files or folders (standard library only).
 
 usage: agenda.py '<sources json>' <days back> <days ahead>
-  sources: [{"name": "Work", "url": "https://... or webcal://..."}, {"name": "Home", "path": "~/cal"}]
-  A Google calendar's "secret address in iCal format" is a link; CalDAV calendars (Nextcloud,
-  iCloud, Fastmail...) can be synced to a folder of .ics files with vdirsyncer.
+  sources: [{"name": "Work", "url": "https://... or webcal://..."}, {"name": "Home", "path": "~/cal"},
+            {"name": "iCloud", "kind": "caldav", "caldav": "caldav.icloud.com", "user": "me@icloud.com",
+             "account": "<id>", "hidden": ["<calendar href>"]}]
+  A Google calendar's "secret address in iCal format" is a link; CalDAV accounts (iCloud,
+  Fastmail, Nextcloud, Radicale...) sign in with a user name and an app password, kept in the
+  keyring (secret-tool) or, without one, in a private file.
+       agenda.py --login '{"server": ..., "user": ..., "account": ..., "label": ...}'
+  checks a CalDAV account (password in $MOCHI_CAL_PASSWORD) and saves its password;
+       agenda.py --forget <account>
+  deletes it.
 
-Prints {"events": [{title, start, end, allDay, location, calendar, color}], "errors": [...]}
-with start / end in epoch milliseconds. Repeating events are expanded within the window
+Prints {"events": [{title, start, end, allDay, location, calendar, color}], "errors": [...],
+"accounts": {"<account>": [{href, name, color}]}} with start / end in epoch milliseconds. Repeating events are expanded within the window
 (FREQ DAILY / WEEKLY / MONTHLY / YEARLY with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY,
 BYMONTH, EXDATE, RECURRENCE-ID). Links are cached so the last copy is used while offline.
 """
 
+import base64
 import hashlib
 import json
 import os
+import subprocess
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -366,16 +378,288 @@ def read_path(path):
     return p.read_text(errors="replace")
 
 
+# --- CalDAV accounts ---
+
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "mochi-shell"
+SECRETS = STATE / "calendar-secrets.json"  # only without a keyring
+NS = {"d": "DAV:", "c": "urn:ietf:params:xml:ns:caldav", "a": "http://apple.com/ns/ical/"}
+USER_AGENT = "mochi-shell calendar"
+
+
+class CalError(Exception):
+    pass
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    # urllib only follows redirects for GET: dav() follows them itself, keeping the method
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+def dav(method, url, user, password, body=None, depth=None):
+    """One WebDAV request; returns (final url, response text)."""
+    auth = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
+    for _ in range(8):
+        headers = {"User-Agent": USER_AGENT, "Authorization": auth}
+        if body is not None:
+            headers["Content-Type"] = "application/xml; charset=utf-8"
+        if depth is not None:
+            headers["Depth"] = str(depth)
+        req = urllib.request.Request(url, data=body.encode() if body is not None else None, method=method, headers=headers)
+        try:
+            with _OPENER.open(req, timeout=20) as resp:
+                return resp.geturl(), resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            location = e.headers.get("Location")
+            if e.code in (301, 302, 303, 307, 308) and location:
+                new = urllib.parse.urljoin(url, location)
+                # never hand the password to a plain-http address the server points at
+                if url.startswith("https:") and not new.startswith("https:"):
+                    raise CalError("the server redirected to an insecure (http) address")
+                url = new
+                continue
+            if e.code == 401:
+                raise CalError("wrong user name or password (most services want an app password)")
+            if e.code == 403:
+                raise CalError("the server refused (403): check the user name and the app password")
+            raise CalError(f"{e.code} {e.reason} ({url})")
+        except urllib.error.URLError as e:
+            raise CalError(f"can't reach the server: {e.reason}")
+    raise CalError("too many redirects")
+
+
+def responses(text):
+    """(href, [found <prop> elements]) for each <response> of a multistatus."""
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        raise CalError("the server's answer isn't CalDAV (is it the right address?)")
+    for r in root.iter("{DAV:}response"):
+        href = urllib.parse.unquote(r.findtext("d:href", "", NS).strip())
+        props = [ps.find("d:prop", NS) for ps in r.findall("d:propstat", NS)
+                 if " 200" in ps.findtext("d:status", "", NS) and ps.find("d:prop", NS) is not None]
+        yield href, props
+
+
+def found(props, path):
+    for p in props:
+        e = p.find(path, NS)
+        if e is not None:
+            return e
+    return None
+
+
+def server_url(server):
+    url = server.strip()
+    if "://" not in url:
+        url = "https://" + url
+    return url
+
+
+# (with a calendar's own properties too: the address may be one calendar)
+PRINCIPAL = ('<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/">'
+             '<d:prop><d:current-user-principal/><c:calendar-home-set/><d:resourcetype/><d:displayname/>'
+             '<a:calendar-color/><c:supported-calendar-component-set/></d:prop></d:propfind>')
+LISTING = ('<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/">'
+           '<d:prop><d:resourcetype/><d:displayname/><a:calendar-color/><c:supported-calendar-component-set/>'
+           '</d:prop></d:propfind>')
+
+
+def calendar_of(href, props, base):
+    """{href, name, color} for a calendar that holds events, else None."""
+    kind = found(props, "d:resourcetype")
+    if kind is None or kind.find("c:calendar", NS) is None:
+        return None
+    comps = found(props, "c:supported-calendar-component-set")
+    if comps is not None and comps.findall("c:comp", NS) and not any(c.get("name") == "VEVENT" for c in comps.findall("c:comp", NS)):
+        return None  # a task list
+    name = (found(props, "d:displayname").text or "").strip() if found(props, "d:displayname") is not None else ""
+    color = (found(props, "a:calendar-color").text or "").strip() if found(props, "a:calendar-color") is not None else ""
+    if len(color) == 9 and color.startswith("#"):
+        color = color[:7]  # #RRGGBBAA
+    url = urllib.parse.urljoin(base, href)
+    return {"href": url, "name": name or href.rstrip("/").rsplit("/", 1)[-1], "color": color}
+
+
+def discover(server, user, password):
+    """The account's calendars: the address may be the server, the principal, the calendar home
+    or one calendar. A bare server tries /.well-known/caldav first."""
+    url = server_url(server)
+    path = urllib.parse.urlsplit(url).path
+    starts = [urllib.parse.urljoin(url, "/.well-known/caldav"), url] if path in ("", "/") else [url]
+    home, error = None, None
+    for start in starts:
+        try:
+            base, text = dav("PROPFIND", start, user, password, PRINCIPAL, 0)
+            for href, props in responses(text):
+                own = calendar_of(href, props, base)
+                if own:
+                    return [own]
+                h = found(props, "c:calendar-home-set/d:href")
+                if h is not None and h.text:
+                    home = urllib.parse.urljoin(base, h.text.strip())
+                    break
+                p = found(props, "d:current-user-principal/d:href")
+                if p is not None and p.text:
+                    pbase, ptext = dav("PROPFIND", urllib.parse.urljoin(base, p.text.strip()), user, password, PRINCIPAL, 0)
+                    for _, pprops in responses(ptext):
+                        h = found(pprops, "c:calendar-home-set/d:href")
+                        if h is not None and h.text:
+                            home = urllib.parse.urljoin(pbase, h.text.strip())
+                            break
+                break
+        except CalError as e:
+            if "password" in str(e) or "refused" in str(e):
+                raise
+            error = e
+        if home:
+            break
+    if not home:
+        raise error or CalError("no calendars at that address (try the full CalDAV address)")
+    base, text = dav("PROPFIND", home, user, password, LISTING, 1)
+    calendars = [c for c in (calendar_of(h, p, base) for h, p in responses(text)) if c]
+    if not calendars:
+        raise CalError("signed in, but the account has no calendars")
+    return calendars
+
+
+def calendar_events(href, user, password, window_start, window_end):
+    fmt = "%Y%m%dT%H%M%SZ"
+    s = window_start.astimezone(timezone.utc).strftime(fmt)
+    e = window_end.astimezone(timezone.utc).strftime(fmt)
+    body = ('<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data/>'
+            '</d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT">'
+            f'<c:time-range start="{s}" end="{e}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>')
+    _, text = dav("REPORT", href, user, password, body, 1)
+    return "\n".join((found(props, "c:calendar-data").text or "") for _, props in responses(text)
+                     if found(props, "c:calendar-data") is not None)
+
+
+def read_account(source, window_start, window_end):
+    """[(calendar, ics text)] of a signed-in account, minus the calendars hidden in Settings.
+    Offline: the last copy."""
+    account = source.get("account", "")
+    cached = CACHE / f"caldav-{hashlib.sha1(account.encode()).hexdigest()}.json"
+    password = secret_get(account)
+    if password is None:
+        raise CalError("signed out (sign in again in Settings > Calendars)")
+    try:
+        calendars = discover(source.get("caldav", ""), source.get("user", ""), password)
+        for c in calendars:
+            c["text"] = "" if c["href"] in source.get("hidden", []) else \
+                calendar_events(c["href"], source.get("user", ""), password, window_start, window_end)
+        CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = cached.with_suffix(".tmp")
+        tmp.write_text(json.dumps(calendars))
+        tmp.replace(cached)
+        return calendars, None
+    except CalError as e:
+        if cached.exists() and "password" not in str(e):
+            return json.loads(cached.read_text()), f"{e} (showing the saved copy)"
+        raise
+
+
+def secret_get(account):
+    if not account:
+        return None
+    try:
+        r = subprocess.run(["secret-tool", "lookup", "application", "mochi-shell", "calendar", account],
+                           capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL)
+        if r.returncode == 0 and r.stdout:
+            return r.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        return json.loads(SECRETS.read_text()).get(account)
+    except (OSError, ValueError):
+        return None
+
+
+def secrets_file(change):
+    try:
+        data = json.loads(SECRETS.read_text())
+    except (OSError, ValueError):
+        data = {}
+    if not change(data):
+        return
+    STATE.mkdir(parents=True, exist_ok=True)
+    tmp = SECRETS.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(data, f)
+    os.replace(tmp, SECRETS)
+
+
+def secret_store(account, label, password):
+    """Where it went: "keyring", or "file" when there's no keyring to keep it in."""
+    try:
+        r = subprocess.run(["secret-tool", "store", "--label", label, "application", "mochi-shell", "calendar", account],
+                           input=password, capture_output=True, text=True, timeout=120)
+        if r.returncode == 0:
+            secrets_file(lambda d: d.pop(account, None) is not None)
+            return "keyring"
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    secrets_file(lambda d: d.update({account: password}) or True)
+    return "file"
+
+
+def secret_forget(account):
+    try:
+        subprocess.run(["secret-tool", "clear", "application", "mochi-shell", "calendar", account],
+                       capture_output=True, timeout=20, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    secrets_file(lambda d: d.pop(account, None) is not None)
+    cached = CACHE / f"caldav-{hashlib.sha1(account.encode()).hexdigest()}.json"
+    cached.unlink(missing_ok=True)
+
+
+def login(info):
+    password = os.environ.get("MOCHI_CAL_PASSWORD", "")
+    try:
+        if not info.get("server") or not info.get("user") or not password:
+            raise CalError("fill in the server, the user name and the password")
+        calendars = discover(info["server"], info["user"], password)
+        where = secret_store(info["account"], info.get("label") or "mochi-shell calendar", password)
+        return {"ok": True, "calendars": calendars, "where": where}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--login":
+        json.dump(login(json.loads(sys.argv[2])), sys.stdout)
+        return
+    if len(sys.argv) > 2 and sys.argv[1] == "--forget":
+        secret_forget(sys.argv[2])
+        json.dump({"ok": True}, sys.stdout)
+        return
     sources = json.loads(sys.argv[1]) if len(sys.argv) > 1 else []
     back = int(sys.argv[2]) if len(sys.argv) > 2 else 45
     ahead = int(sys.argv[3]) if len(sys.argv) > 3 else 200
     now = datetime.now().astimezone()
     window_start, window_end = now - timedelta(days=back), now + timedelta(days=ahead)
-    events, errors = [], []
+    events, errors, accounts = [], [], {}
     for source in sources:
-        name = source.get("name") or source.get("url") or source.get("path") or "calendar"
+        name = source.get("name") or source.get("url") or source.get("path") or source.get("caldav") or "calendar"
         try:
+            if source.get("kind") == "caldav":
+                if not source.get("account"):
+                    continue
+                calendars, warning = read_account(source, window_start, window_end)
+                if warning:
+                    errors.append(f"{name}: {warning}")
+                accounts[source["account"]] = [{k: c[k] for k in ("href", "name", "color")} for c in calendars]
+                for c in calendars:
+                    if c["href"] not in source.get("hidden", []):
+                        own = {"name": c["name"] if len(calendars) > 1 else (name or c["name"]),
+                               "color": source.get("color") or c["color"]}
+                        events += events_of(c["text"], own, window_start, window_end)
+                continue
             if source.get("url"):
                 text, warning = fetch(source["url"])
                 if warning:
@@ -388,7 +672,7 @@ def main():
         except Exception as e:
             errors.append(f"{name}: {e}")
     events.sort(key=lambda e: (e["start"], not e["allDay"]))
-    json.dump({"events": events, "errors": errors}, sys.stdout)
+    json.dump({"events": events, "errors": errors, "accounts": accounts}, sys.stdout)
 
 
 if __name__ == "__main__":

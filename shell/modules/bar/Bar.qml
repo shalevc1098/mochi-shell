@@ -16,10 +16,22 @@ Item {
 
     required property ShellScreen screen
 
-    readonly property bool atTop: Config.bar.position !== "bottom"
-    readonly property string style: Config.bar.style
-    readonly property real margin: style === "solid" ? 0 : Config.bar.margin
-    readonly property real barHeight: Config.bar.height
+    // this monitor's bar settings (bar.monitors over the shared ones)
+    readonly property var cfg: Config.barFor(screen?.name ?? "")
+    // which screen edge: top | bottom | left | right (left and right bars run down the side)
+    readonly property string side: ["bottom", "left", "right"].includes(cfg.position) ? cfg.position : "top"
+    readonly property bool vertical: side === "left" || side === "right"
+    readonly property bool atTop: side === "top"
+    // tooltips show on the screen's side of a module
+    readonly property string tooltipSide: ({
+            top: "below",
+            bottom: "above",
+            left: "right",
+            right: "left"
+        })[side]
+    readonly property string style: cfg.style
+    readonly property real margin: style === "solid" ? 0 : cfg.margin
+    readonly property real barHeight: cfg.height
     readonly property real zone: barHeight + margin
     readonly property real chipHeight: Math.max(16, barHeight - Config.bar.chipInset * 2)
 
@@ -29,6 +41,28 @@ Item {
     readonly property real iconSize: Config.bar.iconSize
     readonly property real textSize: Math.round(Style.textMd * Config.bar.fontScale)
     readonly property real textSmall: Math.round(Style.textSm * Config.bar.fontScale)
+
+    // a widget's own option (bar.widgets.<id>.<key>), or the fallback
+    function opt(widgetId: string, key: string, fallback: var): var {
+        const v = Config.bar.widgets?.[widgetId]?.[key];
+        return v === undefined || v === "" ? fallback : v;
+    }
+
+    // a widget's own size and spacing (bar.widgets.<id>), else the bar's settings
+    // `offset`: how this module's own default differs from the shared value (a widget's own
+    // setting is used as it is)
+    function padFor(widgetId: string, px: real, offset: real): real {
+        return Number(opt(widgetId, "padding", Math.max(0, Style.space(px) + (offset || 0))));
+    }
+    function gapFor(widgetId: string, px: real, offset: real): real {
+        return Number(opt(widgetId, "gap", Math.max(0, Style.space(px) + (offset || 0))));
+    }
+    function iconFor(widgetId: string): real {
+        return Number(opt(widgetId, "iconSize", iconSize));
+    }
+    function textFor(widgetId: string, size: real): real {
+        return Math.round(size * Number(opt(widgetId, "textScale", 1)));
+    }
 
     function radiusFor(h: real): real {
         return Config.bar.radius < 0 ? h / 2 : Math.min(h / 2, Config.bar.radius * Style.roundScale);
@@ -57,10 +91,10 @@ Item {
     }
 
     // the window has extra shadow room on the screen-facing side; the bar sits at the edge
-    anchors.left: parent.left
-    anchors.right: parent.right
-    y: atTop ? 0 : parent.height - zone
-    height: zone
+    x: side === "right" ? parent.width - zone : 0
+    y: side === "bottom" ? parent.height - zone : 0
+    width: vertical ? zone : parent.width
+    height: vertical ? parent.height : zone
 
     function component(name: string): Component {
         switch (name) {
@@ -122,6 +156,8 @@ Item {
             return vpnC;
         case "visualizer":
             return visualizerC;
+        case "screentime":
+            return screenTimeC;
         case "nightlight":
         case "theme":
         case "powerprofile":
@@ -136,6 +172,8 @@ Item {
         default:
             if (name.startsWith("custom:"))
                 return customC;
+            if (name.startsWith("plugin:"))
+                return pluginC;
             console.warn(`[mochi] unknown bar module "${name}"`);
             return null;
         }
@@ -156,40 +194,70 @@ Item {
         id: bg
 
         visible: root.style !== "islands"
-        x: root.margin
-        y: root.atTop ? root.margin : 0
-        width: parent.width - root.margin * 2
-        height: root.barHeight
+        x: root.side === "right" ? 0 : root.margin
+        y: root.side === "bottom" ? 0 : root.margin
+        width: root.vertical ? root.barHeight : parent.width - root.margin * 2
+        height: root.vertical ? parent.height - root.margin * 2 : root.barHeight
         radius: root.style === "floating" ? root.radiusFor(height) : 0
         color: root.background
         border.width: Config.bar.border.width
         border.color: root.borderColor
     }
 
+    // along the bar: left / center / right sections (top / middle / bottom on a side bar)
     Item {
         id: lane
 
-        x: root.margin + (root.style === "islands" ? 0 : Config.bar.padding)
-        y: root.atTop ? root.margin : 0
-        width: parent.width - x * 2
-        height: root.barHeight
+        readonly property real inset: root.style === "islands" ? 0 : Config.bar.padding
+
+        x: root.vertical ? (root.side === "right" ? 0 : root.margin) : root.margin + inset
+        y: root.vertical ? root.margin + inset : (root.side === "bottom" ? 0 : root.margin)
+        width: root.vertical ? root.barHeight : parent.width - x * 2
+        height: root.vertical ? parent.height - y * 2 : root.barHeight
+
+        // Room along the bar: the first and last sections get theirs first; the middle one
+        // gets what's left between them and moves off center as far as it must to stay clear of
+        // them. A section that still doesn't fit scrolls (Island).
+        readonly property real length: root.vertical ? height : width
+        readonly property real gap: Style.gapSm
+        readonly property real startRoom: startIsland.hasContent ? Math.min(startIsland.fit, length) : 0
+        readonly property real endRoom: endIsland.hasContent ? Math.min(endIsland.fit, Math.max(0, length - (startRoom > 0 ? startRoom + gap : 0))) : 0
+        readonly property real startEdge: startIsland.visible ? (root.vertical ? startIsland.height : startIsland.width) + gap : 0
+        readonly property real endEdge: endIsland.visible ? (root.vertical ? endIsland.height : endIsland.width) + gap : 0
 
         Island {
+            id: startIsland
+
             bar: root
-            modules: Config.bar.left
-            anchors.left: parent.left
+            modules: root.cfg.left
+            maxLength: lane.length
+            x: 0
+            y: 0
         }
 
         Island {
+            id: middleIsland
+
+            readonly property real along: root.vertical ? height : width
+            // centered (whole pixels, as anchoring to the middle gave: anchors.alignWhenCentered),
+            // pushed off center only by a neighbour that would touch it
+            readonly property real pos: Math.max(lane.startEdge, Math.min(lane.length - lane.endEdge - along, Math.round((lane.length - along) / 2)))
+
             bar: root
-            modules: Config.bar.center
-            anchors.horizontalCenter: parent.horizontalCenter
+            modules: root.cfg.center
+            maxLength: Math.max(0, lane.length - (lane.startRoom > 0 ? lane.startRoom + lane.gap : 0) - (lane.endRoom > 0 ? lane.endRoom + lane.gap : 0))
+            x: root.vertical ? 0 : pos
+            y: root.vertical ? pos : 0
         }
 
         Island {
+            id: endIsland
+
             bar: root
-            modules: Config.bar.right
-            anchors.right: parent.right
+            modules: root.cfg.right
+            maxLength: Math.max(0, lane.length - (lane.startRoom > 0 ? lane.startRoom + lane.gap : 0))
+            x: root.vertical ? 0 : lane.width - width
+            y: root.vertical ? lane.height - height : 0
         }
     }
 
@@ -374,6 +442,21 @@ Item {
 
         VisualizerChip {
             bar: root
+        }
+    }
+    Component {
+        id: screenTimeC
+
+        ScreenTimeChip {
+            bar: root
+        }
+    }
+    Component {
+        id: pluginC
+
+        PluginWidget {
+            bar: root
+            pluginId: (parent?.moduleName ?? "").slice(7)
         }
     }
     Component {

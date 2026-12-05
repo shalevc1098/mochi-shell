@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.config
 import Quickshell
 import qs.services
 import qs.theme
@@ -14,7 +15,7 @@ WCard {
     readonly property int shownMax: 8
 
     Item {
-        width: 300
+        width: Config.desktop.todoWidth
         height: 28
 
         MText {
@@ -60,7 +61,7 @@ WCard {
 
             required property var modelData
 
-            width: 300
+            width: Config.desktop.todoWidth
             height: Math.max(32, label.implicitHeight + 6)
 
             Rectangle {

@@ -98,10 +98,12 @@ Singleton {
         const out = [];
         if (q.startsWith(";")) {
             const f = q.slice(1).trim().toLowerCase();
-            return Clip.entries.filter(e => !f || e.text.toLowerCase().includes(f)).slice(0, 80).map(e => ({
+            // pinned ones first; history entries that are a pinned one aren't listed twice
+            const history = Clip.entries.filter(e => !Clip.pinned(e));
+            return [...Clip.pins, ...history].filter(e => !f || e.text.toLowerCase().includes(f)).slice(0, 80).map(e => ({
                         kind: "clip",
                         title: e.text.replace(/\s+/g, " ").slice(0, 300),
-                        subtitle: "",
+                        subtitle: e.pinned ? "Pinned" : "",
                         icon: e.image ? "image" : "content_paste",
                         entry: e
                     }));

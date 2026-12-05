@@ -22,7 +22,7 @@ Chip {
             bar.toggle("system", root);
     }
 
-    implicitWidth: Config.bar.system.cpu || Config.bar.system.memory ? inner.width + padding * 2 : 0
+    available: Config.bar.system.cpu || Config.bar.system.memory
 
     active: Ui.isOpen("system", bar.screen?.name)
     onClicked: mouse => {
@@ -30,67 +30,68 @@ Chip {
             Hypr.exec(Config.bar.systemMonitor);
         else
             // only one shown: the whole pill is that one
-            open(!Config.bar.system.memory || (Config.bar.system.cpu && mouse.x < cpuPart.x + cpuPart.width + inner.spacing / 2 + root.padding) ? "cpu" : "memory");
+            open(!Config.bar.system.memory || (Config.bar.system.cpu && (root.vertical ? mouse.y < cpuPart.y + cpuPart.height + inner.spacing / 2 + root.padding : mouse.x < cpuPart.x + cpuPart.width + inner.spacing / 2 + root.padding)) ? "cpu" : "memory");
     }
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.gapMd
+        chip: root
+        spacing: Style.space(Config.bar.system.gap)
 
-        Row {
+        ChipLayout {
             id: cpuPart
 
+            chip: root
             visible: Config.bar.system.cpu
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.chipGap
+            spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
             Icon {
-                anchors.verticalCenter: parent.verticalCenter
                 icon: "developer_board"
-                size: root.bar.iconSize - 1
+                size: root.bar.iconFor(root.widgetId) - 1
                 color: SysStats.cpu > 0.85 ? Colors.error : Colors.surfaceVariantContent
             }
             MText {
                 id: cpuText
 
-                anchors.verticalCenter: parent.verticalCenter
                 // grows to the widest value it has shown and stays there: 9% -> 12% would otherwise
                 // resize the pill and shift its whole island, and a fixed two-digit slot left a gap
                 property real widest: 0
-                width: Math.max(implicitWidth, widest)
+                width: root.vertical ? implicitWidth : Math.max(implicitWidth, widest)
                 onImplicitWidthChanged: widest = Math.max(widest, implicitWidth)
+                readonly property bool sideways: root.vertical
+                onSidewaysChanged: widest = 0
                 text: `${Math.round(SysStats.cpu * 100)}%`
-                font.pixelSize: root.bar.textSmall
+                font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
                 font.features: ({
                         "tnum": 1
                     })
             }
         }
 
-        Row {
+        ChipLayout {
+            chip: root
             visible: Config.bar.system.memory
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.chipGap
+            spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
             Icon {
-                anchors.verticalCenter: parent.verticalCenter
                 icon: "memory"
-                size: root.bar.iconSize - 1
+                size: root.bar.iconFor(root.widgetId) - 1
                 color: SysStats.memRatio > 0.9 ? Colors.error : Colors.surfaceVariantContent
             }
             MText {
                 id: memText
 
-                anchors.verticalCenter: parent.verticalCenter
                 // grows to the widest value it has shown and stays there: 9% -> 12% would otherwise
                 // resize the pill and shift its whole island, and a fixed two-digit slot left a gap
                 property real widest: 0
-                width: Math.max(implicitWidth, widest)
+                width: root.vertical ? implicitWidth : Math.max(implicitWidth, widest)
                 onImplicitWidthChanged: widest = Math.max(widest, implicitWidth)
-                text: SysStats.gib(SysStats.memUsed)
-                font.pixelSize: root.bar.textSmall
+                readonly property bool sideways: root.vertical
+                onSidewaysChanged: widest = 0
+                // down a side bar the units shrink to fit: 28.2 GiB -> 28G
+                text: root.vertical ? SysStats.gib(SysStats.memUsed).replace(/^([\d.]+)\s*([KMGT])i?B$/, (m, n, u) => `${Number(n) >= 10 ? Math.round(Number(n)) : n}${u}`) : SysStats.gib(SysStats.memUsed)
+                font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
                 font.features: ({
                         "tnum": 1
                     })

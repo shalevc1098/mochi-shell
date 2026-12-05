@@ -25,8 +25,8 @@ Popout {
 
     name: "wallpaper"
     align: "center"
-    contentWidth: 980
-    contentHeight: 720
+    contentWidth: Config.wallpaper.pickerWidth
+    contentHeight: Config.wallpaper.pickerHeight
 
     onOpened: {
         Wall.refresh();

@@ -13,8 +13,8 @@ Chip {
 
     readonly property var player: Players.active
 
-    implicitWidth: player ? inner.width + padding * 2 : 0
-    padding: Style.gapSm
+    available: player
+    padding: bar.padFor(widgetId, Config.bar.iconPadding, 0)
     active: Ui.isOpen("media", bar.screen?.name)
     onClicked: mouse => {
         if (mouse.button === Qt.LeftButton)
@@ -30,14 +30,13 @@ Chip {
             player?.next();
     }
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.gapSm
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.mediaGap, 0)
 
         ClippingRectangle {
-            anchors.verticalCenter: parent.verticalCenter
             width: 24
             height: 24
             radius: root.player?.isPlaying ? 8 : 12
@@ -71,15 +70,17 @@ Chip {
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             icon: root.player?.isPlaying ? "graphic_eq" : "pause"
-            size: root.bar.iconSize - 2
+            size: root.bar.iconFor(root.widgetId) - 2
             color: Colors.primary
             fill: 1
         }
 
+        // (no title down a side bar: no room)
         MText {
+            visible: !root.vertical
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Config.bar.mediaWidth)
-            font.pixelSize: root.bar.textSize
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSize)
             text: root.player?.trackTitle || root.player?.identity || ""
             font.weight: Font.Medium
         }

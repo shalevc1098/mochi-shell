@@ -239,7 +239,13 @@ Singleton {
             label: "Audio visualizer",
             icon: "graphic_eq",
             defaults: {}
-        }
+        },
+        ...Plugins.desktopPlugins.map(p => ({
+                    type: `plugin:${p.id}`,
+                    label: p.name,
+                    icon: p.icon,
+                    defaults: {}
+                }))
     ]
 
     // text clocks sit on a tinted card ("solid", Google's default for its digital clocks) or

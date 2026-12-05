@@ -20,8 +20,8 @@ Popout {
 
     name: "clock"
     fallbackAlign: "center"
-    contentWidth: 420
-    contentHeight: Math.min(660, body.implicitHeight + pad * 2)
+    contentWidth: Config.clock.panelWidth
+    contentHeight: Math.min(Config.clock.panelHeight, body.implicitHeight + pad * 2)
 
     onWatchingChanged: Timers.watchers = Math.max(0, Timers.watchers + (watching ? 1 : -1))
     Component.onDestruction: if (watching) // its monitor went away while it was open

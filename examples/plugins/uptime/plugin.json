@@ -1,0 +1,11 @@
+{
+  "name": "Uptime",
+  "icon": "timer",
+  "description": "How long this computer has been on",
+  "bar": "Bar.qml",
+  "desktop": "Desktop.qml",
+  "options": [
+    { "key": "long", "label": "Wording", "choices": [["", "3h 12m"], [true, "3 hours, 12 minutes"]] },
+    { "key": "label", "label": "Label", "placeholder": "Up" }
+  ]
+}

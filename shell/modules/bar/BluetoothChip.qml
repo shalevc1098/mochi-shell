@@ -1,4 +1,5 @@
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -8,10 +9,10 @@ import qs.components
 Chip {
     id: root
 
-    tip: `Bluetooth - ${Bt.label}`
+    tip: `Bluetooth - ${Bt.label}${Bt.batteries.map(d => `\n${d.name || d.deviceName}: ${Bt.batteryText(d)}`).join("")}`
 
-    padding: Style.gapSm + 2
-    implicitWidth: Bt.available ? inner.width + padding * 2 : 0
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, 0)
+    available: Bt.available
     active: Ui.isOpen("control", bar.screen?.name) && Ui.controlPage === "bluetooth"
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)
@@ -20,27 +21,38 @@ Chip {
             bar.openControl("bluetooth", root);
     }
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.chipGap
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
             icon: Bt.icon
-            size: root.bar.iconSize
+            size: root.bar.iconFor(root.widgetId)
             color: Bt.connected.length > 0 ? Colors.primary : Colors.surfaceVariantContent
             opacity: Bt.enabled ? 1 : 0.6
         }
 
         MText {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: Bt.connected.length > 0
+            visible: Bt.connected.length > 0 && !root.vertical
             width: Math.min(implicitWidth, 140)
             text: Bt.label
             elide: Text.ElideRight
-            font.pixelSize: root.bar.textSmall
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
+        }
+
+        // the device's battery (the lowest, with more than one)
+        MText {
+            readonly property var low: Bt.batteries.slice().sort((a, b) => a.battery - b.battery)[0] ?? null
+
+            visible: Config.bluetooth.barBattery && low !== null
+            text: Bt.batteryText(low)
+            color: low && low.battery * 100 <= Config.bluetooth.lowBattery ? Colors.error : Colors.surfaceVariantContent
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
+            font.features: ({
+                    "tnum": 1
+                })
         }
     }
 }

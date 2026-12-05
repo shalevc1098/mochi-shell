@@ -12,17 +12,17 @@ Chip {
     readonly property bool showCaps: Config.bar.lockKeys.caps && (LockKeys.caps || !hide)
     readonly property bool showNum: Config.bar.lockKeys.num && (LockKeys.num || !hide)
 
-    padding: Style.gapSm + 1
-    implicitWidth: showCaps || showNum ? inner.width + padding * 2 : 0
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, -1)
+    available: showCaps || showNum
 
     Component.onCompleted: LockKeys.watchers++
     Component.onDestruction: LockKeys.watchers = Math.max(0, LockKeys.watchers - 1)
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.gapSm
+        chip: root
+        spacing: Style.space(Config.bar.lockKeys.gap)
 
         Repeater {
             model: [["caps", "keyboard_capslock", "Caps"], ["num", "dialpad", "Num"]]
@@ -34,21 +34,22 @@ Chip {
                 readonly property bool on: LockKeys[modelData[0]]
 
                 visible: modelData[0] === "caps" ? root.showCaps : root.showNum
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, -2)
                 opacity: on ? 1 : 0.45
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: key.modelData[1]
-                    size: root.bar.iconSize - 1
+                    size: root.bar.iconFor(root.widgetId) - 1
                     color: key.on ? Colors.primary : Colors.surfaceVariantContent
                 }
 
+                // (just the icon down a side bar: no room for the word)
                 MText {
+                    visible: !root.vertical
                     anchors.verticalCenter: parent.verticalCenter
                     text: key.modelData[2]
-                    font.pixelSize: root.bar.textSmall
+                    font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
                     color: key.on ? Colors.primary : Colors.surfaceVariantContent
                 }
             }

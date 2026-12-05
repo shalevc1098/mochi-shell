@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.config
 import Quickshell
 import qs.services
 import qs.theme
@@ -44,7 +45,7 @@ Popout {
 
     name: "layouts"
     fallbackAlign: "right"
-    contentWidth: 260
+    contentWidth: Config.panels.layoutsWidth
     contentHeight: column.implicitHeight + Style.gapSm * 2
     radius: Style.radiusLg
 

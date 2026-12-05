@@ -49,4 +49,10 @@ Singleton {
         Ui.close();
         run(Config.session.poweroff);
     }
+
+    // restart into the firmware (UEFI) setup
+    function firmware(): void {
+        Ui.close();
+        run(Config.session.firmware);
+    }
 }

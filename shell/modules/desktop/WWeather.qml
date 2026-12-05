@@ -11,7 +11,7 @@ WCard {
     required property var widget
 
     Item {
-        width: 300
+        width: Config.desktop.weatherWidth
         height: 92
 
         Column {

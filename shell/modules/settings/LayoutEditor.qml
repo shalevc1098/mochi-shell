@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
+import qs.services
 import qs.theme
 import qs.components
 
@@ -167,6 +168,11 @@ Column {
             icon: "graphic_eq"
         },
         {
+            id: "screentime",
+            label: "Screen time",
+            icon: "hourglass_bottom"
+        },
+        {
             id: "nightlight",
             label: "Night light",
             icon: "nightlight"
@@ -217,29 +223,66 @@ Column {
                     id: `custom:${i}`,
                     label: c?.name || `Custom ${i + 1}`,
                     icon: c?.icon || "extension"
+                })),
+        ...Plugins.barPlugins.map(p => ({
+                    id: `plugin:${p.id}`,
+                    label: p.name,
+                    icon: p.icon
                 }))
     ]
     readonly property var sections: ["left", "center", "right"]
+    // a monitor with its own layout (bar.monitors) to edit instead of the shared one
+    property string monitor: ""
+    readonly property bool vertical: ["left", "right"].includes((monitor !== "" ? Config.bar.monitors?.[monitor]?.position : undefined) ?? Config.bar.position)
     // lets the settings page's "Reset page" reset the bar layout
     readonly property bool isSettingRow: true
     readonly property var keys: ["bar.left", "bar.center", "bar.right"]
-    readonly property var used: [...Config.bar.left, ...Config.bar.center, ...Config.bar.right]
+    readonly property var used: [...source("left"), ...source("center"), ...source("right")]
+
+    function source(section: string): var {
+        return (monitor !== "" ? Config.bar.monitors?.[monitor]?.[section] : undefined) ?? Config.bar[section];
+    }
     property string adding: "" // section whose add list is open
+    property string editing: "" // the widget whose clicks and scrolls are being set
+
+    // the settings panel keeps its page between openings: start it closed up again
+    Connections {
+        target: Ui
+
+        function onPanelChanged(): void {
+            if (Ui.panel !== "settings") {
+                root.editing = "";
+                root.adding = "";
+            }
+        }
+    }
 
     function info(id: string): var {
-        return catalog.find(m => m.id === id) ?? {
-            id,
-            label: id,
-            icon: "extension"
-        };
+        // "clock#2" is a second clock
+        const [base, n] = id.split("#");
+        const m = catalog.find(c => c.id === base) ?? (base.startsWith("plugin:") ? {
+                id: base,
+                label: `${base.slice(7)} (missing)`,
+                icon: "extension_off"
+            } : {
+                id: base,
+                label: base,
+                icon: "extension"
+            });
+        return n ? Object.assign({}, m, {
+            label: `${m.label} ${n}`
+        }) : m;
     }
 
     function list(section: string): var {
-        return Config.bar[section].slice();
+        return source(section).slice();
     }
 
     function set(section: string, items: var): void {
-        Config.bar[section] = items;
+        if (monitor !== "")
+            Config.setBarOverride(monitor, section, items);
+        else
+            Config.bar[section] = items;
     }
 
     function move(section: string, index: int, dir: int): void {
@@ -270,8 +313,12 @@ Column {
         set(section, items);
     }
 
+    // one already on the bar comes in as another one ("clock#2"), with settings of its own
     function add(section: string, id: string): void {
-        set(section, [...list(section), id]);
+        let name = id;
+        for (let n = 2; used.includes(name); n++)
+            name = `${id}#${n}`;
+        set(section, [...list(section), name]);
         adding = "";
     }
 
@@ -284,7 +331,7 @@ Column {
             id: sec
 
             required property string modelData
-            readonly property var items: Config.bar[modelData]
+            readonly property var items: root.source(modelData)
 
             width: root.width
             height: body.implicitHeight + Style.gapMd * 2
@@ -311,7 +358,16 @@ Column {
 
                     MText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: sec.modelData === "left" ? "Left" : sec.modelData === "center" ? "Center" : "Right"
+                        // (top / middle / bottom on a bar down the side of the screen)
+                        text: root.vertical ? ({
+                                    left: "Top",
+                                    center: "Middle",
+                                    right: "Bottom"
+                                })[sec.modelData] : ({
+                                    left: "Left",
+                                    center: "Center",
+                                    right: "Right"
+                                })[sec.modelData]
                         color: Colors.primary
                         font.weight: Font.DemiBold
                     }
@@ -399,6 +455,14 @@ Column {
                                 IconButton {
                                     anchors.verticalCenter: parent.verticalCenter
                                     size: 26
+                                    icon: "tune"
+                                    contentColor: root.editing === chip.modelData || Config.bar.widgets?.[chip.modelData] ? Colors.primary : Colors.softContent
+                                    onClicked: root.editing = root.editing === chip.modelData ? "" : chip.modelData
+                                }
+
+                                IconButton {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    size: 26
                                     icon: "close"
                                     contentColor: Colors.softContent
                                     onClicked: root.remove(sec.modelData, chip.index)
@@ -408,21 +472,23 @@ Column {
                     }
                 }
 
-                // modules not on the bar yet
+                // the chosen widget's clicks and scrolls
+                WidgetActions {
+                    visible: sec.items.includes(root.editing)
+                    width: parent.width
+                    widgetId: visible ? root.editing : ""
+                    title: visible ? root.info(root.editing).label : ""
+                    topPadding: Style.gapSm
+                }
+
+                // modules to add (one already on the bar comes in as another one)
                 Flow {
                     visible: root.adding === sec.modelData
                     width: parent.width
                     spacing: Style.gapXs
 
-                    MText {
-                        visible: root.catalog.every(m => !m.multi && root.used.includes(m.id))
-                        text: "Every module is already on the bar"
-                        color: Colors.surfaceVariantContent
-                        font.pixelSize: Style.textSm
-                    }
-
                     Repeater {
-                        model: root.catalog.filter(m => m.multi || !root.used.includes(m.id))
+                        model: root.catalog
 
                         MButton {
                             required property var modelData

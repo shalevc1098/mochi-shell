@@ -19,8 +19,8 @@ Popout {
 
     name: "system"
     fallbackAlign: "right"
-    contentWidth: 580
-    contentHeight: 720
+    contentWidth: Config.panels.systemWidth
+    contentHeight: Config.panels.systemHeight
 
     onOpened: {
         Procs.sortBy = Ui.systemSort;

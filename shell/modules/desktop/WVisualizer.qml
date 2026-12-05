@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.config
 import qs.services
 import qs.theme
 import qs.components
@@ -13,8 +14,8 @@ Item {
     property bool editing: false
     readonly property int count: Math.max(1, Visualizer.values.length || Visualizer.bars)
 
-    implicitWidth: 420
-    implicitHeight: 140
+    implicitWidth: Config.desktop.visualizerWidth
+    implicitHeight: Config.desktop.visualizerHeight
     readonly property bool shown: Visualizer.available && (Visualizer.playing || editing)
 
     Component.onCompleted: Visualizer.watchers++

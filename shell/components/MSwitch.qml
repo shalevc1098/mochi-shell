@@ -28,7 +28,10 @@ Item {
         id: thumb
 
         property real size: area.pressed ? 28 : root.checked ? 24 : 16
-        readonly property real center: root.checked ? root.width - root.height / 2 : root.height / 2
+        // animated apart from the size: with the Behavior on x (which follows the size too),
+        // every frame of the press swell restarted the slide from a standstill, so the thumb sat
+        // still until the swell was done
+        property real center: root.checked ? root.width - root.height / 2 : root.height / 2
 
         x: center - size / 2
         y: (root.height - size) / 2
@@ -58,7 +61,7 @@ Item {
             }
         }
 
-        Behavior on x {
+        Behavior on center {
             Anim {
                 kind: "fast"
             }

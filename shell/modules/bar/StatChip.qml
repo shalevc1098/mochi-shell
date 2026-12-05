@@ -38,8 +38,8 @@ Chip {
         return "";
     }
 
-    implicitWidth: stat === "gpu" && !SysStats.hasGpu ? 0 : inner.width + padding * 2
-    padding: Style.gapSm + 2
+    available: !(stat === "gpu" && !SysStats.hasGpu)
+    padding: bar.padFor(widgetId, Config.bar.modulePadding, 0)
     active: Ui.isOpen("system", bar.screen?.name)
 
     Component.onCompleted: if (needsPolling)
@@ -64,30 +64,32 @@ Chip {
             bar.toggle("system", root);
     }
 
-    Row {
+    ChipLayout {
         id: inner
 
-        height: root.height
-        spacing: Style.chipGap
+        chip: root
+        spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
             icon: root.icon
-            size: root.bar.iconSize - 1
+            size: root.bar.iconFor(root.widgetId) - 1
             color: root.warn > 0.9 ? Colors.error : Colors.surfaceVariantContent
         }
 
         MText {
             id: value
 
-            anchors.verticalCenter: parent.verticalCenter
+            visible: root.bar.opt(root.widgetId, "showValue", true)
             // grows to the widest value it has shown and stays there: 9% -> 12% would otherwise
             // resize the pill and shift its whole island, and a fixed two-digit slot left a gap
             property real widest: 0
-            width: Math.max(implicitWidth, widest)
+            width: root.vertical ? implicitWidth : Math.max(implicitWidth, widest)
             onImplicitWidthChanged: widest = Math.max(widest, implicitWidth)
-            text: root.label
-            font.pixelSize: root.bar.textSmall
+            readonly property bool sideways: root.vertical
+            onSidewaysChanged: widest = 0
+            // down a side bar the units shrink to fit: 28.2 GiB -> 28G
+            text: root.vertical ? root.label.replace(/^([\d.]+)\s*([KMGT])i?B$/, (m, n, u) => `${Number(n) >= 10 ? Math.round(Number(n)) : n}${u}`) : root.label
+            font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
             font.features: ({
                     "tnum": 1
                 })
