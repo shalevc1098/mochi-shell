@@ -15,11 +15,18 @@ Item {
     property string widgetId: "" // set by the bar: its own settings (bar.widgets)
 
     readonly property var monitor: Wm.hyprland ? Hyprland.monitorFor(bar.screen) : null
+    // Niri takes the focus off every window while a mochi panel has the keyboard, which emptied
+    // the title (and shrank its island) each time a panel opened: the last one stays meanwhile
+    readonly property var active: ToplevelManager.activeToplevel
+    property var lastActive: null
+    onActiveChanged: if (active)
+        lastActive = active
     readonly property var toplevel: {
         if (!Wm.hyprland) {
             // Niri, Sway...: the focused window, on whichever screen (the window list
             // doesn't say which workspace a window is on)
-            const t = ToplevelManager.activeToplevel;
+            const kept = Ui.panel !== "" && ToplevelManager.toplevels.values.includes(lastActive) ? lastActive : null;
+            const t = active ?? kept;
             return t && (t.screens.length === 0 || t.screens.includes(bar.screen)) ? t : null;
         }
         const a = Hyprland.activeToplevel;
