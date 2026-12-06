@@ -250,6 +250,10 @@ if it's there.
   window's edge cuts the shadow off in a hard band.
 - Hyprland gives an opening panel the keyboard only on the monitor the pointer is on, and an
   overlay that unmaps under the pointer hands the keyboard back to that monitor's last window.
+- Niri reports no focused window while a layer surface (a mochi panel) has the keyboard: the bar's
+  window title keeps the last one meanwhile.
+- The login screen sees only system-wide fonts and cursor themes; with no cursor theme, Hyprland
+  draws its logo as the pointer (the greeter module gives its Hyprland Adwaita's).
 - A polkit request can end with neither a cancel nor a success signal (the app that asked gives
   up after ~25 s): its flow just completes and goes null, so `Polkit` closes the dialog then too.
 - A scroll area inside a panel runs to the panel's bottom edge, with the margin inside its
@@ -317,6 +321,10 @@ if it's there.
   `greetd.sock` in the cwd, which breaks the flake eval in the repo) only lets in "user" with
   "password", then asks "7 + 2:" (9). `MOCHI_GREETER_PASSWD` points the user list at a stand-in
   passwd file, `MOCHI_GREETER_DIR` at a stand-in for /var/lib/mochi-greeter.
+  The real greeter: a NixOS VM (`config.system.build.vm` of a small flake in a temporary folder
+  that imports `nixosModules.greeter` from `git+file://<repo>` and adds a user with a password),
+  started with `QEMU_OPTS="-display none -monitor unix:<sock>,server,nowait"`: the QEMU monitor's
+  `screendump` takes shots and `sendkey` types. Delete the VM's disk image afterwards.
 - Media without sound: `mpv --no-config --ao=null --no-video --loop-file=inf --script=<mpv-mpris>/share/mpv/scripts/mpris.so
   song.mp3` is an MPRIS player that plays nothing aloud (give a test file real tags for lyrics).
   Song recognition: songrec isn't on the dev instance's PATH (restart it with songrec's store
@@ -329,7 +337,8 @@ if it's there.
   `scripts/dev/ipc` may not find that instance by its path: call it with `qs ipc --pid <pid> call ...`.
   Niri has no headless mode: nested it's a window, and on a hidden special workspace it stops
   answering, so Hyprland pops an "Application Not Responding" dialog on the screen. Ask before
-  running it nested on someone's desktop.
+  running it nested on someone's desktop. Nested, it shows nothing when it turns the screens off:
+  put a `niri` on PATH that logs its arguments and runs the real one, to see what mochi sent.
 - The AI chat: a stand-in server on 127.0.0.1 that speaks each provider's stream format, with
   `ai.provider` / `ai.baseUrl` pointed at it and a stand-in key in the dev instance's environment
   (`ANTHROPIC_API_KEY=...`); `mochi ipc call ai ask "..."` and ai-chat.json show the result.
@@ -396,12 +405,11 @@ if it's there.
     after it lands back as it rested on 4, so the loop rests evenly; check the moves frame by frame.
   Put the weather, workspaces and pointer back afterwards.
 
-## Open items (2026-12-05)
-- Not yet looked at on screen: Settings rows locked by `programs.mochi-shell.settings`.
-- The login screen was tested with fakegreet only; the NixOS module evaluates but hasn't run as
-  the real greeter.
-- Niri support was tested only against its documented IPC, not a running niri; Sway was tested
-  headless. The AI chat was tested against a stand-in server, not the real providers.
+## Open items (2026-12-06)
+- The login screen ran under real greetd in a NixOS VM (logging in started the session), not yet
+  on real hardware.
+- Niri was tested nested in Hyprland, not as someone's session; Sway was tested headless. The AI
+  chat was tested against a stand-in server, not the real providers.
 - Untested on real hardware or services: Bluetooth device battery, the battery
   tooltip's time left / power draw / health, the
   gpu-screen-recorder portal flow (the replay buffer was tested with a stub recorder), CalDAV against
