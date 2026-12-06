@@ -204,6 +204,9 @@ Singleton {
         const i = chat.count - 1;
         chat.setProperty(i, "text", chat.get(i).text + pending);
         pending = "";
+        // over once the words are drawn, not when they arrive: in between (up to a redraw) the
+        // "Thinking..." label went away on its own and the waiting dots sat there without it
+        thinking = false;
     }
 
     function line(data: string): void {
@@ -223,7 +226,6 @@ Singleton {
             thinking = true;
             break;
         case "text":
-            thinking = false;
             pending += ev.text;
             if (!redraw.running)
                 redraw.start();

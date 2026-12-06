@@ -61,6 +61,62 @@ Popout {
             .replace(/(<p style="[^"]*?)margin-top:\d+px; margin-bottom:\d+px;/g, `$1margin-top:${Style.gapSm}px; margin-bottom:${Style.gapSm}px;`);
     }
 
+    // An answer still coming in can stop mid-marker ("**Lyr"): Markdown only makes that bold once
+    // the closing "**" arrives, so the asterisks flashed up until then. Like other chat apps, the
+    // drawing closes what's open on the last line (bold, italics, code, strikethrough, a code
+    // block), drops a marker that has nothing after it yet and shows a half-written link as its
+    // label. The saved text stays as written.
+    function closeOpen(md: string): string {
+        const fences = md.match(/^ {0,3}(`{3,}|~{3,})/gm) ?? [];
+        if (fences.length % 2)
+            return md + "\n" + fences[fences.length - 1].trim();
+        const cut = md.lastIndexOf("\n") + 1;
+        const line = md.slice(cut).replace(/\[([^\]]*)\]\([^)]*$/, "$1");
+        const lead = line.match(/^\s*(?:(?:[-*+]|\d+[.)])\s+|#{1,6}\s+|>\s*)*/)[0]; // a list bullet isn't a marker
+        let body = line.slice(lead.length);
+        const open = [];
+        let dangling = -1;
+        for (let i = 0; i < body.length;) {
+            const c = body[i];
+            const top = open[open.length - 1];
+            if (c === "\\") {
+                i += 2;
+                continue;
+            }
+            if (c === "`") {
+                top === "`" ? open.pop() : open.push("`");
+                i++;
+                continue;
+            }
+            if (top === "`" || (c !== "*" && c !== "~")) {
+                i++;
+                continue;
+            }
+            let n = 1;
+            while (body[i + n] === c)
+                n++;
+            const marks = c === "~" ? (n >= 2 ? ["~~"] : []) : n === 1 ? ["*"] : n === 2 ? ["**"] : top === "*" ? ["*", "**"] : ["**", "*"];
+            const next = body[i + n];
+            for (const m of marks) {
+                if (open[open.length - 1] === m)
+                    open.pop();
+                else if (next === undefined)
+                    dangling = i;
+                else if (!/\s/.test(next)) // "2 * 3" opens nothing
+                    open.push(m);
+            }
+            i += n;
+        }
+        if (dangling >= 0)
+            body = body.slice(0, dangling);
+        const closing = open.reverse().join("");
+        // trimmed first: a closing marker right after a space doesn't close anything
+        const drawn = lead + (closing ? body.replace(/\s+$/, "") + closing : body);
+        // A line that's only a marker so far ("-", "1.", "##", "===") waits for its words: a lone
+        // "-" or "=" under a line of text made that line a big heading for a moment.
+        return md.slice(0, cut) + (/^\s*(?:[-+*=_#>]+|\d+[.)])\s*$/.test(drawn) ? "" : drawn);
+    }
+
     function openSettings(): void {
         Ui.settingsPage = "ai";
         Ui.open("settings", root.screenName, undefined);
@@ -266,9 +322,15 @@ Popout {
                 TextEdit {
                     // set on each change, not bound: a binding would also follow mdReader's text and loop
                     readonly property string md: msg.mine ? "" : msg.text
+                    readonly property bool coming: msg.writing
 
-                    onMdChanged: text = root.answerHtml(md)
-                    Component.onCompleted: text = root.answerHtml(md)
+                    function draw(): void {
+                        text = root.answerHtml(coming ? root.closeOpen(md) : md);
+                    }
+
+                    onMdChanged: draw()
+                    onComingChanged: draw()
+                    Component.onCompleted: draw()
                     width: parent.width
                     visible: md !== ""
                     textFormat: TextEdit.RichText
@@ -328,11 +390,20 @@ Popout {
                             }
                         }
                     }
+                    // always in the row, faded out while it doesn't apply: an empty label left the
+                    // row, which then shrank to the dots' height and moved them up and down
                     MText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Ai.thinking ? "Thinking..." : ""
+                        text: "Thinking..."
+                        opacity: Ai.thinking ? 1 : 0
                         color: Colors.surfaceVariantContent
                         font.pixelSize: Style.textSm
+
+                        Behavior on opacity {
+                            Anim {
+                                kind: "effectFast"
+                            }
+                        }
                     }
                 }
 
