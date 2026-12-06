@@ -184,7 +184,9 @@ programs.mochi-shell.greeter.enable = true; # turns on greetd
 
 Each user's mochi leaves their colors, a copy of their wallpaper and their picture in
 `/var/lib/mochi-greeter/users/<name>` (turn that off with `session.greeterSync`), since the login
-screen can't read anyone's home. It remembers who logged in last and with which session.
+screen can't read anyone's home. It remembers who logged in last and with which session. For the
+same reason it only sees fonts installed for the whole system: put your shell's font in
+`fonts.packages` too, or it falls back to the default sans-serif.
 
 ## Hyprland (Lua config)
 

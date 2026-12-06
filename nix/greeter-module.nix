@@ -58,7 +58,14 @@ in
   config = lib.mkIf cfg.enable {
     services.greetd = {
       enable = true;
-      settings.default_session.command = "${lib.getExe' cfg.hyprlandPackage "Hyprland"} --config ${hyprlandConfig}";
+      # a cursor theme of its own: on a system without one, Hyprland draws its logo as the pointer
+      settings.default_session.command = lib.concatStringsSep " " [
+        "${pkgs.coreutils}/bin/env"
+        "XCURSOR_PATH=${pkgs.adwaita-icon-theme}/share/icons"
+        "XCURSOR_THEME=Adwaita"
+        "XCURSOR_SIZE=24"
+        "${lib.getExe' cfg.hyprlandPackage "Hyprland"} --config ${hyprlandConfig}"
+      ];
     };
 
     systemd.tmpfiles.rules = [
