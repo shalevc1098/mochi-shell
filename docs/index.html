@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mochi: a soft, bouncy desktop shell for Hyprland</title>
-<meta name="description" content="A Material 3 desktop shell for Hyprland, built on Quickshell. Bar, panels, notifications, lock screen, dock and desktop widgets, colored from your wallpaper, with spring motion everywhere.">
-<meta property="og:title" content="mochi: a soft, bouncy desktop shell for Hyprland">
-<meta property="og:description" content="Bar, panels, notifications, lock screen, dock and desktop widgets for Hyprland, colored from your wallpaper.">
+<title>mochi: a soft, bouncy desktop shell for Hyprland, Niri and Sway</title>
+<meta name="description" content="A Material 3 desktop shell for Hyprland, Niri and Sway, built on Quickshell. Bar, panels, notifications, lock and login screens, dock, desktop widgets and an AI chat, colored from your wallpaper, with spring motion everywhere.">
+<meta property="og:title" content="mochi: a soft, bouncy desktop shell for Hyprland, Niri and Sway">
+<meta property="og:description" content="Bar, panels, notifications, lock and login screens, dock and desktop widgets for Hyprland, Niri and Sway, colored from your wallpaper.">
 <meta property="og:image" content="https://shalevc1098.github.io/mochi-shell/assets/hero.webp">
 <meta name="theme-color" content="#f5fbf5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
@@ -370,8 +370,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
 <main id="top">
   <header class="hero wrap">
     <h1 class="wordmark" id="wordmark" title="Squish it">mochi</h1>
-    <p class="lede">A soft, bouncy Material 3 desktop shell for Hyprland.</p>
-    <p class="sub">Bar, panels, notifications, lock screen, dock and desktop widgets in one Quickshell config. Colors come from your wallpaper, and everything springs into place.</p>
+    <p class="lede">A soft, bouncy Material 3 desktop shell for Hyprland, Niri and Sway.</p>
+    <p class="sub">Bar, panels, notifications, lock and login screens, dock, desktop widgets and an AI chat in one Quickshell config. Colors come from your wallpaper, and everything springs into place.</p>
     <div class="actions">
       <a class="button filled" href="#install">Install with Nix</a>
       <a class="button tonal" href="https://github.com/shalevc1098/mochi-shell">Source on GitHub</a>
@@ -434,6 +434,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
           <li><b>Tray</b>, media, clock, weather, CPU and memory</li>
           <li><b>Your own modules</b> and QML plugins</li>
           <li><b>Top, bottom or down the side</b>, per monitor</li>
+          <li><b>Lyrics</b> of the song playing, line by line</li>
         </ul>
       </div>
       <div>
@@ -444,6 +445,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
           <li><b>Notifications</b> with quick reply</li>
           <li><b>Alt + Tab</b> with live window previews</li>
           <li><b>Screen time</b> per app</li>
+          <li><b>AI chat</b> with Claude, OpenAI, Gemini or Ollama</li>
         </ul>
       </div>
       <div>
@@ -454,6 +456,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
           <li><b>Desktop widgets</b> you drag into place</li>
           <li><b>Screen tools</b>: read, translate, search text</li>
           <li><b>Hot corners</b> and a replay buffer</li>
+          <li><b>Login screen</b> and an on-screen keyboard</li>
         </ul>
       </div>
       <div>
@@ -464,6 +467,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
           <li><b>Profiles</b> that save whole setups</li>
           <li><b>Display settings</b> that apply live</li>
           <li><b>A Nix flake</b> with a home-manager module</li>
+          <li><b>Runs on Hyprland</b>, Niri and Sway</li>
         </ul>
       </div>
     </div>
@@ -486,7 +490,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
 
   <section id="install" class="wrap">
     <h2>Install</h2>
-    <p class="intro">mochi ships as a Nix flake with a home-manager module. It needs Hyprland (the Lua and the classic config both work) and Quickshell 0.3.</p>
+    <p class="intro">mochi ships as a Nix flake with a home-manager module. It runs on Hyprland (the Lua and the classic config both work), Niri or Sway, with Quickshell 0.3. Blur, the window overview, the dock and Alt + Tab need Hyprland.</p>
     <ol class="steps">
       <li>
         <div>
@@ -502,7 +506,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
           <p>Turn it on in home-manager.</p>
 <pre><code>imports = [ inputs.mochi-shell.homeManagerModules.default ];
 programs.mochi-shell.enable = true;
-programs.mochi-shell.systemd.enable = true; # or start it from Hyprland
+programs.mochi-shell.systemd.enable = true; # or start it from your compositor
 
 # optional: settings in Nix win, the rest stays editable in Settings
 programs.mochi-shell.settings = {
@@ -513,7 +517,7 @@ programs.mochi-shell.settings = {
       </li>
       <li>
         <div>
-          <p>Bind your keys in Hyprland.</p>
+          <p>Bind your keys in Hyprland. Niri and Sway bind the same <code>mochi ipc call</code> commands.</p>
 <pre><code>hl.bind("SUPER + Space", hl.dsp.exec_cmd("mochi ipc call launcher toggle"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("mochi ipc call panel toggle control"))
 hl.bind("ALT + Tab", hl.dsp.exec_cmd("mochi ipc call switcher next"))</code></pre>
@@ -526,7 +530,7 @@ hl.bind("ALT + Tab", hl.dsp.exec_cmd("mochi ipc call switcher next"))</code></pr
 
 <footer>
   <div class="wrap">
-    <span>MIT licensed. Built on <a href="https://quickshell.org">Quickshell</a> for <a href="https://hyprland.org">Hyprland</a>.</span>
+    <span>MIT licensed. Built on <a href="https://quickshell.org">Quickshell</a> for <a href="https://hyprland.org">Hyprland</a>, <a href="https://github.com/YaLTeR/niri">Niri</a> and <a href="https://swaywm.org">Sway</a>.</span>
     <a href="https://github.com/shalevc1098/mochi-shell">github.com/shalevc1098/mochi-shell</a>
   </div>
 </footer>

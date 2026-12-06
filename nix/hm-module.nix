@@ -12,7 +12,7 @@ let
 in
 {
   options.programs.mochi-shell = {
-    enable = lib.mkEnableOption "mochi-shell, a bouncy Material 3 shell for Hyprland";
+    enable = lib.mkEnableOption "mochi-shell, a bouncy Material 3 shell for Hyprland, Niri and Sway";
 
     package = lib.mkOption {
       type = lib.types.package;
@@ -59,7 +59,7 @@ in
       default = false;
       description = ''
         Run mochi-shell as a systemd user service bound to graphical-session.target.
-        Leave this off if you start it from your Hyprland config instead.
+        Leave this off if you start it from your compositor's config instead.
       '';
     };
   };

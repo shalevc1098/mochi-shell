@@ -1,5 +1,5 @@
 {
-  description = "mochi-shell: a soft, bouncy Material 3 desktop shell for Hyprland, built on Quickshell";
+  description = "mochi-shell: a soft, bouncy Material 3 desktop shell for Hyprland, Niri and Sway, built on Quickshell";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";

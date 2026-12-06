@@ -5,7 +5,7 @@
 <h1 align="center">mochi</h1>
 
 <p align="center">
-  A soft, bouncy Material 3 desktop shell for Hyprland, built on <a href="https://quickshell.org">Quickshell</a>.<br>
+  A soft, bouncy Material 3 desktop shell for Hyprland (Niri and Sway too), built on <a href="https://quickshell.org">Quickshell</a>.<br>
   Colors come from your wallpaper, and everything springs into place.
 </p>
 
@@ -18,6 +18,7 @@
 
 <p align="center">
   <img alt="Hyprland" src="https://img.shields.io/badge/Hyprland-Lua%20or%20classic-58e1ff?style=flat-square">
+  <img alt="Niri and Sway" src="https://img.shields.io/badge/Niri%20%7C%20Sway-supported-c9a7f5?style=flat-square">
   <img alt="Quickshell" src="https://img.shields.io/badge/Quickshell-0.3-8bd6b5?style=flat-square">
   <img alt="NixOS" src="https://img.shields.io/badge/NixOS-flake%20%2B%20home--manager-5277c3?style=flat-square&logo=nixos&logoColor=white">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-a7f2d1?style=flat-square">
@@ -129,6 +130,8 @@
 - **Other apps match the shell**: GTK 3 / 4 (libadwaita), Qt (qt5ct / qt6ct), kitty, foot,
   Alacritty and Ghostty get color files to include, plus your own templates.
 - **One knob for motion**: `animation.bounce` goes from calm to jelly, `animation.speed` scales it all.
+- **Hyprland, Niri and Sway**: the everyday parts work on all three; blur, the window overview,
+  the dock and Alt + Tab need Hyprland ([more](#niri-and-sway)).
 
 ## Install (flake + home-manager)
 
@@ -143,7 +146,7 @@ mochi-shell = {
 # home-manager module
 imports = [ inputs.mochi-shell.homeManagerModules.default ];
 programs.mochi-shell.enable = true;
-# programs.mochi-shell.systemd.enable = true; # or start it from Hyprland (below)
+# programs.mochi-shell.systemd.enable = true; # or start it from your compositor's config (below)
 # programs.mochi-shell.ocrLanguages = [ "eng" "deu" ]; # what the screen tools read (default English)
 ```
 
@@ -218,11 +221,28 @@ screen first with `mochi ipc call lock preview`, which doesn't lock anything.
 
 mochi is made for Hyprland, but it runs under Niri and Sway (or i3) too: the bar's workspaces
 and window title, launching apps, logging out and turning the screens off follow whichever one
-you run (Niri through `niri msg --json event-stream`, Sway through its IPC). Start it from
-their config (`spawn-at-startup "mochi"` / `exec mochi`) and bind keys to the same
-`mochi ipc call ...` commands. Hyprland-only parts stay Hyprland-only: blur, the window
-overview, the keybind cheatsheet, the key mode, the keyboard layout pill, monitor settings and
-the taskbar, dock and window switcher (they read Hyprland's window list).
+you run (Niri through `niri msg --json event-stream`, Sway through its IPC). Start it and bind
+keys to the same `mochi ipc call ...` commands in their config:
+
+```kdl
+// Niri (~/.config/niri/config.kdl)
+spawn-at-startup "mochi"
+binds {
+    Mod+Space { spawn "mochi" "ipc" "call" "launcher" "toggle"; }
+    Mod+N { spawn "mochi" "ipc" "call" "panel" "toggle" "control"; }
+}
+```
+
+```
+# Sway (~/.config/sway/config)
+exec mochi
+bindsym $mod+space exec mochi ipc call launcher toggle
+bindsym $mod+n exec mochi ipc call panel toggle control
+```
+
+Hyprland-only parts stay Hyprland-only: blur, the window overview, the keybind cheatsheet, the
+key mode, the keyboard layout pill, monitor settings and the taskbar, dock and window switcher
+(they read Hyprland's window list).
 
 ## Configure
 

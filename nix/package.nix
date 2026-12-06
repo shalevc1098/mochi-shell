@@ -60,7 +60,7 @@ stdenvNoCC.mkDerivation {
   passthru.fonts = [ material-symbols ];
 
   meta = {
-    description = "A soft, bouncy Material 3 desktop shell for Hyprland";
+    description = "A soft, bouncy Material 3 desktop shell for Hyprland, Niri and Sway";
     mainProgram = "mochi";
     license = lib.licenses.mit;
     homepage = "https://github.com/shalevc1098/mochi-shell";
