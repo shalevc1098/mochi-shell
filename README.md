@@ -53,8 +53,9 @@
     `:` emoji and symbols (Enter copies), `/` files and folders, `?` web search.
   - **Control center**: quick actions (area / screen / annotated screenshots, color picker,
     text from the screen, screen recording, wallpaper), volume and mic with device pickers and per-app volume,
-    monitor brightness over DDC, Wi-Fi, Bluetooth, do not disturb, keep awake, night light,
-    dark theme, power mode, media.
+    monitor brightness over DDC, Wi-Fi, Bluetooth, Tailscale, do not disturb, keep awake, night light,
+    dark theme, power mode, media. The pencil arranges the tiles: drag to move, drag an edge to
+    make one a quarter to all of the width (a quarter shows just the icon), hide and add them back.
   - **Notifications** (click the bell): history with do not disturb and "clear all".
   - **Window switcher** (Alt + Tab): live window previews (or icons), most recent first; let go
     of Alt to switch.
@@ -115,8 +116,10 @@
 - **Screen recording** of an area you pick or the whole screen, with a timer on the bar.
 - **Replay buffer** (opt-in, gpu-screen-recorder): keeps the last 30 s (or however long you like)
   in memory and saves them when you press your key, like ShadowPlay.
-- **VPN**: NetworkManager VPNs and WireGuard (and Tailscale if you want) in the control center
-  and the bar.
+- **VPN**: NetworkManager VPNs and WireGuard in the control center and the bar.
+- **Tailscale**: a control center tile that switches it on and off, with a page for the exit node
+  (and LAN access through it) and the tailnet's devices, online or all; tap one to copy its address.
+  Switching needs you to be Tailscale's operator (`sudo tailscale set --operator=$USER`).
 - **Privacy chip** while the mic, camera or screen share is in use, or a recording runs (hover it to see which app).
 - **Popups** for volume, mic, brightness, Caps / Num Lock, the keyboard layout, and switching
   Wi-Fi, Bluetooth, keep awake, night light, power mode or do not disturb on and off.
@@ -269,6 +272,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `theme.wallpaperFile` | file containing the current wallpaper path (else `awww`/`swww query` is used) |
 | `animation.bounce` | 0 = no overshoot, 1 = Material 3 Expressive, 2+ = jelly; drives every bounce: panels, the workspace pill, bar islands, tiles, the dock's launch hop, the ringing bell, the lock screen's shake |
 | `animation.speed` | multiplies animation speed |
+| `animation.overshoot` | px: the farthest anything swings past where it stops; a long move gets a smaller bounce instead of a bigger, faster one |
 | `bar.style` / `bar.position` / `bar.height` / `bar.margin` | `islands` `floating` `solid` / `top` `bottom` `left` `right` (left / right: a bar down the side, modules stacked) / px / gap to the screen edge |
 | `bar.left` / `bar.center` / `bar.right` | modules: `launcher` `workspaces` `window` `clock` `media` `tray` `system` `keyboard` `clipboard` `caffeine` `status` `power` |
 | `bar.radius` / `bar.padding` / `bar.spacing` / `bar.chipInset` | corner radius (-1 = fully round), island padding, gap between modules, pill inset |
@@ -338,8 +342,8 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `automation.hooks` | commands on events (`startup`, `lock`, `unlock`, `wallpaper`, `colors`, `theme`, `battery`, `plugged`, `batteryLow`, `monitorAdded`, `monitorRemoved`, `workspace`, `dnd`), with `$MOCHI_EVENT` and `$MOCHI_VALUE` set |
 | `automation.batteryLow` | percent under which the `batteryLow` hook fires |
 | `desktop.enabled` / `desktop.grid` | desktop widgets on or off / snap step while arranging (px) |
-| `desktop.widgets` | placed widgets: `{ id, type, screen, x, y, scale, ...options }`; types `clock` (`style`: `stacked` `digital` `metro` `words` with `background` `solid`/`transparent`; dials `analog` (scallop, `date: true` adds the weekday and date on the rim) `numeral` `day` `clover` `dots`, with `seconds`), `glance`, `weather`, `calendar`, `media`, `sysmon`, `photo` (`dir`, `minutes`, `shape`: `rounded` `circle` `arch` `pill` `clover`), `note` (`text`), `todo`, `countdown` (`title`, `date`), `visualizer`. Easier from Settings > Look or "Arrange" |
-| `vpn.tailscale` | list Tailscale next to NetworkManager VPNs |
+| `desktop.widgets` | placed widgets: `{ id, type, screen, x, y, scale, ...options }`; types `clock` (`style`: `stacked` `digital` `metro` `words` with `background` `solid`/`transparent`, stacked and digital with `shape` `pill`/`rounded`; dials `analog` (scallop, `date: true` adds the weekday and date on the rim) `numeral` `day` `clover` `dots`, with `seconds`), `glance`, `weather`, `calendar`, `media`, `sysmon`, `photo` (`dir`, `minutes`, `shape`: `rounded` `circle` `arch` `pill` `clover`), `note` (`text`), `todo`, `countdown` (`title`, `date`), `visualizer`. Each can set its own colors: `accent` (`primary` `secondary` `tertiary` or a `#rrggbb`; a note's paper), `cardColor` (`bar`, the default: the bar's color and opacity; `dark` `tinted` `neutral`) and `opacity` (0.1-1) for the card behind it. Easier from Settings > Look or "Arrange" |
+| `controlCenter.tiles` | the control center's tiles in order, each `{ id, size }` (`size` 1-4 quarters of the width; 1 shows just the icon, right-click opens its page); ids `network` `vpn` `tailscale` `bluetooth` `dnd` `awake` `nightLight` `darkTheme` `power`, the ones left out hidden. Easier with the panel's pencil button |
 
 ## Profiles
 

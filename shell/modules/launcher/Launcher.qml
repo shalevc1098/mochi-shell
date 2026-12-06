@@ -107,10 +107,8 @@ Popout {
         input.forceActiveFocus();
     }
 
-    Behavior on contentHeight {
-        Anim {
-            kind: "fast"
-        }
+    Spring on contentHeight {
+        kind: "fast"
     }
 
     Item {
@@ -216,10 +214,8 @@ Popout {
                 radius: Style.radiusLg
                 color: Colors.selected
 
-                Behavior on y {
-                    Anim {
-                        kind: "fast"
-                    }
+                Spring on y {
+                    kind: "fast"
                 }
             }
 

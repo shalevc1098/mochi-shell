@@ -12,6 +12,12 @@ WCard {
     id: root
 
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
+
+    color: root.look.card
+
     readonly property int shownMax: 8
 
     Item {
@@ -21,7 +27,7 @@ WCard {
         MText {
             anchors.verticalCenter: parent.verticalCenter
             text: "To-do"
-            color: Colors.primary
+            color: root.look.accent
             font.pixelSize: Style.textLg
             font.weight: Font.DemiBold
 
@@ -71,14 +77,14 @@ WCard {
                 width: 22
                 height: 22
                 radius: 11
-                color: Colors.alpha(Colors.primary, 0)
+                color: Colors.alpha(root.look.accent, 0)
                 border.width: 2
                 border.color: Colors.outline
 
                 StateLayer {
                     anchors.margins: -5
                     radius: 16
-                    color: Colors.primary
+                    color: root.look.accent
                     onClicked: Notes.toggleTodo(row.modelData.id)
                 }
             }

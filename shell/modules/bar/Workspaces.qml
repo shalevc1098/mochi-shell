@@ -131,10 +131,8 @@ Item {
     // snapping along with the strip's end
     property real stripWidth: count * slot
 
-    Behavior on stripWidth {
-        Anim {
-            kind: "fast"
-        }
+    Spring on stripWidth {
+        kind: "fast"
     }
 
     readonly property bool vertical: bar.vertical
@@ -159,6 +157,7 @@ Item {
             if (animate) {
                 slide.stop();
                 slide.from = (s - start) * slot;
+                slide.distance = Math.abs(slide.from);
                 slide.start();
             }
             start = s;
@@ -279,15 +278,11 @@ Item {
                                 kind: "fast"
                             }
                         }
-                        Behavior on x {
-                            Anim {
-                                kind: "fast"
-                            }
+                        Spring on x {
+                            kind: "fast"
                         }
-                        Behavior on width {
-                            Anim {
-                                kind: "fast"
-                            }
+                        Spring on width {
+                            kind: "fast"
                         }
                         Behavior on topLeftRadius {
                             Anim {

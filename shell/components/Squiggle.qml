@@ -108,10 +108,8 @@ Item {
         radius: 2
         color: root.color
 
-        Behavior on height {
-            Anim {
-                kind: "fast"
-            }
+        Spring on height {
+            kind: "fast"
         }
     }
 

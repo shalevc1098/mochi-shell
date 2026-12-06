@@ -119,10 +119,8 @@ Item {
                                 radius: 1.5
                                 color: app.focusedIndex >= 0 ? Colors.primary : Colors.surfaceVariantContent
 
-                                Behavior on width {
-                                    Anim {
-                                        kind: "fast"
-                                    }
+                                Spring on width {
+                                    kind: "fast"
                                 }
                             }
                         }

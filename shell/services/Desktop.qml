@@ -262,6 +262,19 @@ Singleton {
         return w.type === "glance" || (w.type === "clock" && !dialStyles.includes(w.style ?? "stacked") && !solid(w));
     }
 
+    // which of a widget's own colors mean something for it (Settings shows just those): the card
+    // behind it, and the accent its numbers, hands and highlights take
+    function hasCard(w: var): bool {
+        if (w.type === "clock")
+            return dialStyles.includes(w.style ?? "stacked") || solid(w);
+        if (w.type === "photo")
+            return w.shape === "clover";
+        return ["weather", "calendar", "media", "sysmon", "todo", "countdown", "note"].includes(w.type);
+    }
+    function hasAccent(w: var): bool {
+        return w.type !== "photo" && !String(w.type ?? "").startsWith("plugin:");
+    }
+
     function list(): var {
         return (Config.desktop.widgets ?? []).map(w => Object.assign({}, w));
     }
@@ -291,7 +304,16 @@ Singleton {
 
     function update(id: string, changes: var): void {
         record(`${id}:${Object.keys(changes).sort().join(",")}`);
-        Config.desktop.widgets = list().map(w => w.id === id ? Object.assign(w, changes) : w);
+        // a change to undefined takes the key away (it was saved as null)
+        Config.desktop.widgets = list().map(w => {
+            if (w.id !== id)
+                return w;
+            Object.assign(w, changes);
+            for (const k in changes)
+                if (changes[k] === undefined)
+                    delete w[k];
+            return w;
+        });
     }
 
     function remove(id: string): void {

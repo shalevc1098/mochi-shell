@@ -11,6 +11,12 @@ WCard {
     id: root
 
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
+
+    color: root.look.card
+
     readonly property var labels: ["CPU", "Memory", SysStats.hasGpu ? "GPU" : "Disk"]
 
     function read(): var {
@@ -113,7 +119,7 @@ WCard {
                         }
 
                         ShapePath {
-                            strokeColor: ring.level > 0.9 ? Colors.error : Colors.primary
+                            strokeColor: ring.level > 0.9 ? Colors.error : root.look.accent
                             strokeWidth: 10
                             fillColor: "transparent"
                             capStyle: ShapePath.RoundCap

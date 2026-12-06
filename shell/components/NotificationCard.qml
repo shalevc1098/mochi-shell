@@ -29,6 +29,7 @@ Item {
             fly.to = card.x > 0 ? width * 1.15 : -width * 1.15;
             fly.start();
         } else {
+            back.distance = Math.abs(card.x);
             back.start();
         }
     }
@@ -366,10 +367,8 @@ Item {
             }
         }
 
-        Behavior on height {
-            Anim {
-                kind: "fast"
-            }
+        Spring on height {
+            kind: "fast"
         }
     }
 }

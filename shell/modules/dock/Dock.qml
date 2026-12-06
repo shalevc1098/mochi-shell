@@ -142,10 +142,8 @@ Variants {
 
                 y: win.shown ? 0 : win.body + Style.space(Config.dock.margin) * 2
 
-                Behavior on y {
-                    Anim {
-                        kind: win.shown ? "spatial" : "exit"
-                    }
+                Spring on y {
+                    kind: win.shown ? "spatial" : "exit"
                 }
             }
 
@@ -195,10 +193,8 @@ Variants {
                         width: win.icon * (1 + 0.45 * mag)
                         height: win.icon
 
-                        Behavior on width {
-                            Anim {
-                                kind: "fast"
-                            }
+                        Spring on width {
+                            kind: "fast"
                         }
 
                         onRunningChanged: if (running)
@@ -262,10 +258,8 @@ Variants {
                                     radius: 2
                                     color: app.focused ? Colors.primary : Colors.surfaceVariantContent
 
-                                    Behavior on width {
-                                        Anim {
-                                            kind: "fast"
-                                        }
+                                    Spring on width {
+                                        kind: "fast"
                                     }
                                 }
                             }

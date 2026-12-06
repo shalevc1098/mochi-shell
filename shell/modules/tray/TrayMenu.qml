@@ -23,10 +23,8 @@ Popout {
 
     onOpened: stack = []
 
-    Behavior on contentHeight {
-        Anim {
-            kind: "fast"
-        }
+    Spring on contentHeight {
+        kind: "fast"
     }
 
     QsMenuOpener {

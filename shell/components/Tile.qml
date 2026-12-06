@@ -1,7 +1,8 @@
 import QtQuick
 import qs.theme
 
-// Quick settings toggle. Pill-shaped when off, morphs into a rounded square when on.
+// Quick settings toggle. Pill-shaped when off, morphs into a rounded square when on. `compact`
+// shows just the icon; a right click opens the tile's page, the only way in when it's compact.
 Rectangle {
     id: root
 
@@ -10,6 +11,7 @@ Rectangle {
     property string sublabel
     property bool active: false
     property bool hasMenu: false
+    property bool compact: false
 
     readonly property bool hot: Colors.crisp && area.containsMouse && !active
     readonly property color contentColor: active ? Colors.primaryContent : hot ? Colors.hoverContent : Colors.surfaceContent
@@ -30,16 +32,22 @@ Rectangle {
 
         color: root.contentColor
         hoverOpacity: Colors.crisp ? 0 : 0.08
-        onClicked: root.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) {
+                if (root.hasMenu)
+                    root.menuClicked();
+            } else {
+                root.clicked();
+            }
+        }
     }
 
     // the squish is for the tile's shape: its icon and text stay at full size (scaled ones blur)
     Row {
         scale: 1 / root.scale
-        anchors.left: parent.left
-        anchors.leftMargin: Style.gapMd
-        anchors.right: menu.visible ? menu.left : parent.right
-        anchors.rightMargin: Style.gapSm
+        x: root.compact ? Math.round((root.width - width) / 2) : Style.gapMd
+        width: root.compact ? implicitWidth : (menu.visible ? menu.x : root.width) - Style.gapSm - Style.gapMd
         anchors.verticalCenter: parent.verticalCenter
         spacing: Style.tileGap
 
@@ -52,6 +60,7 @@ Rectangle {
         }
 
         Column {
+            visible: !root.compact
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 24 - Style.gapMd
 
@@ -84,7 +93,7 @@ Rectangle {
             xScale: 1 / root.scale
             yScale: 1 / root.scale
         }
-        visible: root.hasMenu
+        visible: root.hasMenu && !root.compact
         anchors.right: parent.right
         anchors.rightMargin: Style.gapSm
         anchors.verticalCenter: parent.verticalCenter

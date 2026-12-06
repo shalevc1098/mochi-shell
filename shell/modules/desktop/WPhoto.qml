@@ -12,6 +12,9 @@ Item {
     id: root
 
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
     readonly property string dir: Colors.expand(widget.dir || "~/Pictures")
     readonly property string shape: widget.shape ?? "rounded"
     readonly property real size: 300
@@ -93,7 +96,7 @@ Item {
         topRightRadius: root.shape === "arch" ? width / 2 : radius
         bottomLeftRadius: root.shape === "arch" ? Style.radiusXl : radius
         bottomRightRadius: root.shape === "arch" ? Style.radiusXl : radius
-        color: root.shape === "clover" ? Colors.widget : Colors.alpha(Colors.panel, 0.6)
+        color: root.shape === "clover" ? root.look.card : Colors.alpha(Colors.panel, 0.6)
         layer.enabled: root.shape === "clover"
         layer.effect: MultiEffect {
             maskEnabled: true

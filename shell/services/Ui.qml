@@ -20,7 +20,8 @@ Singleton {
     property string settingsPage: "" // page the settings panel opens on
     property string settingsQuery: "" // a search to show when Settings opens
     property string systemSort: "cpu" // what the system popout sorts processes by
-    property string controlPage: "" // "" | wifi | bluetooth | output | input
+    property string controlPage: "" // "" | wifi | bluetooth | vpn | tailscale | output | input
+    property bool controlEditing: false // arranging the control center's tiles
     property string clockPage: "timers" // the clock panel's tab: alarms | timers | stopwatch
     property string notesPage: "todo" // the notes panel's tab: todo | notes
     property bool keepAwake: false

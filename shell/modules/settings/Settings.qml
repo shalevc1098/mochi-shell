@@ -325,7 +325,7 @@ Popout {
             icon: "tune",
             parent: "",
             group: "System",
-            hint: "Tools, VPN, start over",
+            hint: "Tools, control center, start over",
             aliases: [],
             advanced: false
         }
@@ -2475,6 +2475,21 @@ Popout {
                         decimals: 2
                         suffix: "×"
                         onMoved: v => Config.animation.speed = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Longest bounce"
+                    description: "The farthest anything swings past where it stops, so long moves don't fling"
+                    keys: ["animation.overshoot"]
+
+                    Stepper {
+                        value: Config.animation.overshoot
+                        from: 0
+                        to: 100
+                        step: 1
+                        suffix: " px"
+                        onMoved: v => Config.animation.overshoot = v
                     }
                 }
             }
@@ -7457,17 +7472,22 @@ Popout {
 
             Section {
                 width: parent.width
-                title: "VPN"
-                icon: "vpn_lock"
+                title: "Control center"
+                icon: "toggle_on"
 
                 SettingRow {
-                    label: "Include Tailscale"
-                    description: "Show Tailscale next to NetworkManager VPNs (switching it needs tailscale's operator permission)"
-                    keys: ["vpn.tailscale"]
+                    label: "Tiles"
+                    description: "Which quick settings show, in what order and how wide: arrange them in the panel"
+                    keys: ["controlCenter.tiles"]
 
-                    MSwitch {
-                        checked: Config.vpn.tailscale
-                        onToggled: Config.vpn.tailscale = !Config.vpn.tailscale
+                    MButton {
+                        text: "Arrange"
+                        icon: "edit"
+                        variant: "tonal"
+                        onClicked: {
+                            Ui.open("control", Ui.screen, undefined);
+                            Ui.controlEditing = true;
+                        }
                     }
                 }
             }

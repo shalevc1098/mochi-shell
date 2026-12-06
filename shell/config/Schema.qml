@@ -80,6 +80,7 @@ JsonAdapter {
         property bool enabled: true
         property real speed: 1.0    // > 1 is faster
         property real bounce: 1.2   // 0 = no overshoot, 1 = Material 3 Expressive, 2 = jelly
+        property int overshoot: 12  // px: the farthest a long move swings past where it stops
         // how long each kind of motion takes (ms at speed 1)
         property JsonObject timing: JsonObject {
             property int fast: 380          // hover, toggles, small things
@@ -351,8 +352,47 @@ JsonAdapter {
             }
         ]
     }
-    property JsonObject vpn: JsonObject {
-        property bool tailscale: false      // list Tailscale next to NetworkManager VPNs
+    // The control center's quick-settings tiles, in order: each `size` quarters of the panel wide
+    // (1 = just the icon). Tiles left out are hidden; arranged from the panel's pencil button.
+    property JsonObject controlCenter: JsonObject {
+        property var tiles: [
+            {
+                id: "network",
+                size: 2
+            },
+            {
+                id: "vpn",
+                size: 2
+            },
+            {
+                id: "tailscale",
+                size: 2
+            },
+            {
+                id: "bluetooth",
+                size: 2
+            },
+            {
+                id: "dnd",
+                size: 2
+            },
+            {
+                id: "awake",
+                size: 2
+            },
+            {
+                id: "nightLight",
+                size: 2
+            },
+            {
+                id: "darkTheme",
+                size: 2
+            },
+            {
+                id: "power",
+                size: 2
+            }
+        ]
     }
     property JsonObject dock: JsonObject {
         property bool enabled: false

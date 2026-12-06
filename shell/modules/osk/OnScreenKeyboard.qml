@@ -126,10 +126,8 @@ Scope {
                 property bool shown: false
                 Component.onCompleted: shown = true
 
-                Behavior on y {
-                    Anim {
-                        kind: Osk.open ? "spatial" : "close"
-                    }
+                Spring on y {
+                    kind: Osk.open ? "spatial" : "close"
                 }
 
                 Repeater {

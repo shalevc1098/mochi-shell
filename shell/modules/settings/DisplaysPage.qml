@@ -280,15 +280,11 @@ Column {
                     border.color: picked ? Colors.primary : Colors.outlineVariant
                     z: drag.active ? 2 : 1
 
-                    Behavior on x {
-                        Anim {
-                            kind: drag.active ? "effectFast" : "fast"
-                        }
+                    Spring on x {
+                        kind: drag.active ? "effectFast" : "fast"
                     }
-                    Behavior on y {
-                        Anim {
-                            kind: drag.active ? "effectFast" : "fast"
-                        }
+                    Spring on y {
+                        kind: drag.active ? "effectFast" : "fast"
                     }
 
                     Column {

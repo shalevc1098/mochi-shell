@@ -13,6 +13,8 @@ Singleton {
     readonly property bool enabled: Config.animation.enabled
     readonly property real speed: Math.max(0.1, Config.animation.speed)
     readonly property real bounce: Math.max(0, Config.animation.bounce)
+    // the farthest a move may swing past where it stops, in px (see curveFor)
+    readonly property real overshoot: Math.max(0, Config.animation.overshoot)
     // How far hand-made shakes and hops swing (the dock's launch hop, the ringing bell, the lock
     // screen's wrong-password shake): 1 at the default bounciness, calmer below, wilder above.
     readonly property real sway: 0.4 + 0.5 * bounce
@@ -73,6 +75,40 @@ Singleton {
         default:
             return normal;
         }
+    }
+
+    // `curve(kind)` with a smaller bounce where it's needed for a move of `distance` px to swing
+    // at most `room` px past its end. A spring's overshoot grows with the distance: in the same few
+    // hundred ms a long move flew far past its target and snapped back fast while a short one
+    // barely bounced (the workspace pill caps its own spring the same way). A spring curve
+    // [x1, 1 + a, x2, 1] peaks 4a³ / (3a + 1)² past its target, whatever x1 and x2 are.
+    function curveFor(kind: string, distance: real, room: real): list<real> {
+        const c = curve(kind);
+        const a = c[1] - 1;
+        if (a <= 0 || c[3] !== 1 || !(distance > 0) || !(room > 0))
+            return c;
+        const most = room / distance;
+        if (springPeak(a) <= most)
+            return c;
+        let lo = 0;
+        let hi = a;
+        for (let i = 0; i < 16; i++) {
+            const mid = (lo + hi) / 2;
+            if (springPeak(mid) > most)
+                hi = mid;
+            else
+                lo = mid;
+        }
+        return [c[0], 1 + lo, c[2], c[3], 1, 1];
+    }
+
+    function springPeak(a: real): real {
+        return a > 0 ? 4 * a * a * a / ((3 * a + 1) * (3 * a + 1)) : 0;
+    }
+    // how far past its end a kind of motion swings, as a share of the distance
+    function peak(kind: string): real {
+        const c = curve(kind);
+        return c[3] === 1 ? springPeak(c[1] - 1) : 0;
     }
 
     function curve(kind: string): list<real> {

@@ -84,6 +84,6 @@ Rectangle {
         icon: root.trailing
         visible: root.trailing !== ""
         size: 18
-        color: Colors.surfaceVariantContent
+        color: root.selected ? Colors.selectedContent : Colors.surfaceVariantContent
     }
 }

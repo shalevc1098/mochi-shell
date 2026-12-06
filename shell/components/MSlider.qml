@@ -32,11 +32,10 @@ Item {
     implicitWidth: 240
     implicitHeight: 44
 
-    Behavior on shown {
+    Spring on shown {
         enabled: !root.dragging
-        Anim {
-            kind: "fast"
-        }
+        kind: "fast"
+        unit: root.width - root.handleWidth
     }
 
     // active part

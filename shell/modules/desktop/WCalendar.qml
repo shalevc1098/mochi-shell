@@ -10,6 +10,12 @@ WCard {
     id: root
 
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
+
+    color: root.look.card
+
     readonly property date today: Time.now
     readonly property int weekStart: Qt.locale().firstDayOfWeek % 7
     readonly property var days: {
@@ -24,7 +30,7 @@ WCard {
 
     MText {
         text: Qt.formatDate(root.today, "MMMM yyyy")
-        color: Colors.primary
+        color: root.look.accent
         font.pixelSize: Style.textXl
         font.weight: Font.DemiBold
     }
@@ -62,12 +68,12 @@ WCard {
                 width: 40
                 height: 36
                 radius: height / 2
-                color: isToday ? Colors.primary : "transparent"
+                color: isToday ? root.look.accent : "transparent"
 
                 MText {
                     anchors.centerIn: parent
                     text: day.modelData.getDate()
-                    color: day.isToday ? Colors.primaryContent : day.inMonth ? Colors.surfaceContent : Colors.outline
+                    color: day.isToday ? root.look.accentContent : day.inMonth ? Colors.surfaceContent : Colors.outline
                     font.pixelSize: Style.textMd
                     font.weight: day.isToday ? Font.Bold : Font.Normal
                 }

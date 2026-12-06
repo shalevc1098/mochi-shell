@@ -139,29 +139,21 @@ Variants {
             width: win.sel.width
             height: win.sel.height
 
-            Behavior on x {
+            Spring on x {
                 enabled: !win.dragging && !win.done
-                Anim {
-                    kind: "fast"
-                }
+                kind: "fast"
             }
-            Behavior on y {
+            Spring on y {
                 enabled: !win.dragging && !win.done
-                Anim {
-                    kind: "fast"
-                }
+                kind: "fast"
             }
-            Behavior on width {
+            Spring on width {
                 enabled: !win.dragging && !win.done
-                Anim {
-                    kind: "fast"
-                }
+                kind: "fast"
             }
-            Behavior on height {
+            Spring on height {
                 enabled: !win.dragging && !win.done
-                Anim {
-                    kind: "fast"
-                }
+                kind: "fast"
             }
         }
 
@@ -265,10 +257,8 @@ Variants {
             border.width: Colors.lineWidth
             border.color: Colors.line
 
-            Behavior on y {
-                Anim {
-                    kind: "spatial"
-                }
+            Spring on y {
+                kind: "spatial"
             }
 
             Row {

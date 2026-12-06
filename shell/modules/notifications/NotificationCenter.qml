@@ -44,10 +44,8 @@ Popout {
     contentWidth: Config.notifications.panelWidth
     contentHeight: pad * 2 + header + Style.gapSm + listHeight
 
-    Behavior on contentHeight {
-        Anim {
-            kind: "fast"
-        }
+    Spring on contentHeight {
+        kind: "fast"
     }
 
     Item {

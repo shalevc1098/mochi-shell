@@ -475,33 +475,21 @@ Popout {
                                     }
                                 }
                                 // glide to the new spot when the layout changes
-                                Behavior on x {
+                                Spring on x {
                                     enabled: root.glide
-
-                                    Anim {
-                                        kind: "fast"
-                                    }
+                                    kind: "fast"
                                 }
-                                Behavior on y {
+                                Spring on y {
                                     enabled: root.glide
-
-                                    Anim {
-                                        kind: "fast"
-                                    }
+                                    kind: "fast"
                                 }
-                                Behavior on width {
+                                Spring on width {
                                     enabled: root.glide
-
-                                    Anim {
-                                        kind: "fast"
-                                    }
+                                    kind: "fast"
                                 }
-                                Behavior on height {
+                                Spring on height {
                                     enabled: root.glide
-
-                                    Anim {
-                                        kind: "fast"
-                                    }
+                                    kind: "fast"
                                 }
 
                                 HoverHandler {

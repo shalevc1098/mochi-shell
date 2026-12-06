@@ -80,6 +80,7 @@ PanelWindow {
                     property: "x"
                     from: list.width * 0.6
                     to: 0
+                    distance: list.width * 0.6
                     kind: "spatial"
                 }
                 Anim {

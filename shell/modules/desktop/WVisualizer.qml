@@ -11,6 +11,9 @@ Item {
     id: root
 
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
     property bool editing: false
     readonly property int count: Math.max(1, Visualizer.values.length || Visualizer.bars)
 
@@ -35,7 +38,7 @@ Item {
                 width: (root.width - (root.count - 1) * 6) / root.count
                 height: Math.max(width, (Visualizer.values[index] ?? 0) * root.height)
                 radius: width / 2
-                color: index % 2 === 0 ? Colors.primary : Colors.tertiary
+                color: index % 2 === 0 ? root.look.accent : Colors.tertiary
 
                 Behavior on height {
                     Anim {

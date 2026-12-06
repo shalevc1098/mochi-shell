@@ -143,6 +143,25 @@ Column {
                     })
                 }
 
+                // the card's shape: Google's pill or a rounded rectangle
+                Choice {
+                    visible: card.modelData.type === "clock" && ["stacked", "digital"].includes(card.modelData.style ?? "stacked") && Desktop.solid(card.modelData)
+                    value: card.modelData.shape ?? "pill"
+                    options: [
+                        {
+                            value: "pill",
+                            label: "Pill"
+                        },
+                        {
+                            value: "rounded",
+                            label: "Rounded"
+                        }
+                    ]
+                    onPicked: v => Desktop.update(card.modelData.id, {
+                        shape: v
+                    })
+                }
+
                 Item {
                     visible: card.modelData.type === "clock" && Desktop.dialStyles.includes(card.modelData.style ?? "stacked")
                     width: parent.width
@@ -303,6 +322,148 @@ Column {
                                 Desktop.update(card.modelData.id, changes);
                             }
                         }
+                    }
+                }
+
+                // its own colors (the sticky note's paper is its accent)
+                Item {
+                    visible: Desktop.hasAccent(card.modelData)
+                    width: parent.width
+                    height: 36
+
+                    MText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: card.modelData.type === "note" ? "Paper" : "Accent"
+                        color: Colors.surfaceVariantContent
+                        font.pixelSize: Style.textSm
+                    }
+                    Choice {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        value: String(card.modelData.accent ?? "").startsWith("#") ? "custom" : card.modelData.accent || (card.modelData.type === "note" ? "tertiary" : "primary")
+                        options: [
+                            {
+                                value: "primary",
+                                label: "Primary"
+                            },
+                            {
+                                value: "secondary",
+                                label: "Secondary"
+                            },
+                            {
+                                value: "tertiary",
+                                label: "Tertiary"
+                            },
+                            {
+                                value: "custom",
+                                label: "Custom"
+                            }
+                        ]
+                        // a custom color starts from the one it had
+                        onPicked: v => Desktop.update(card.modelData.id, {
+                            accent: v === "custom" ? String(Colors.primary) : v
+                        })
+                    }
+                }
+
+                Row {
+                    visible: String(card.modelData.accent ?? "").startsWith("#")
+                    width: parent.width
+                    spacing: Style.gapSm
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 4
+                        width: 28
+                        height: 28
+                        radius: 14
+                        color: /^#[0-9a-fA-F]{6}$/.test(card.modelData.accent ?? "") ? card.modelData.accent : "transparent"
+                        border.width: 1
+                        border.color: Colors.outlineVariant
+                    }
+                    Field {
+                        width: parent.width - 28 - Style.gapSm
+                        widget: card.modelData
+                        key: "accent"
+                        label: "Color (#rrggbb)"
+                        placeholder: "#a8c7fa"
+                    }
+                }
+
+                Item {
+                    visible: Desktop.hasCard(card.modelData) && card.modelData.type !== "note"
+                    width: parent.width
+                    height: 36
+
+                    MText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Background"
+                        color: Colors.surfaceVariantContent
+                        font.pixelSize: Style.textSm
+                    }
+                    Choice {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        value: card.modelData.cardColor ?? (card.modelData.style === "dots" ? "neutral" : "bar")
+                        options: [
+                            {
+                                value: "bar",
+                                label: "Bar"
+                            },
+                            {
+                                value: "dark",
+                                label: "Dark"
+                            },
+                            {
+                                value: "tinted",
+                                label: "Tinted"
+                            },
+                            {
+                                value: "neutral",
+                                label: "Neutral"
+                            }
+                        ]
+                        // Bar means "match the bar": an opacity of the widget's own would keep it apart
+                        onPicked: v => Desktop.update(card.modelData.id, v === "bar" ? {
+                            cardColor: v,
+                            opacity: undefined
+                        } : {
+                            cardColor: v
+                        })
+                    }
+                }
+
+                Item {
+                    visible: Desktop.hasCard(card.modelData)
+                    width: parent.width
+                    height: 36
+
+                    MText {
+                        id: opacityLabel
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 60
+                        text: "Opacity"
+                        color: Colors.surfaceVariantContent
+                        font.pixelSize: Style.textSm
+                    }
+                    ValueSlider {
+                        anchors.left: opacityLabel.right
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        value: {
+                            const w = card.modelData;
+                            const kind = w.cardColor ?? (w.style === "dots" ? "neutral" : "bar");
+                            return Math.round((w.opacity ?? (kind === "bar" ? Config.bar.opacity : w.style === "dots" ? 0.85 : 1)) * 100);
+                        }
+                        from: 10
+                        to: 100
+                        step: 5
+                        decimals: 0
+                        suffix: "%"
+                        onMoved: v => Desktop.update(card.modelData.id, {
+                            opacity: Math.round(v) / 100
+                        })
                     }
                 }
 

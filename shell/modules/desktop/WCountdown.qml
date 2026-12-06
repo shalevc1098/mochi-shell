@@ -8,6 +8,12 @@ WCard {
     id: root
 
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
+
+    color: root.look.card
+
     readonly property date target: new Date(`${widget.date || "2027-01-01"}T00:00:00`)
     readonly property int days: {
         const today = Time.now;
@@ -17,7 +23,7 @@ WCard {
 
     RollText {
         text: isNaN(root.days) ? "?" : root.days === 0 ? "Today" : String(Math.abs(root.days))
-        color: Colors.primary
+        color: root.look.accent
         font.pixelSize: 72
         font.weight: Font.Black
         font.features: ({

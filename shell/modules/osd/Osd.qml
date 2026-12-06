@@ -245,10 +245,8 @@ PanelWindow {
 
             y: root.shown ? 0 : (root.atTop ? -24 : 24)
 
-            Behavior on y {
-                Anim {
-                    kind: root.shown ? "spatial" : "exit"
-                }
+            Spring on y {
+                kind: root.shown ? "spatial" : "exit"
             }
         }
 
@@ -340,10 +338,8 @@ PanelWindow {
                 color: Colors.primary
                 visible: pill.level > 0.001
 
-                Behavior on width {
-                    Anim {
-                        kind: "fast"
-                    }
+                Spring on width {
+                    kind: "fast"
                 }
             }
         }

@@ -53,7 +53,7 @@ if it's there.
   Notifs, Apps, Time, Session, SysStats, Kb, Clip, Wall, Weather, Binds, Tools, Brightness,
   Privacy, Lock, Procs, LockKeys, Visualizer, Idle, Polkit, Desktop, Timers, Agenda, Notes, Displays, Snip,
   Actions, Rules, Hooks, Plugins, Profiles, Switcher, ScreenTime, Replay, AppColors, Files,
-  Greeter, GreeterSync, Lyrics, Recognize, Osk, Ai, Wm).
+  Greeter, GreeterSync, Lyrics, Recognize, Osk, Ai, Wm, Tailscale).
 - `theme/Presets.js`: the ready-made themes (`theme.source: "preset"`) and the terminal colors
   (color0..15) derived for any palette. `services/AppColors.qml` writes the shell's colors for
   GTK / Qt / terminals and `theme.templates` into ~/.local/state/mochi-shell/colors.
@@ -65,11 +65,14 @@ if it's there.
   kept out of Hyprland's reserved space). Popups (`notifications/`, `osd/`) are
   their own Overlay-layer windows. `lock/` (session lock + preview), `corners/`, `dock/` too.
   `desktop/`: desktop widgets (`DesktopWidgets` window per monitor, `Frame` = placement/drag,
-  `W*.qml` = the widgets; catalog + edit state in `services/Desktop.qml`). `clock/`: the alarms /
-  timers / stopwatch panel and the ringing popup (state in `services/Timers.qml`, saved in
-  ~/.local/state/mochi-shell/clock.json). `notes/`: the to-do / notes panel (state in
-  `services/Notes.qml`, saved in ~/.local/state/mochi-shell/notes.json). `displays/`: the
-  Identify overlay (monitor settings: `services/Displays.qml` + `settings/DisplaysPage.qml`).
+  `W*.qml` = the widgets; catalog + edit state in `services/Desktop.qml`). A widget takes its accent
+  and card colors from its own `Look` (`root.look.accent*` / `root.look.card`), never
+  `Colors.primary*` / `Colors.widget`, so its per-widget `accent` / `cardColor` / `opacity` apply.
+  `clock/`: the alarms / timers / stopwatch panel and the ringing popup (state in
+  `services/Timers.qml`, saved in ~/.local/state/mochi-shell/clock.json). `notes/`: the to-do /
+  notes panel (state in `services/Notes.qml`, saved in ~/.local/state/mochi-shell/notes.json).
+  `displays/`: the Identify overlay (monitor settings: `services/Displays.qml` +
+  `settings/DisplaysPage.qml`).
   `snip/`: the screen tools (area picker = per-monitor still frame, result panel; logic in
   `services/Snip.qml`: tesseract OCR via `helpers/ocr.py`, Google Translate over XHR, Lens via a
   self-posting page). `switcher/`: Alt + Tab (MRU list in `services/Switcher.qml`; the panel
@@ -87,6 +90,11 @@ if it's there.
   use API version 2026-10-21 and `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`)
   for the models that support it; a refusal's partial answer is dropped, and a declined question
   isn't sent again with the next one.
+  `control/`: the control center; its tiles are `tiles.defs` in `ControlCenter.qml`, laid out
+  in `controlCenter.tiles` order on a four-column grid (the pencil drags, resizes and hides them;
+  a new tile needs an id in `tiles.ids`, `avail` and `defs`, and a line in the README row).
+  `services/Tailscale.qml` reads `tailscale status --json` only while the control center is open
+  (VPNs in `Vpn` are NetworkManager's only).
   `osk/`: the on-screen keyboard (state and key sending in `services/Osk.qml`: wtype, one run at
   a time, keys tapped meanwhile queued). Its window takes no keyboard focus; the panel overlay
   keeps its dim and clicks out of the keyboard's strip (`Osk.space`).
@@ -246,6 +254,13 @@ if it's there.
 - `Motion` springs overshoot once and glide back; never let a curve dip short of its target
   after the overshoot (on small things that second swing reads as a wiggle). The workspace pill
   drives both its ends from one spring (`Workspaces.qml`) so it lands as a whole.
+- A spring's overshoot grows with the distance: in the same few hundred ms a long move flew far
+  past its target and snapped back fast. Anything whose moves vary in length (positions, sizes,
+  scrolling, a slider's fill, a panel growing) uses `Spring on x { kind: "fast" }` instead of
+  `Behavior on x { Anim {} }`, or gives a standalone `Anim` its `distance` before it starts: the
+  bounce then stays within `animation.overshoot` px. Fixed small moves (scale, radius) keep `Anim`.
+  A panel scales its bounce from its size while it grows (`Popout.shaped`): its content can still
+  be sizing itself then (the control center's first opening started out 44 px tall).
 - A window that draws a shadow needs room for all of it (blur + offset) around the shape, or the
   window's edge cuts the shadow off in a hard band.
 - Hyprland gives an opening panel the keyboard only on the monitor the pointer is on, and an

@@ -3,16 +3,13 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.config
 
-// VPN connections from NetworkManager (VPN plugins and WireGuard), plus Tailscale when
-// `vpn.tailscale` is on. Kept fresh by `nmcli monitor`; toggled with nmcli / tailscale up|down.
+// VPN connections from NetworkManager (VPN plugins and WireGuard; Tailscale has its own service and
+// tile). Kept fresh by `nmcli monitor`; toggled with nmcli.
 Singleton {
     id: root
 
-    property var nmList: [] // { id, name, type, active }
-    property var tailscale: null
-    readonly property var connections: tailscale ? [...nmList, tailscale] : nmList
+    property var connections: [] // { id, name, type, active }
     readonly property var activeList: connections.filter(c => c.active)
     readonly property bool available: connections.length > 0
     readonly property bool connected: activeList.length > 0
@@ -23,8 +20,6 @@ Singleton {
     function refresh(): void {
         if (!nm.running)
             nm.running = true;
-        if (Config.vpn.tailscale && !ts.running)
-            ts.running = true;
     }
 
     function setActive(c: var, on: bool): void {
@@ -33,7 +28,7 @@ Singleton {
         busy = c.id;
         if (on)
             lastUsed = c.id;
-        switcher.command = c.type === "tailscale" ? ["tailscale", on ? "up" : "down"] : ["nmcli", "connection", on ? "up" : "down", "uuid", c.id];
+        switcher.command = ["nmcli", "connection", on ? "up" : "down", "uuid", c.id];
         switcher.running = true;
     }
 
@@ -66,16 +61,6 @@ Singleton {
 
     Component.onCompleted: refresh()
 
-    Connections {
-        target: Config.vpn
-
-        function onTailscaleChanged(): void {
-            if (!Config.vpn.tailscale)
-                root.tailscale = null;
-            root.refresh();
-        }
-    }
-
     Process {
         id: nm
 
@@ -93,28 +78,7 @@ Singleton {
                             active: active === "yes"
                         });
                 }
-                root.nmList = rows;
-            }
-        }
-    }
-
-    Process {
-        id: ts
-
-        command: ["tailscale", "status", "--json"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const s = JSON.parse(text);
-                    root.tailscale = Config.vpn.tailscale ? {
-                        id: "tailscale",
-                        name: "Tailscale",
-                        type: "tailscale",
-                        active: s.BackendState === "Running"
-                    } : null;
-                } catch (e) {
-                    root.tailscale = null;
-                }
+                root.connections = rows;
             }
         }
     }
@@ -152,14 +116,5 @@ Singleton {
 
         interval: 400
         onTriggered: root.refresh()
-    }
-
-    // Tailscale doesn't go through NetworkManager's VPN list, so poll it while it's enabled
-    Timer {
-        interval: 5000
-        running: Config.vpn.tailscale
-        repeat: true
-        onTriggered: if (!ts.running)
-            ts.running = true
     }
 }

@@ -7,7 +7,12 @@ import qs.components
 // Pixel's "At a glance" on one line: the date and the weather, or, when an event is on or starts
 // within two hours, the event and how soon.
 Row {
+    id: root
+
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
     readonly property var event: Agenda.upcoming(Time.now.getTime(), 2)
 
     spacing: Style.gapLg
@@ -22,7 +27,7 @@ Row {
             icon: "event"
             size: 30
             fill: 1
-            color: Colors.primary
+            color: root.look.accent
         }
         RollText {
             anchors.verticalCenter: parent.verticalCenter
@@ -37,7 +42,7 @@ Row {
             visible: parent.parent.event !== null
             anchors.verticalCenter: parent.verticalCenter
             text: parent.parent.event ? Agenda.relative(parent.parent.event, Time.now.getTime()) : ""
-            color: Colors.primary
+            color: root.look.accent
             font.pixelSize: 30
             font.weight: Font.Medium
         }
@@ -53,7 +58,7 @@ Row {
             icon: Weather.icon
             size: 32
             fill: 1
-            color: Colors.primary
+            color: root.look.accent
         }
         RollText {
             anchors.verticalCenter: parent.verticalCenter

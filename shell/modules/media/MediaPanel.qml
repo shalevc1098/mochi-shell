@@ -14,10 +14,8 @@ Popout {
     contentWidth: Config.panels.mediaWidth
     contentHeight: card.height + Style.gapSm * 2 + (lyrics ? Config.panels.lyricsHeight + Style.gapSm : 0)
 
-    Behavior on contentHeight {
-        Anim {
-            kind: "fast"
-        }
+    Spring on contentHeight {
+        kind: "fast"
     }
 
     MediaCard {

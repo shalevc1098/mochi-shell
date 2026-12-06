@@ -45,9 +45,7 @@ Chip {
             height: label.height
             clip: true
 
-            Behavior on width {
-                Anim {}
-            }
+            Spring on width {}
 
             MText {
                 id: label

@@ -28,10 +28,8 @@ Popout {
         Timers.watchers = Math.max(0, Timers.watchers - 1)
     onHidden: editing = "" // once it's gone: the editor stays while the panel shrinks away
 
-    Behavior on contentHeight {
-        Anim {
-            kind: "fast"
-        }
+    Spring on contentHeight {
+        kind: "fast"
     }
 
     Column {

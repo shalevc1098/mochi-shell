@@ -13,6 +13,9 @@ Item {
     id: root
 
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
     property bool editing: false
     readonly property var player: Players.active
     // read by the frame (not `visible`: a hidden frame would make this look hidden forever)
@@ -37,7 +40,7 @@ Item {
     ClippingRectangle {
         anchors.fill: parent
         radius: Style.radiusXl
-        color: Colors.widget
+        color: root.look.card
 
         Image {
             id: cover
@@ -132,7 +135,7 @@ Item {
             width: 56
             height: 56
             radius: root.playing ? 18 : 28
-            color: Colors.primaryContainer
+            color: root.look.accentContainer
             opacity: root.player ? 1 : 0.5
             scale: playArea.pressed ? 0.9 : 1
 
@@ -153,7 +156,7 @@ Item {
                 icon: root.playing ? "pause" : "play_arrow"
                 size: 30
                 fill: 1
-                color: Colors.primaryContainerContent
+                color: root.look.accentContainerContent
             }
 
             MouseArea {
@@ -196,7 +199,7 @@ Item {
             value: root.length > 0 ? (root.player?.position ?? 0) / root.length : 0
             playing: root.playing
             seekable: (root.player?.canSeek ?? false) && root.length > 0
-            color: root.hasArt ? "white" : Colors.primary
+            color: root.hasArt ? "white" : root.look.accent
             trackColor: root.hasArt ? Qt.rgba(1, 1, 1, 0.35) : Colors.track
             onSeek: v => {
                 if (root.player)

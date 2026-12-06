@@ -37,10 +37,8 @@ Popout {
             focusTimer.restart();
     }
 
-    Behavior on contentHeight {
-        Anim {
-            kind: "fast"
-        }
+    Spring on contentHeight {
+        kind: "fast"
     }
 
     Timer {

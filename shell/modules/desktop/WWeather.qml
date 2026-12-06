@@ -8,7 +8,14 @@ import qs.components
 
 // Weather card: now, today's high / low and the next hours.
 WCard {
+    id: root
+
     required property var widget
+    readonly property Look look: Look {
+        widget: root.widget
+    }
+
+    color: root.look.card
 
     Item {
         width: Config.desktop.weatherWidth
@@ -39,7 +46,7 @@ WCard {
                 icon: Weather.icon
                 size: 56
                 fill: 1
-                color: Colors.primary
+                color: root.look.accent
             }
             RollText {
                 anchors.right: parent.right
@@ -82,7 +89,7 @@ WCard {
                     anchors.horizontalCenter: parent.horizontalCenter
                     icon: Weather.iconFor(hour.modelData.code, hour.modelData.day)
                     size: 22
-                    color: Colors.primary
+                    color: root.look.accent
                 }
                 MText {
                     anchors.horizontalCenter: parent.horizontalCenter

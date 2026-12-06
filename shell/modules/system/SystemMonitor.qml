@@ -141,10 +141,8 @@ Popout {
                 radius: 3
                 color: card.ratio > 0.9 ? Colors.error : Colors.primary
 
-                Behavior on width {
-                    Anim {
-                        kind: "fast"
-                    }
+                Spring on width {
+                    kind: "fast"
                 }
             }
         }

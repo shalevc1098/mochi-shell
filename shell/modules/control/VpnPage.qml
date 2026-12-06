@@ -31,7 +31,7 @@ PageFrame {
             icon: modelData.active ? "vpn_lock" : "vpn_key"
             title: modelData.name
             subtitle: {
-                const kind = modelData.type === "wireguard" ? "WireGuard" : modelData.type === "tailscale" ? "Tailscale" : "VPN";
+                const kind = modelData.type === "wireguard" ? "WireGuard" : "VPN";
                 if (Vpn.busy === modelData.id)
                     return modelData.active ? `${kind} - Disconnecting...` : `${kind} - Connecting...`;
                 return `${kind} - ${modelData.active ? "Connected" : "Off"}`;

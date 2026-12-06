@@ -35,7 +35,7 @@ Singleton {
     property alias nightLight: adapter.nightLight
     property alias brightness: adapter.brightness
     property alias dock: adapter.dock
-    property alias vpn: adapter.vpn
+    property alias controlCenter: adapter.controlCenter
     property alias desktop: adapter.desktop
     property alias idle: adapter.idle
     property alias calendar: adapter.calendar

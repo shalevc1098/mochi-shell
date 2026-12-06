@@ -45,6 +45,7 @@ Item {
         widthAnim.stop();
         animated = now;
         widthAnim.to = target;
+        widthAnim.distance = Math.abs(target - now);
         widthAnim.start();
     }
 
@@ -57,10 +58,8 @@ Item {
         scroll = Math.max(0, Math.min(maxScroll, scroll + d));
     }
 
-    Behavior on scroll {
-        Anim {
-            kind: "fast"
-        }
+    Spring on scroll {
+        kind: "fast"
     }
 
     Anim {

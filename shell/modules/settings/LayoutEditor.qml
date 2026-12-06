@@ -363,10 +363,8 @@ Column {
             radius: Style.radiusLg
             color: Colors.card
 
-            Behavior on height {
-                Anim {
-                    kind: "fast"
-                }
+            Spring on height {
+                kind: "fast"
             }
 
             Column {

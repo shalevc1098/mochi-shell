@@ -118,8 +118,14 @@ Item {
     }
     // where an edge is now, from where it starts to where it rests (exactly there when open)
     function travel(from: real, to: real): real {
-        return progress === 1 ? to : lerp(from, to, progress);
+        return progress === 1 ? to : lerp(from, to, shaped);
     }
+    // A long way to grow bounces no farther than a short one (see Motion.curveFor): past
+    // `Motion.overshoot` px at the edge that travels farthest, the overshoot is scaled down. From
+    // the geometry as it is now, not at the start: a panel's content can still be sizing itself
+    // while it grows (the control center's first opening started out 44 px tall).
+    readonly property real farthest: Math.max(Math.abs(restX - sx), Math.abs(restY - sy), Math.abs(restX + restW - sx - sw), Math.abs(restY + restH - sy - sh))
+    readonly property real shaped: progress <= 1 ? progress : 1 + (progress - 1) * Math.min(1, Motion.overshoot / Math.max(0.001, Motion.peak(anim.kind) * farthest))
 
     // snap to physical pixels: a panel resting on a half pixel (centering at 1.5x scaling) gets
     // resampled and everything in it looks soft
@@ -284,7 +290,7 @@ Item {
     // positions: moved in whole pixels, a slow part of the motion (the end of the bounce) went in
     // visible 1 px steps, back and forth, and icons and text looked like they jittered.
     function ride(start: real, startSize: real, end: real, endSize: real): real {
-        const v = lerp(start + startSize / 2, end + endSize / 2, progress) - (end + endSize / 2);
+        const v = lerp(start + startSize / 2, end + endSize / 2, shaped) - (end + endSize / 2);
         return Math.abs(v) < 0.01 ? 0 : v; // exactly in place at rest: whole pixels, crisp
     }
     readonly property real rideX: ride(sx, sw, restX, restW)

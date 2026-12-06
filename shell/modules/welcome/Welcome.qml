@@ -385,10 +385,8 @@ Popout {
                         radius: 4
                         color: index === root.step ? Colors.primary : Colors.outlineVariant
 
-                        Behavior on width {
-                            Anim {
-                                kind: "fast"
-                            }
+                        Spring on width {
+                            kind: "fast"
                         }
                     }
                 }
