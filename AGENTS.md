@@ -273,7 +273,8 @@ if it's there.
   A panel scales its bounce from its size while it grows (`Popout.shaped`): its content can still
   be sizing itself then (the control center's first opening started out 44 px tall).
 - A window that draws a shadow needs room for all of it (blur + offset) around the shape, or the
-  window's edge cuts the shadow off in a hard band.
+  window's edge cuts the shadow off in a hard band. Panels are clipped at the bar's edge (they come
+  out from under it), so `Popout` fades its shadow out before that edge (`Shadow.fadeSide`).
 - Hyprland gives an opening panel the keyboard only on the monitor the pointer is on, and an
   overlay that unmaps under the pointer hands the keyboard back to that monitor's last window.
 - Niri reports no focused window while a layer surface (a mochi panel) has the keyboard: the bar's

@@ -17,6 +17,13 @@ Item {
     property real spread: 0
     property real strength: 0.32
     property bool cutout: Config.appearance.panelOpacity < 0.999
+    // An edge the window cuts the shadow off at (a panel's bar side: panels are clipped there so
+    // they come out from under the bar). The shadow fades out over fadeLength before it: cut off,
+    // it ended in a hard line a few px above the panel that ran on past its corners.
+    property string fadeSide: "" // "top" / "bottom" / "left" / "right"; "" for none
+    property real fadeEdge: 0 // where that edge is, in the parent's coordinates
+    property real fadeLength: 8
+    readonly property bool fades: fadeSide !== ""
     readonly property real pad: blur + Math.abs(offsetY) + spread + 2
     readonly property real alpha: Config.appearance.blur ? Math.min(strength, 0.3) : strength
 
@@ -28,7 +35,7 @@ Item {
 
     Item {
         anchors.fill: parent
-        layer.enabled: root.cutout
+        layer.enabled: root.cutout || root.fades
         layer.effect: MultiEffect {
             maskEnabled: true
             maskInverted: true
@@ -56,15 +63,43 @@ Item {
 
         anchors.fill: parent
         visible: false
-        layer.enabled: root.cutout
+        layer.enabled: root.cutout || root.fades
 
         Rectangle {
+            visible: root.cutout
             x: root.pad
             y: root.pad
             width: root.target.width
             height: root.target.height
             radius: root.radius
             color: "black"
+        }
+
+        // cut away fully at the edge, nothing at fadeLength from it
+        Rectangle {
+            id: fade
+
+            readonly property bool across: root.fadeSide === "left" || root.fadeSide === "right"
+            readonly property bool far: root.fadeSide === "bottom" || root.fadeSide === "right"
+            readonly property real edge: root.fadeEdge - (across ? root.x : root.y)
+
+            visible: root.fades
+            x: across ? (far ? edge - root.fadeLength : edge) : 0
+            y: across ? 0 : (far ? edge - root.fadeLength : edge)
+            width: across ? root.fadeLength : parent.width
+            height: across ? parent.height : root.fadeLength
+            gradient: Gradient {
+                orientation: fade.across ? Gradient.Horizontal : Gradient.Vertical
+
+                GradientStop {
+                    position: 0
+                    color: fade.far ? "transparent" : "black"
+                }
+                GradientStop {
+                    position: 1
+                    color: fade.far ? "black" : "transparent"
+                }
+            }
         }
     }
 }

@@ -252,6 +252,12 @@ Item {
         blur: 30
         offsetY: 6
         strength: 0.32
+        // this area ends at the bar's edge (Shell.qml clips it there). The fade runs on down
+        // the panel's sides: faded only up to the panel, their shadow stayed full strength to
+        // the top and stuck out at the corners like dark tabs.
+        fadeSide: root.place === "middle" ? "" : root.barSide
+        fadeEdge: root.barSide === "bottom" ? root.height : root.barSide === "right" ? root.width : 0
+        fadeLength: root.gap + blur
     }
 
     // The panel's surface: background and outline only. The content is drawn separately (below)
