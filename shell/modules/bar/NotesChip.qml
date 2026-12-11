@@ -29,7 +29,6 @@ Chip {
         }
         BarNumber {
             vertical: root.vertical
-            room: "88"
             visible: Notes.openTodos.length > 0
             text: Notes.openTodos.length
             color: Colors.surfaceVariantContent

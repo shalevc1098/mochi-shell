@@ -146,9 +146,10 @@ if it's there.
   between a Row and a Column to switch: an item hidden when it moved and shown later was never
   drawn. Sizes in a module that follow the bar use `bar.chipHeight`, not the module's own height
   (that follows its content down a side bar, and loops).
-- A changing number on the bar (CPU %, memory, volume, temperature...) is a `BarNumber` with a
-  `room` like "88%" or "88.8 GiB": it starts that wide, so the first two-digit value doesn't widen
-  the pill and shove its whole island over (it did, once per session, in the README's GIF).
+- A changing number on the bar (CPU %, memory, volume, temperature...) is a `BarNumber`: tabular
+  digits, and only as wide as the number, so the pill grows a digit at 10% (as Noctalia's does).
+  Keeping room for the widest value ("88%") held the island still but left an uneven gap beside
+  the pill whenever the number was shorter, which looked worse.
 - The bar's sections share its length in `Bar.qml`'s lane: the first and last get their room
   first, the middle one stays centered unless a neighbour would touch it, and an island given
   less than its modules need (`Island.maxLength`) clips them and scrolls, with arrows at its ends.

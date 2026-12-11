@@ -64,7 +64,6 @@ Chip {
 
         BarNumber {
             vertical: root.vertical
-            room: "100%"
             text: `${Math.round(root.level * 100)}%`
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
             font.features: ({

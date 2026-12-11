@@ -38,7 +38,6 @@ Chip {
             id: value
 
             vertical: root.vertical
-            room: "100%"
             text: `${Math.round((root.mon?.value ?? 0) * 100)}%`
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
             font.features: ({

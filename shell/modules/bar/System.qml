@@ -55,7 +55,6 @@ Chip {
                 id: cpuText
 
                 vertical: root.vertical
-                room: "88%"
                 text: `${Math.round(SysStats.cpu * 100)}%`
                 font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
                 font.features: ({
@@ -78,7 +77,6 @@ Chip {
                 id: memText
 
                 vertical: root.vertical
-                room: "88.8 GiB"
                 // down a side bar the units shrink to fit: 28.2 GiB -> 28G
                 text: root.vertical ? SysStats.gib(SysStats.memUsed).replace(/^([\d.]+)\s*([KMGT])i?B$/, (m, n, u) => `${Number(n) >= 10 ? Math.round(Number(n)) : n}${u}`) : SysStats.gib(SysStats.memUsed)
                 font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)

@@ -37,7 +37,6 @@ Chip {
             id: value
 
             vertical: root.vertical
-            room: "100%"
             // ("Off" down a side bar: "Muted" doesn't fit across it)
             text: Audio.muted ? (root.vertical ? "Off" : "Muted") : `${Math.round(Audio.volume * 100)}%`
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)

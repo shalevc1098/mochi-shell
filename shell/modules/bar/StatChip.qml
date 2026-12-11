@@ -22,11 +22,6 @@ Chip {
             temperature: "thermostat",
             disk: "hard_drive"
         })[stat] ?? "monitoring"
-    // the widest it usually gets, so the pill keeps its width (BarNumber)
-    readonly property string room: ({
-            memory: "88.8 GiB",
-            temperature: "88°C"
-        })[stat] ?? "88%"
     readonly property string label: {
         switch (stat) {
         case "cpu":
@@ -86,7 +81,6 @@ Chip {
 
             visible: root.bar.opt(root.widgetId, "showValue", true)
             vertical: root.vertical
-            room: root.room
             // down a side bar the units shrink to fit: 28.2 GiB -> 28G
             text: root.vertical ? root.label.replace(/^([\d.]+)\s*([KMGT])i?B$/, (m, n, u) => `${Number(n) >= 10 ? Math.round(Number(n)) : n}${u}`) : root.label
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
