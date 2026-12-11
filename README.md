@@ -83,7 +83,7 @@
   picture of whoever's picked, with a user and session picker and power buttons.
 - **Dock** (opt-in): pinned + running apps, magnify wave, launch bounce, window dots, auto-hide.
 - **Notifications**: full daemon with popups you can fling away, actions, images, quick reply
-  for chat apps, a bell with the unread count that opens the history (grouped by app, survives
+  for chat apps, a bell with a dot for unread ones that opens the history (grouped by app, survives
   restarts), DND, and per-app rules (quiet = history only, muted = dropped).
 - **Screen tools**: freeze the screen, drag an area (or click a window), then copy the text in
   it (OCR with tesseract, on your computer), translate it (Google Translate) or search for it

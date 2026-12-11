@@ -4,8 +4,8 @@ import qs.services
 import qs.theme
 import qs.components
 
-// Notification bell with the unread count. Click opens the notification panel, right click
-// toggles do not disturb.
+// Notification bell, with a dot while something's unread (Material 3's small badge; the count
+// is in the tooltip). Click opens the notification panel, right click toggles do not disturb.
 Chip {
     id: root
 
@@ -27,28 +27,29 @@ Chip {
         spacing: root.bar.gapFor(root.widgetId, Config.bar.iconGap, 0)
 
         Icon {
-            icon: Notifs.dnd ? "notifications_off" : Notifs.unread > 0 ? "notifications_unread" : "notifications"
+            id: bell
+
+            icon: Notifs.dnd ? "notifications_off" : "notifications"
             size: root.bar.iconFor(root.widgetId)
-            fill: Notifs.unread > 0 ? 1 : 0
-            color: Notifs.unread > 0 && !Notifs.dnd ? Colors.primary : Colors.surfaceVariantContent
-        }
+            color: Colors.surfaceVariantContent
 
-        Rectangle {
-            visible: Notifs.unread > 0
-            width: Math.max(height, count.implicitWidth + 8)
-            height: 17
-            radius: height / 2
-            color: Colors.primary
+            // on the top corner of the glyph's square (hidden in do not disturb, like the bell's
+            // slash says nothing will show)
+            Rectangle {
+                readonly property bool shown: Notifs.unread > 0 && !Notifs.dnd
 
-            MText {
-                id: count
+                width: Math.round(bell.size * 0.3)
+                height: width
+                radius: width / 2
+                x: bell.width - width
+                y: Math.round((bell.height - bell.size) / 2)
+                color: Colors.error
+                scale: shown ? 1 : 0
+                visible: scale > 0
 
-                anchors.centerIn: parent
-                optical: true
-                text: Notifs.unread > 99 ? "99+" : Notifs.unread
-                color: Colors.primaryContent
-                font.pixelSize: Math.round(Style.textXs * Config.bar.fontScale)
-                font.weight: Font.Bold
+                Behavior on scale {
+                    Anim {}
+                }
             }
         }
     }
