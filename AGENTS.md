@@ -258,7 +258,8 @@ if it's there.
   past its target and snapped back fast. Anything whose moves vary in length (positions, sizes,
   scrolling, a slider's fill, a panel growing) uses `Spring on x { kind: "fast" }` instead of
   `Behavior on x { Anim {} }`, or gives a standalone `Anim` its `distance` before it starts: the
-  bounce then stays within `animation.overshoot` px. Fixed small moves (scale, radius) keep `Anim`.
+  bounce then stays within `animation.overshoot` px. Turns use `Spring` too (a degree counts as a
+  px). Fixed small changes (scale, radius) keep `Anim`.
   A panel scales its bounce from its size while it grows (`Popout.shaped`): its content can still
   be sizing itself then (the control center's first opening started out 44 px tall).
 - A window that draws a shadow needs room for all of it (blur + offset) around the shape, or the

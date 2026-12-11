@@ -232,10 +232,8 @@ Popout {
                                     rotation: group.open ? 180 : 0
                                     onClicked: root.toggleGroup(group.modelData.app)
 
-                                    Behavior on rotation {
-                                        Anim {
-                                            kind: "fast"
-                                        }
+                                    Spring on rotation {
+                                        kind: "fast"
                                     }
                                 }
                                 IconButton {

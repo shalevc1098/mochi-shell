@@ -25,10 +25,8 @@ Chip {
             color: root.hovered ? Colors.error : Colors.surfaceVariantContent
             rotation: root.hovered ? 90 : 0
 
-            Behavior on rotation {
-                Anim {
-                    kind: "fast"
-                }
+            Spring on rotation {
+                kind: "fast"
             }
         }
     }

@@ -837,10 +837,8 @@ Popout {
                                 color: Colors.surfaceVariantContent
                                 rotation: tab.expanded ? 180 : 0
 
-                                Behavior on rotation {
-                                    Anim {
-                                        kind: "fast"
-                                    }
+                                Spring on rotation {
+                                    kind: "fast"
                                 }
                             }
 
