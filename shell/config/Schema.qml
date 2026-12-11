@@ -104,6 +104,7 @@ JsonAdapter {
         property int radius: 30
         property int controlWidth: 420
         property int calendarWidth: 380
+        property int weatherWidth: 380
         property int mediaWidth: 460
         property int systemWidth: 580
         property int systemHeight: 720

@@ -31,7 +31,7 @@
 
 | | |
 | --- | --- |
-| ![The launcher searching emoji](docs/assets/launcher.webp) | ![The calendar with the weather forecast](docs/assets/calendar.webp) |
+| ![The launcher searching emoji](docs/assets/launcher.webp) | ![The calendar](docs/assets/calendar.webp) |
 | ![The power menu](docs/assets/power.webp) | ![The settings window](docs/assets/settings.webp) |
 
 ## Features
@@ -298,7 +298,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `appearance.text.*` / `appearance.gaps.*` / `appearance.corners.*` | the sizes everything is built from (the scales above multiply them): text `xs` `sm` `md` `lg` `xl` `xxl` `huge`; gaps `xs` … `xl`, `buttonIcon`, `titleIcon`, `appIcon`, `tileIcon`, `launcherIcon`; corners `xs` … `xl` |
 | `appearance.advancedSettings` | Settings also shows its advanced sections |
 | `animation.timing.*` | ms (at speed 1) of `fast`, `normal`, `slow`, `fadeFast`, `fade`, `fadeSlow`, `exit`, `close`, `emphasized`, `press` |
-| `panels.*` | `gap` (from the bar), `edge` (from the screen edges), `radius`, and the width / height of the control center, calendar, media player (and `lyricsHeight`), AI chat (`aiHeight` 0: full height), system monitor, settings, notes, keybinds, welcome steps, tray menu, keyboard layouts, screen text and screen time |
+| `panels.*` | `gap` (from the bar), `edge` (from the screen edges), `radius`, and the width / height of the control center, calendar, weather, media player (and `lyricsHeight`), AI chat (`aiHeight` 0: full height), system monitor, settings, notes, keybinds, welcome steps, tray menu, keyboard layouts, screen text and screen time |
 | `launcher.width` / `launcher.rowHeight`, `notifications.panelWidth` / `notifications.gap`, `osd.width` / `osd.height` / `osd.bottom`, `clock.panelWidth` / `clock.panelHeight`, `wallpaper.pickerWidth` / `wallpaper.pickerHeight`, `polkit.width`, `session.lockFieldWidth` / `lockFieldHeight` / `lockMediaWidth` | sizes of those panels and popups |
 | `dock.padding` / `dock.gap` / `dock.margin` / `dock.dotWidth` / `dock.focusedDotWidth` | the dock's padding, icon gap, distance from the edge, window dots |
 | `desktop.noteWidth` `todoWidth` `weatherWidth` `mediaWidth` `visualizerWidth` `visualizerHeight` | base sizes of those desktop widgets (each placed one has its own scale too) |

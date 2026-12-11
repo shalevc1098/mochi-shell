@@ -16,6 +16,7 @@ import qs.modules.media
 import qs.modules.tray
 import qs.modules.session
 import qs.modules.settings
+import qs.modules.weather
 import qs.modules.welcome
 import qs.modules.wallpaper
 import qs.modules.keybinds
@@ -273,6 +274,17 @@ Variants {
                     screenName: scope.modelData?.name ?? ""
                     sourceComponent: Component {
                         Calendar {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
+                }
+                PanelSlot {
+                    name: "weather"
+                    screenName: scope.modelData?.name ?? ""
+                    sourceComponent: Component {
+                        WeatherPanel {
                             screenName: scope.modelData?.name ?? ""
                             barSpace: scope.zone
                             barTop: scope.barTop

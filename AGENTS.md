@@ -73,6 +73,7 @@ if it's there.
   `W*.qml` = the widgets; catalog + edit state in `services/Desktop.qml`). A widget takes its accent
   and card colors from its own `Look` (`root.look.accent*` / `root.look.card`), never
   `Colors.primary*` / `Colors.widget`, so its per-widget `accent` / `cardColor` / `opacity` apply.
+  `weather/`: the weather panel (the weather chip opens it; the clock opens the calendar).
   `clock/`: the alarms / timers / stopwatch panel and the ringing popup (state in
   `services/Timers.qml`, saved in ~/.local/state/mochi-shell/clock.json). `notes/`: the to-do /
   notes panel (state in `services/Notes.qml`, saved in ~/.local/state/mochi-shell/notes.json).

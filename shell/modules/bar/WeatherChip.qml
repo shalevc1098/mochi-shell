@@ -14,8 +14,8 @@ Chip {
     }
 
     available: Weather.ready && Config.weather.enabled
-    active: Ui.isOpen("calendar", bar.screen?.name)
-    onClicked: bar.toggle("calendar", root)
+    active: Ui.isOpen("weather", bar.screen?.name)
+    onClicked: bar.toggle("weather", root)
 
     ChipLayout {
         id: inner

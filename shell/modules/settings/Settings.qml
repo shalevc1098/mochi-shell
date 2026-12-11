@@ -2102,7 +2102,7 @@ Popout {
 
                 SettingRow {
                     label: "Calendar width"
-                    description: "How wide the calendar and weather panel opens"
+                    description: "How wide the calendar opens"
                     keys: ["panels.calendarWidth"]
 
                     Stepper {
@@ -2112,6 +2112,21 @@ Popout {
                         step: 10
                         suffix: "px"
                         onMoved: v => Config.panels.calendarWidth = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Weather width"
+                    description: "How wide the weather panel opens"
+                    keys: ["panels.weatherWidth"]
+
+                    Stepper {
+                        value: Config.panels.weatherWidth
+                        from: 300
+                        to: 800
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.panels.weatherWidth = v
                     }
                 }
 
