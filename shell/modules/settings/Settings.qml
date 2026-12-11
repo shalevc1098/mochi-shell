@@ -3005,6 +3005,17 @@ Popout {
                 }
 
                 SettingRow {
+                    label: "Separate pills"
+                    description: "Each module in a pill of its own (a small island each on an islands bar); the links in the bar layout join neighbours into one"
+                    keys: ["bar.pills"]
+
+                    MSwitch {
+                        checked: Config.bar.pills
+                        onToggled: Config.bar.pills = !Config.bar.pills
+                    }
+                }
+
+                SettingRow {
                     label: "Position"
                     description: "The screen edge it sits on; on the left or right the modules stack"
                     note: root.barOwn("position")
@@ -3162,6 +3173,25 @@ Popout {
                 }
 
                 SettingRow {
+                    visible: Config.bar.pills
+                    label: "Space between pills"
+                    description: "Gap between the modules' own pills"
+                    keys: ["bar.pillGap"]
+                    wide: true
+
+                    ValueSlider {
+                        width: parent.width
+                        value: Config.bar.pillGap
+                        from: 0
+                        to: 16
+                        step: 1
+                        decimals: 0
+                        suffix: "px"
+                        onMoved: v => Config.bar.pillGap = Math.round(v)
+                    }
+                }
+
+                SettingRow {
                     label: "Space around module pills"
                     description: "Above and below each module's background; more makes the pills slimmer"
                     keys: ["bar.chipInset"]
@@ -3221,7 +3251,7 @@ Popout {
 
                 SettingRow {
                     label: "Background opacity"
-                    description: "0 is see-through, 1 is solid"
+                    description: "0 hides it (see-through), 1 is solid"
                     keys: ["bar.opacity"]
                     wide: true
 
@@ -3233,6 +3263,63 @@ Popout {
                         step: 0.01
                         decimals: 2
                         onMoved: v => Config.bar.opacity = v
+                    }
+                }
+
+                SettingRow {
+                    visible: Config.bar.pills
+                    label: "Pill color"
+                    description: "The separate pills' color: Auto follows the bar"
+                    keys: ["bar.pillColor"]
+                    wide: true
+
+                    Choice {
+                        value: Config.bar.pillColor
+                        options: [
+                            {
+                                value: "",
+                                label: "Auto"
+                            },
+                            {
+                                value: "surface",
+                                label: "Surface"
+                            },
+                            {
+                                value: "surfaceContainer",
+                                label: "Container"
+                            },
+                            {
+                                value: "surfaceContainerHighest",
+                                label: "High"
+                            },
+                            {
+                                value: "secondaryContainer",
+                                label: "Tinted"
+                            },
+                            {
+                                value: "primaryContainer",
+                                label: "Accent"
+                            }
+                        ]
+                        onPicked: v => Config.bar.pillColor = v
+                    }
+                }
+
+                SettingRow {
+                    visible: Config.bar.pills
+                    label: "Pill opacity"
+                    description: "0 hides the pills (see-through), 1 is solid"
+                    keys: ["bar.pillOpacity"]
+                    wide: true
+
+                    ValueSlider {
+                        width: parent.width
+                        value: Config.bar.pillOpacity
+                        from: 0
+                        to: 1
+                        step: 0.01
+                        decimals: 2
+                        onMoved: v => Config.bar.pillOpacity = v
                     }
                 }
 

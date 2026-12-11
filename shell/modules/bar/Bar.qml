@@ -37,6 +37,10 @@ Item {
 
     // shared look, read by islands and modules
     readonly property color background: Colors.alpha(Colors.role(Config.bar.background, Colors.panel), Config.bar.opacity)
+    // separate pills (bar.pills): their own color, else the bar's islands on an islands bar and
+    // a step lighter than the bar on the others
+    readonly property color pillBase: Config.bar.pillColor ? Colors.role(Config.bar.pillColor, Colors.field) : style === "islands" ? background : Colors.field
+    readonly property color pillBackground: Colors.alpha(pillBase, pillBase.a * Config.bar.pillOpacity)
     readonly property color borderColor: Colors.role(Config.bar.border.color, Colors.outlineVariant)
     readonly property real iconSize: Config.bar.iconSize
     readonly property real textSize: Math.round(Style.textMd * Config.bar.fontScale)
@@ -188,7 +192,8 @@ Item {
 
     Shadow {
         target: bg
-        visible: root.style !== "islands" && Config.bar.shadow.enabled
+        // (none under a see-through bar: a shadow around nothing)
+        visible: root.style !== "islands" && Config.bar.shadow.enabled && root.background.a > 0
         radius: bg.radius
         blur: Config.bar.shadow.blur
         spread: Config.bar.shadow.spread

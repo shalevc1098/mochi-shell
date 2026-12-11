@@ -153,6 +153,10 @@ if it's there.
 - The bar's sections share its length in `Bar.qml`'s lane: the first and last get their room
   first, the middle one stays centered unless a neighbour would touch it, and an island given
   less than its modules need (`Island.maxLength`) clips them and scrolls, with arrows at its ends.
+- Separate pills (`bar.pills`): `Island.groups` gives each module, or each run of neighbours with
+  the same `bar.widgets.<id>.group`, a pill of its own (the layout editor's links set the names).
+  A group shows while its modules have a size: never read their `visible`, which is false while
+  the group itself is hidden, so it would never show again.
 - Bar widgets can be on the bar more than once (`clock#2`): the bar loads the module before the
   `#` and sets `widgetId` to the whole id. `Chip` runs the widget's configured actions
   (`bar.widgets.<id>.actions`, see `services/Actions.qml`) before its own click/scroll handling.
@@ -201,6 +205,9 @@ if it's there.
 - `Hyprland.usingLua` is false until the Hyprland IPC initializes; only dispatch on user action.
 - Never give a component an id that matches a property it uses (`id: text` shadowed `text`).
 - `Column`/`Row` hide children that are 0 px wide or tall: a holder for floating things (menus) needs a size of at least 1x1.
+- A `Grid` with more `columns` than items it shows adds one more gap after the last (`columns:
+  1000` made every bar island a gap longer at its end): give a row exactly as many columns as it
+  shows (`Island.qml`).
 - Launch apps through `Hypr.exec` (Hyprland's env), not from the shell process.
 - Look up a window's desktop entry with `Apps.entryFor(appId)`, not
   `DesktopEntries.heuristicLookup`: Steam games run as `steam_app_<id>`, which only the shortcut

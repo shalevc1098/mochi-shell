@@ -179,6 +179,10 @@ JsonAdapter {
         property real radius: -1            // corner radius of islands / floating bar; -1 = fully round
         property int padding: 4             // space between an island's edge and its modules
         property int spacing: 2             // space between modules
+        property bool pills: false          // each module in a pill of its own
+        property int pillGap: 6             // space between those pills
+        property string pillColor: ""       // their color role or #rrggbb; "" follows the bar
+        property real pillOpacity: 1.0      // their opacity (0 hides them)
         property int chipInset: 4           // space above and below each module's pill
         property string background: "surface"  // any matugen color role: surface, surfaceContainer, primaryContainer, ... or #rrggbb
         property real opacity: 1.0          // background opacity

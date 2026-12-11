@@ -115,6 +115,26 @@ Singleton {
         return Math.max(0.01, Math.min(0.95, opacity - 0.05)).toFixed(2);
     }
 
+    // The bar's least opaque fill, for where its blur stops: its background (or islands) and, with
+    // separate pills, theirs, on every monitor's style. A fill hidden at 0 doesn't count, and
+    // with none left nothing is blurred: a threshold near 0 blurred behind the shadows and the
+    // soft edges of the pills, which showed as a bright ring around them.
+    readonly property real barOpacity: {
+        const bar = Config.bar;
+        const styles = [bar.style, ...Object.values(bar.monitors ?? {}).map(m => m?.style ?? bar.style)];
+        const fills = [];
+        for (const style of styles) {
+            const islands = style === "islands";
+            if (!(islands && bar.pills))
+                fills.push(bar.opacity);
+            // Auto pills are the bar's islands on an islands bar, their own solid color elsewhere
+            if (bar.pills)
+                fills.push(bar.pillOpacity * (!bar.pillColor && islands ? bar.opacity : 1));
+        }
+        const shown = fills.filter(a => a > 0);
+        return shown.length > 0 ? Math.min(...shown) : 1;
+    }
+
     function rule(ns: string, xray: bool, opacity: real): string {
         return `hl.layer_rule({ ["blur"] = ${Config.appearance.blur}, ["ignore_alpha"] = ${ignoreAlpha(opacity)}, ["xray"] = ${xray}, ["no_anim"] = true, ["match"] = { ["namespace"] = "${ns}" } })`;
     }
@@ -129,10 +149,10 @@ Singleton {
         }
         const blur = Config.appearance.blur;
         if (Hyprland.usingLua) {
-            rulesProc.command = ["sh", "-c", `hyprctl eval ${quoteSh(rule(barNamespace, Config.appearance.barXray, Config.bar.opacity))} ; hyprctl eval ${quoteSh(rule(otherNamespaces, Config.appearance.panelXray, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(rule(desktopNamespace, true, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(snipRule)}`];
+            rulesProc.command = ["sh", "-c", `hyprctl eval ${quoteSh(rule(barNamespace, Config.appearance.barXray, root.barOpacity))} ; hyprctl eval ${quoteSh(rule(otherNamespaces, Config.appearance.panelXray, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(rule(desktopNamespace, true, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(snipRule)}`];
         } else {
             const all = "^mochi-(bar|panels|notifications|osd|dock|osk|desktop)$";
-            rulesProc.command = ["hyprctl", "--batch", `keyword layerrule ${blur ? "blur" : "unset"},${all} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.bar.opacity)},${barNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${otherNamespaces} ; keyword layerrule noanim,${all} ; keyword layerrule xray ${Config.appearance.barXray ? 1 : 0},${barNamespace} ; keyword layerrule xray ${Config.appearance.panelXray ? 1 : 0},${otherNamespaces} ; keyword layerrule xray 1,${desktopNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${desktopNamespace} ; keyword layerrule noanim,^mochi-snip$`];
+            rulesProc.command = ["hyprctl", "--batch", `keyword layerrule ${blur ? "blur" : "unset"},${all} ; keyword layerrule ignorealpha ${ignoreAlpha(root.barOpacity)},${barNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${otherNamespaces} ; keyword layerrule noanim,${all} ; keyword layerrule xray ${Config.appearance.barXray ? 1 : 0},${barNamespace} ; keyword layerrule xray ${Config.appearance.panelXray ? 1 : 0},${otherNamespaces} ; keyword layerrule xray 1,${desktopNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${desktopNamespace} ; keyword layerrule noanim,^mochi-snip$`];
         }
         rulesProc.running = true;
     }
@@ -201,13 +221,7 @@ Singleton {
         }
     }
 
-    Connections {
-        target: Config.bar
-
-        function onOpacityChanged(): void {
-            reapply.restart();
-        }
-    }
+    onBarOpacityChanged: reapply.restart()
 
     // opacity sliders fire on every step; apply once they settle
     Timer {

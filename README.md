@@ -276,6 +276,8 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `bar.style` / `bar.position` / `bar.height` / `bar.margin` | `islands` `floating` `solid` / `top` `bottom` `left` `right` (left / right: a bar down the side, modules stacked) / px / gap to the screen edge |
 | `bar.left` / `bar.center` / `bar.right` | modules: `launcher` `workspaces` `window` `clock` `media` `tray` `system` `keyboard` `clipboard` `caffeine` `status` `power` |
 | `bar.radius` / `bar.padding` / `bar.spacing` / `bar.chipInset` | corner radius (-1 = fully round), island padding, gap between modules, pill inset |
+| `bar.pills` / `bar.pillGap` / `bar.pillColor` / `bar.pillOpacity` | each module in a pill of its own (a small island each on an islands bar, a pill on a floating or solid one) / the gap between them / their color role or `#rrggbb` (`""` follows the bar) / their opacity (0 hides them; `bar.opacity` 0 hides the bar's own background) |
+| `bar.widgets.<id>.group` | with `bar.pills`: neighbouring modules with the same group name share one pill (e.g. `cpu`, `memory` and `gpu` all `"stats"`); set by the links in Settings > Bar layout |
 | `bar.background` / `bar.opacity` / `bar.border.*` | color role (`surface`, `surfaceContainer`, `primaryContainer`, ... or `#rrggbb`), opacity, border width / color |
 | `bar.iconSize` / `bar.fontScale` | icon size and text scale inside the bar |
 | `bar.iconGap` / `bar.modulePadding` / `bar.iconPadding` / `bar.widePadding` | inside a module: icon to text / padding of modules with text / of icon-only ones / of the clock, weather, status icons and system usage |

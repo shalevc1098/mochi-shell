@@ -338,6 +338,67 @@ Column {
         set(section, items);
     }
 
+    // With separate pills, neighbours in the same group (bar.widgets.<id>.group) share a pill.
+    // A group is a name rather than "joined to the next one", so moving a module out of it
+    // doesn't pull in whichever module slides into its place.
+    function groupOf(id: string): string {
+        return String(Config.bar.widgets?.[id]?.group ?? "");
+    }
+    function joined(section: string, index: int): bool {
+        const items = source(section);
+        return index + 1 < items.length && groupOf(items[index]) !== "" && groupOf(items[index]) === groupOf(items[index + 1]);
+    }
+    // join the modules either side of the gap after `index` into one pill, or split them there
+    function toggleJoin(section: string, index: int): void {
+        const items = list(section);
+        const all = JSON.parse(JSON.stringify(Config.bar.widgets ?? {}));
+        const g = id => String(all[id]?.group ?? "");
+        const setGroup = (id, v) => {
+            const w = all[id] ?? {};
+            if (v)
+                w.group = v;
+            else
+                delete w.group;
+            if (Object.keys(w).length > 0)
+                all[id] = w;
+            else
+                delete all[id];
+        };
+        // the neighbours of items[from] in its group, going one way
+        const run = (from, dir) => {
+            const out = [];
+            const grp = g(items[from]);
+            for (let i = from; i >= 0 && i < items.length && (i === from || (grp !== "" && g(items[i]) === grp)); i += dir)
+                out.push(items[i]);
+            return out;
+        };
+        const taken = Object.values(all).map(w => String(w?.group ?? ""));
+        const fresh = () => {
+            let n = 1;
+            while (taken.includes(`g${n}`))
+                n++;
+            taken.push(`g${n}`);
+            return `g${n}`;
+        };
+        const a = items[index];
+        const b = items[index + 1];
+        const left = run(index, -1);
+        const right = run(index + 1, 1);
+        if (joined(section, index)) {
+            // a part left on its own is out of the group; the right part is a group of its own
+            if (left.length === 1)
+                setGroup(a, "");
+            const other = right.length > 1 ? fresh() : "";
+            for (const id of right)
+                setGroup(id, other);
+        } else {
+            const target = g(a) || g(b) || fresh();
+            for (const id of [...left, ...right])
+                setGroup(id, target);
+        }
+        Config.bar.widgets = all;
+    }
+
     // one already on the bar comes in as another one ("clock#2"), with settings of its own
     function add(section: string, id: string): void {
         let name = id;
@@ -420,76 +481,97 @@ Column {
                     Repeater {
                         model: sec.items
 
-                        Rectangle {
-                            id: chip
+                        // a module, and with separate pills the link to the next one
+                        Row {
+                            id: cell
 
                             required property string modelData
                             required property int index
-                            readonly property var meta: root.info(modelData)
 
-                            height: 36
-                            width: row.implicitWidth + Style.gapSm * 2
-                            radius: height / 2
-                            color: Colors.soft
+                            spacing: Style.gapXs
 
-                            Row {
-                                id: row
+                            Rectangle {
+                                id: chip
 
-                                anchors.centerIn: parent
-                                spacing: 2
+                                readonly property string modelData: cell.modelData
+                                readonly property int index: cell.index
+                                readonly property var meta: root.info(modelData)
 
-                                IconButton {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    size: 26
-                                    icon: "chevron_left"
-                                    contentColor: Colors.softContent
-                                    enabled: !(sec.modelData === "left" && chip.index === 0)
-                                    opacity: enabled ? 1 : 0.3
-                                    onClicked: root.move(sec.modelData, chip.index, -1)
+                                height: 36
+                                width: row.implicitWidth + Style.gapSm * 2
+                                radius: height / 2
+                                color: Colors.soft
+
+                                Row {
+                                    id: row
+
+                                    anchors.centerIn: parent
+                                    spacing: 2
+
+                                    IconButton {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: 26
+                                        icon: "chevron_left"
+                                        contentColor: Colors.softContent
+                                        enabled: !(sec.modelData === "left" && chip.index === 0)
+                                        opacity: enabled ? 1 : 0.3
+                                        onClicked: root.move(sec.modelData, chip.index, -1)
+                                    }
+
+                                    Icon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        icon: chip.meta.icon
+                                        size: 18
+                                        color: Colors.softContent
+                                    }
+
+                                    MText {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        leftPadding: 4
+                                        rightPadding: 2
+                                        text: chip.meta.label
+                                        font.pixelSize: Style.textSm
+                                        font.weight: Font.Medium
+                                        color: Colors.softContent
+                                    }
+
+                                    IconButton {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: 26
+                                        icon: "chevron_right"
+                                        contentColor: Colors.softContent
+                                        enabled: !(sec.modelData === "right" && chip.index === sec.items.length - 1)
+                                        opacity: enabled ? 1 : 0.3
+                                        onClicked: root.move(sec.modelData, chip.index, 1)
+                                    }
+
+                                    IconButton {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: 26
+                                        icon: "tune"
+                                        // lit: it has settings of its own (its group is shown by the link instead)
+                                        contentColor: root.editing === chip.modelData || Object.keys(Config.bar.widgets?.[chip.modelData] ?? {}).some(k => k !== "group") ? Colors.primary : Colors.softContent
+                                        onClicked: root.editing = root.editing === chip.modelData ? "" : chip.modelData
+                                    }
+
+                                    IconButton {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: 26
+                                        icon: "close"
+                                        contentColor: Colors.softContent
+                                        onClicked: root.remove(sec.modelData, chip.index)
+                                    }
                                 }
+                            }
 
-                                Icon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    icon: chip.meta.icon
-                                    size: 18
-                                    color: Colors.softContent
-                                }
-
-                                MText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    leftPadding: 4
-                                    rightPadding: 2
-                                    text: chip.meta.label
-                                    font.pixelSize: Style.textSm
-                                    font.weight: Font.Medium
-                                    color: Colors.softContent
-                                }
-
-                                IconButton {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    size: 26
-                                    icon: "chevron_right"
-                                    contentColor: Colors.softContent
-                                    enabled: !(sec.modelData === "right" && chip.index === sec.items.length - 1)
-                                    opacity: enabled ? 1 : 0.3
-                                    onClicked: root.move(sec.modelData, chip.index, 1)
-                                }
-
-                                IconButton {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    size: 26
-                                    icon: "tune"
-                                    contentColor: root.editing === chip.modelData || Config.bar.widgets?.[chip.modelData] ? Colors.primary : Colors.softContent
-                                    onClicked: root.editing = root.editing === chip.modelData ? "" : chip.modelData
-                                }
-
-                                IconButton {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    size: 26
-                                    icon: "close"
-                                    contentColor: Colors.softContent
-                                    onClicked: root.remove(sec.modelData, chip.index)
-                                }
+                            // lit: these two share a pill (a group)
+                            IconButton {
+                                visible: Config.bar.pills && cell.index < sec.items.length - 1
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 28
+                                icon: "link"
+                                toggled: root.joined(sec.modelData, cell.index)
+                                onClicked: root.toggleJoin(sec.modelData, cell.index)
                             }
                         }
                     }
