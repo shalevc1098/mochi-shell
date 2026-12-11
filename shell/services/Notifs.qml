@@ -261,8 +261,11 @@ Singleton {
             readonly property int timeout: {
                 if (critical)
                     return 0;
+                // Quickshell passes the app's value on as it came, in ms (its docs say seconds):
+                // read as seconds, a 5 s popup stayed up for 83 minutes. Under 100 is taken as
+                // seconds, in case it's ever converted.
                 const t = notification?.expireTimeout ?? -1;
-                return t > 0 ? t * 1000 : Config.notifications.timeout;
+                return t <= 0 ? Config.notifications.timeout : t < 100 ? t * 1000 : t;
             }
 
             // share of the popup's time left; hovering pauses it, and it picks up where it stopped
