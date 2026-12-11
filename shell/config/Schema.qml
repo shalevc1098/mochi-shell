@@ -178,7 +178,7 @@ JsonAdapter {
         // look
         property real radius: -1            // corner radius of islands / floating bar; -1 = fully round
         property int padding: 4             // space between an island's edge and its modules
-        property int spacing: 2             // space between modules
+        property int spacing: 4             // space between modules
         property bool pills: false          // each module in a pill of its own
         property int pillGap: 6             // space between those pills
         property string pillColor: ""       // their color role or #rrggbb; "" follows the bar
