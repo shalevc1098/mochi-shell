@@ -236,7 +236,7 @@ Singleton {
             const hay = `${title} ${appId}`.toLowerCase();
             if (!hay.includes(q))
                 continue;
-            const entry = DesktopEntries.heuristicLookup(appId);
+            const entry = entryFor(appId);
             out.push({
                 kind: "window",
                 title: title || appId,
@@ -284,12 +284,35 @@ Singleton {
         Quickshell.execDetached(["xdg-open", Config.launcher.searchUrl.replace("%s", encodeURIComponent(q))]);
     }
 
+    // Steam runs a game under a class like steam_app_252950, which no desktop entry names: the
+    // shortcut Steam made for it (Exec=steam steam://rungameid/252950) has its name and icon.
+    readonly property var steamGames: {
+        const m = {};
+        for (const e of DesktopEntries.applications.values) {
+            const g = (e.execString ?? "").match(/rungameid\/(\d+)/);
+            if (g)
+                m[g[1]] = e;
+        }
+        return m;
+    }
+
+    // The desktop entry for a window's app id (use this, not DesktopEntries.heuristicLookup, for
+    // windows: it knows Steam games)
+    function entryFor(appId: string): var {
+        if (!appId)
+            return null;
+        const game = appId.match(/^steam_app_(\d+)$/);
+        return (game ? steamGames[game[1]] : null) ?? DesktopEntries.heuristicLookup(appId);
+    }
+
     // Best icon for a window's app id: the desktop entry's icon, else the id itself, keeping the
-    // first candidate that really exists in the icon theme.
+    // first candidate that really exists in the icon theme. A Steam game without a shortcut
+    // still has the icon Steam saved for it.
     function iconFor(appId: string): string {
         const id = appId || "";
-        const entry = id ? DesktopEntries.heuristicLookup(id) : null;
-        for (const c of [entry?.icon, id, id.toLowerCase(), entry?.id])
+        const entry = entryFor(id);
+        const game = id.match(/^steam_app_(\d+)$/);
+        for (const c of [entry?.icon, game ? `steam_icon_${game[1]}` : "", id, id.toLowerCase(), entry?.id])
             if (c && Icons.has(c))
                 return c;
         return entry?.icon || id;

@@ -201,6 +201,9 @@ if it's there.
 - Never give a component an id that matches a property it uses (`id: text` shadowed `text`).
 - `Column`/`Row` hide children that are 0 px wide or tall: a holder for floating things (menus) needs a size of at least 1x1.
 - Launch apps through `Hypr.exec` (Hyprland's env), not from the shell process.
+- Look up a window's desktop entry with `Apps.entryFor(appId)`, not
+  `DesktopEntries.heuristicLookup`: Steam games run as `steam_app_<id>`, which only the shortcut
+  whose Exec has `rungameid/<id>` matches (its icon is `steam_icon_<id>`).
 - `Repeater` can't create windows (PanelWindow isn't an Item); use `Variants`.
 - A brand-new module directory isn't picked up by hot reload; restart the dev instance.
 - Hot reload can keep stale state (e.g. a property stuck undefined after edits). If something

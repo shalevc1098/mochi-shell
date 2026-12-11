@@ -5054,7 +5054,7 @@ Popout {
                                 required property string modelData
                                 required property int index
 
-                                text: DesktopEntries.heuristicLookup(modelData)?.name ?? modelData
+                                text: Apps.entryFor(modelData)?.name ?? modelData
                                 icon: "close"
                                 variant: "tonal"
                                 buttonHeight: 30

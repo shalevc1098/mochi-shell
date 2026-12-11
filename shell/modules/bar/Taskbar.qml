@@ -82,7 +82,7 @@ Item {
                     if (mouse.button === Qt.MiddleButton) {
                         Hypr.closeWindow(wins[Math.max(0, focusedIndex)], true);
                     } else if (mouse.button === Qt.RightButton) {
-                        const entry = DesktopEntries.heuristicLookup(modelData.appId);
+                        const entry = Apps.entryFor(modelData.appId);
                         if (entry)
                             Apps.launch(entry);
                     } else {

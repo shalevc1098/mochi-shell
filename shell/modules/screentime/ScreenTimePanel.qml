@@ -170,7 +170,7 @@ Popout {
                         anchors.right: time.left
                         anchors.rightMargin: Style.gapSm
                         y: 2
-                        text: DesktopEntries.heuristicLookup(appRow.app)?.name || appRow.app
+                        text: Apps.entryFor(appRow.app)?.name || appRow.app
                         font.weight: Font.Medium
                     }
 

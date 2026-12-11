@@ -56,7 +56,7 @@ Variants {
                 const appId = Apps.appIdOf(t);
                 if (!appId)
                     continue;
-                const e = DesktopEntries.heuristicLookup(appId);
+                const e = Apps.entryFor(appId);
                 const id = e?.id ?? appId;
                 if (!byEntry[id] && !Config.dock.showRunning)
                     continue;
