@@ -440,7 +440,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wr
       <div>
         <h3>Panels</h3>
         <ul>
-          <li><b>Control center</b> with sliders and toggles</li>
+          <li><b>Control center</b> with Tailscale and tiles you arrange</li>
           <li><b>Launcher</b> with clipboard history and emoji</li>
           <li><b>Notifications</b> with quick reply</li>
           <li><b>Alt + Tab</b> with live window previews</li>
@@ -544,17 +544,33 @@ word.addEventListener("click", () => {
   word.classList.add("squish");
 });
 
-// the spring demo: mochi's curve is cubic-bezier(.42, 1 + .67 * bounce, .21, 1)
+// the spring demo: mochi's curve is cubic-bezier(.42, 1 + .67 * bounce, .21, 1), with its swing
+// past the end kept within 12 px (animation.overshoot) the way mochi keeps every long move
 const track = document.getElementById("track");
-const fit = () => track.style.setProperty("--track-w", track.clientWidth + "px");
+const peak = a => a > 0 ? 4 * a ** 3 / (3 * a + 1) ** 2 : 0;
+const capped = (a, distance, room = 12) => {
+  if (peak(a) * distance <= room) return a;
+  let lo = 0, hi = a;
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) / 2;
+    if (peak(mid) * distance > room) hi = mid; else lo = mid;
+  }
+  return lo;
+};
+let bounce = 1.2;
+const fit = () => {
+  track.style.setProperty("--track-w", track.clientWidth + "px");
+  const a = capped(.67 * bounce, track.clientWidth - 76);
+  track.style.setProperty("--feel", `cubic-bezier(.42, ${(1 + a).toFixed(3)}, .21, 1)`);
+};
 fit();
 addEventListener("resize", fit);
 const play = () => track.classList.toggle("across");
 track.addEventListener("click", play);
 document.querySelectorAll(".choice button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".choice button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
-  const bounce = Number(b.dataset.bounce);
-  track.style.setProperty("--feel", `cubic-bezier(.42, ${(1 + .67 * bounce).toFixed(3)}, .21, 1)`);
+  bounce = Number(b.dataset.bounce);
+  fit();
   play();
 }));
 // one hop on its own once it scrolls into view
