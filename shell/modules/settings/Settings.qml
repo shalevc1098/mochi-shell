@@ -5490,6 +5490,17 @@ Popout {
                         onToggled: Config.media.coverColors = !Config.media.coverColors
                     }
                 }
+
+                SettingRow {
+                    label: "Cover behind the player"
+                    description: "The song's cover, blurred, fills the media panel's background"
+                    keys: ["media.coverBackdrop"]
+
+                    MSwitch {
+                        checked: Config.media.coverBackdrop
+                        onToggled: Config.media.coverBackdrop = !Config.media.coverBackdrop
+                    }
+                }
             }
 
             Section {

@@ -128,6 +128,7 @@ JsonAdapter {
 
     property JsonObject media: JsonObject {
         property bool coverColors: true     // the player's buttons and seek bar take the cover's colors
+        property bool coverBackdrop: true   // the cover, blurred, behind the media panel
     }
 
     property JsonObject lyrics: JsonObject {

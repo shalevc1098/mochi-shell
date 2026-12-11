@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Widgets
 import qs.config
 import qs.services
 import qs.theme
@@ -26,6 +27,13 @@ Item {
     property real gap: Style.space(Config.panels.gap)
     property real edge: Style.space(Config.panels.edge)
     property color color: Colors.alpha(Colors.panel, Config.appearance.panelOpacity)
+    // a panel's own background (the media panel's blurred cover), drawn inside the frame: it
+    // follows the frame as it grows and bounces. In the content it covered only the content's
+    // box, and the frame's plain color showed around it while the panel bounced open.
+    property Item backdrop: null
+    // (into the clip's contentItem: a child of the ClippingRectangle itself isn't clipped)
+    onBackdropChanged: if (backdrop)
+        backdrop.parent = backdropClip.contentItem
     property real radius: Config.panels.radius * Style.roundScale
     default property alias content: body.data
 
@@ -275,11 +283,25 @@ Item {
         width: Math.max(0, root.travel(root.sx + root.sw, root.restX + root.restW) - x)
         height: Math.max(0, root.travel(root.sy + root.sh, root.restY + root.restH) - y)
         radius: Math.min(root.lerp(root.sh / 2, root.radius, root.settled), width / 2, height / 2)
-        color: root.color
-        border.width: Colors.lineWidth
+        // nothing under a backdrop once it shows: both soften the same rounded edge, and this
+        // color came through in the edge's last pixel as a thin rim
+        color: root.backdrop && root.backdrop.opacity >= 1 ? "transparent" : root.color
+        // no outline around a backdrop: in the theme's line color it showed as a rim around the
+        // cover, with the cover stopping just inside it
+        border.width: root.backdrop ? 0 : Colors.lineWidth
         border.color: Colors.alpha(Colors.line, Config.appearance.panelOpacity)
         // closing, it fades over the last third of the shrink, together with the content
         opacity: Math.max(root.warm, Math.min(1, root.progress * (root.open ? 4 : 3)))
+
+        ClippingRectangle {
+            id: backdropClip
+
+            anchors.fill: parent
+            anchors.margins: frame.border.width
+            radius: Math.max(0, frame.radius - frame.border.width)
+            color: "transparent"
+            visible: root.backdrop !== null
+        }
 
         // swallow input so it doesn't reach the click-outside catcher behind the panel
         MouseArea {

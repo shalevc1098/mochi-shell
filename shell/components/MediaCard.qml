@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import qs.config
@@ -90,7 +91,7 @@ Rectangle {
         MText {
             id: title
 
-            width: parent.width
+            width: parent.width - (corner.width > 0 ? corner.width + Style.gapSm : 0)
             text: root.player?.trackTitle || "Nothing playing"
             font.pixelSize: Style.textLg
             font.weight: Font.DemiBold
@@ -99,7 +100,7 @@ Rectangle {
         MText {
             id: artist
 
-            width: parent.width
+            width: title.width
             text: root.player?.trackArtist || root.player?.identity || ""
             color: Colors.surfaceVariantContent
             font.pixelSize: Style.textSm
@@ -139,13 +140,30 @@ Rectangle {
             height: Style.gapXs
         }
 
-        Row {
+        // the play button takes the row's leftover width (like Android's player): at its own
+        // size it left an empty stretch at the end of the row
+        RowLayout {
             id: controls
 
+            width: parent.width
             spacing: Style.gapSm
 
+            // shuffle and repeat at the ends, like Android's player: soft squares, filled while on
             IconButton {
-                anchors.verticalCenter: parent.verticalCenter
+                accent: tint.accentContainer
+                accentContent: tint.accentContainerContent
+                solidHover: false
+                visible: root.player?.shuffleSupported ?? false
+                icon: "shuffle"
+                size: 40
+                toggled: root.player?.shuffle ?? false
+                baseColor: toggled ? tint.accentContainer : tint.accentSoft
+                contentColor: toggled ? tint.accentContainerContent : tint.accentSoftContent
+                radius: Style.radiusMd
+                onClicked: root.player.shuffle = !root.player.shuffle
+            }
+
+            IconButton {
                 accent: tint.accentContainer
                 accentContent: tint.accentContainerContent
                 solidHover: false
@@ -160,10 +178,10 @@ Rectangle {
             }
 
             IconButton {
-                anchors.verticalCenter: parent.verticalCenter
                 accent: tint.accentContainer
                 accentContent: tint.accentContainerContent
                 solidHover: false
+                Layout.fillWidth: true
                 icon: root.player?.isPlaying ? "pause" : "play_arrow"
                 variant: "filled"
                 // nothing to play: greyed like next / previous instead of a bright button that does nothing
@@ -175,7 +193,6 @@ Rectangle {
             }
 
             IconButton {
-                anchors.verticalCenter: parent.verticalCenter
                 accent: tint.accentContainer
                 accentContent: tint.accentContainerContent
                 solidHover: false
@@ -189,42 +206,65 @@ Rectangle {
                 onClicked: root.player?.next()
             }
 
+            // off, the whole list, this song (the order Android and Spotify go through)
             IconButton {
-                anchors.verticalCenter: parent.verticalCenter
                 accent: tint.accentContainer
                 accentContent: tint.accentContainerContent
                 solidHover: false
-                visible: Players.list.length > 1
-                icon: "swap_horiz"
-                size: 36
-                onClicked: Players.cycle()
-            }
+                readonly property int loop: root.player?.loopState ?? MprisLoopState.None
 
-            IconButton {
-                anchors.verticalCenter: parent.verticalCenter
-                accent: tint.accentContainer
-                accentContent: tint.accentContainerContent
-                solidHover: false
-                visible: root.extras && Config.lyrics.enabled
-                icon: "lyrics"
-                size: 36
-                toggled: Config.lyrics.panel
-                onClicked: Config.lyrics.panel = !Config.lyrics.panel
+                visible: root.player?.loopSupported ?? false
+                icon: loop === MprisLoopState.Track ? "repeat_one" : "repeat"
+                size: 40
+                toggled: loop !== MprisLoopState.None
+                baseColor: toggled ? tint.accentContainer : tint.accentSoft
+                contentColor: toggled ? tint.accentContainerContent : tint.accentSoftContent
+                radius: Style.radiusMd
+                onClicked: root.player.loopState = loop === MprisLoopState.None ? MprisLoopState.Playlist : loop === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
             }
+        }
+    }
 
-            // "what's this song?": listens a few seconds, the answer comes as a notification
-            IconButton {
-                anchors.verticalCenter: parent.verticalCenter
-                accent: tint.accentContainer
-                accentContent: tint.accentContainerContent
-                solidHover: false
-                visible: root.extras
-                icon: Recognize.busy ? "hearing" : "graphic_eq"
-                size: 36
-                toggled: Recognize.busy
-                enabled: !Recognize.busy
-                onClicked: Recognize.start("")
-            }
+    // the smaller things, at the top right beside the title: another player, lyrics, what's this song
+    Row {
+        id: corner
+
+        anchors.right: info.right
+        y: info.y
+        spacing: Style.gapXs
+
+        IconButton {
+            accent: tint.accentContainer
+            accentContent: tint.accentContainerContent
+            solidHover: false
+            visible: Players.list.length > 1
+            icon: "swap_horiz"
+            size: 32
+            onClicked: Players.cycle()
+        }
+
+        IconButton {
+            accent: tint.accentContainer
+            accentContent: tint.accentContainerContent
+            solidHover: false
+            visible: root.extras && Config.lyrics.enabled
+            icon: "lyrics"
+            size: 32
+            toggled: Config.lyrics.panel
+            onClicked: Config.lyrics.panel = !Config.lyrics.panel
+        }
+
+        // "what's this song?": listens a few seconds, the answer comes as a notification
+        IconButton {
+            accent: tint.accentContainer
+            accentContent: tint.accentContainerContent
+            solidHover: false
+            visible: root.extras
+            icon: Recognize.busy ? "hearing" : "graphic_eq"
+            size: 32
+            toggled: Recognize.busy
+            enabled: !Recognize.busy
+            onClicked: Recognize.start("")
         }
     }
 }
