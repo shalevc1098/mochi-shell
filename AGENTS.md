@@ -234,6 +234,10 @@ if it's there.
 - A handler like `onSourcesChanged` can run before other bindings on the same change: a
   `Process.command` bound to that value may still hold the old one. Set the command right where
   the process is started.
+- Game controllers (DualSense, DS4, Switch) and some HID mice tell their battery to the kernel, not
+  BlueZ (`batteryAvailable` stays false): `Bt.level()` falls back to the power supply named after
+  the device's address in /sys/class/power_supply, which appears about a second after BlueZ says
+  connected.
 - `NotificationAction.invoke()` already dismisses a non-resident notification; dismissing it again
   logs "Cannot close destroyed notification".
 - `qs ipc call <target> show` lists the target's functions instead of calling `show()`: name

@@ -44,11 +44,11 @@ Chip {
 
         // the device's battery (the lowest, with more than one)
         MText {
-            readonly property var low: Bt.batteries.slice().sort((a, b) => a.battery - b.battery)[0] ?? null
+            readonly property var low: Bt.batteries.slice().sort((a, b) => Bt.level(a) - Bt.level(b))[0] ?? null
 
             visible: Config.bluetooth.barBattery && low !== null
             text: Bt.batteryText(low)
-            color: low && low.battery * 100 <= Config.bluetooth.lowBattery ? Colors.error : Colors.surfaceVariantContent
+            color: low && Bt.level(low) * 100 <= Config.bluetooth.lowBattery ? Colors.error : Colors.surfaceVariantContent
             font.pixelSize: root.bar.textFor(root.widgetId, root.bar.textSmall)
             font.features: ({
                     "tnum": 1

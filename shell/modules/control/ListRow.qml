@@ -2,7 +2,8 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// A row in a detail page: icon, two lines of text, optional trailing icon.
+// A row in a detail page: icon, two lines of text, optional trailing icon (with a short value
+// after it: a device's battery).
 Rectangle {
     id: root
 
@@ -10,6 +11,7 @@ Rectangle {
     property string title
     property string subtitle
     property string trailing: ""
+    property string trailingText: ""
     property bool selected: false
     property bool busy: false
 
@@ -54,7 +56,7 @@ Rectangle {
         scale: 1 / root.scale
         anchors.left: lead.right
         anchors.leftMargin: Style.gapMd
-        anchors.right: tail.left
+        anchors.right: (value.visible ? value : tail).left
         anchors.rightMargin: Style.gapSm
         anchors.verticalCenter: parent.verticalCenter
 
@@ -82,8 +84,26 @@ Rectangle {
         anchors.rightMargin: Style.gapMd
         anchors.verticalCenter: parent.verticalCenter
         icon: root.trailing
-        visible: root.trailing !== ""
+        visible: root.trailing !== "" && !value.visible
         size: 18
+        color: root.selected ? Colors.selectedContent : Colors.surfaceVariantContent
+    }
+
+    IconLabel {
+        id: value
+
+        scale: 1 / root.scale
+        anchors.right: parent.right
+        anchors.rightMargin: Style.gapMd
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.trailingText !== ""
+        icon: root.trailing
+        iconSize: 18
+        text: root.trailingText
+        font.pixelSize: Style.textSm
+        font.features: ({
+                "tnum": 1
+            })
         color: root.selected ? Colors.selectedContent : Colors.surfaceVariantContent
     }
 }

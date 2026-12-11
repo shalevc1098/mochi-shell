@@ -55,11 +55,14 @@ PageFrame {
                 if (d.state === BluetoothDeviceState.Connecting)
                     return "Connecting...";
                 if (d.connected)
-                    return d.batteryAvailable ? `Connected - ${Math.round(d.battery * 100)}%` : "Connected";
+                    return "Connected";
                 return d.paired ? "Paired" : "Available";
             }
             selected: modelData.connected
-            trailing: modelData.connected && modelData.batteryAvailable ? Bt.batteryIcon(modelData.battery) : ""
+            // the battery at the end of the row, while connected
+            readonly property real level: modelData.connected ? Bt.level(modelData) : -1
+            trailing: level >= 0 ? Bt.batteryIcon(level) : ""
+            trailingText: level >= 0 ? `${Math.round(level * 100)}%` : ""
             onClicked: {
                 failed = false;
                 if (modelData.connected) {
