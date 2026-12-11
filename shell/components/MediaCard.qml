@@ -13,8 +13,11 @@ Rectangle {
     property var player: Players.active
     property real artSize: 112
     property bool extras: false // the media panel's own buttons: lyrics, what's this song
+    property bool coverColors: false // the buttons and seek bar take the cover's colors
+    property bool animateColors: true // CoverColors.animate
+    readonly property CoverColors tones: tint // read by the panel (lyrics, waiting for the cover)
     // what the text, seek bar and buttons need at least; a small art size doesn't squeeze them
-    readonly property real contentMin: title.implicitHeight + artist.implicitHeight + (seek.visible ? seek.height : 0) + controls.height + info.spacing * 3
+    readonly property real contentMin: title.implicitHeight + artist.implicitHeight + (seek.visible ? seek.height + breath.height + info.spacing : 0) + controls.height + info.spacing * 3
     readonly property real innerHeight: Math.max(artSize, contentMin)
 
     implicitWidth: 380
@@ -49,6 +52,14 @@ Rectangle {
             sourceSize: Qt.size(256, 256)
         }
 
+        CoverColors {
+            id: tint
+
+            image: cover
+            active: root.coverColors && Config.media.coverColors
+            animate: root.animateColors
+        }
+
         Icon {
             anchors.centerIn: parent
             visible: cover.status !== Image.Ready
@@ -71,8 +82,9 @@ Rectangle {
         anchors.leftMargin: Style.gapMd
         anchors.right: parent.right
         anchors.rightMargin: Style.gapMd
-        y: Style.gapMd
-        height: root.innerHeight
+        // centered beside the art as one group: stretched to the art's height, the title and
+        // artist sat far above the seek bar
+        y: Style.gapMd + Math.max(0, (root.innerHeight - implicitHeight) / 2)
         spacing: 2
 
         MText {
@@ -95,23 +107,36 @@ Rectangle {
 
         Item {
             width: parent.width
-            height: Math.max(0, root.innerHeight - root.contentMin)
+            height: Math.min(Style.gapSm, Math.max(0, root.innerHeight - root.contentMin))
         }
 
-        MSlider {
+        // Android's wavy seek bar: travels while playing, a straight line while paused
+        Squiggle {
             id: seek
 
+            readonly property real length: root.player?.length ?? 0
+
             width: parent.width
-            height: 14
-            visible: (root.player?.lengthSupported ?? false) && (root.player?.length ?? 0) > 0
-            live: false
-            value: root.player?.position ?? 0
-            to: Math.max(1, root.player?.length ?? 1)
-            enabled: root.player?.canSeek ?? false
-            onMoved: v => {
+            height: 20
+            visible: (root.player?.lengthSupported ?? false) && length > 0
+            value: length > 0 ? (root.player?.position ?? 0) / length : 0
+            playing: root.player?.isPlaying ?? false
+            seekable: root.player?.canSeek ?? false
+            color: tint.accent
+            trackColor: Colors.alpha(tint.accent, 0.28)
+            onSeek: v => {
                 if (root.player)
-                    root.player.position = v;
+                    root.player.position = v * length;
             }
+        }
+
+        // the big play button reached up to the seek bar's handle with only the column's 2 px
+        Item {
+            id: breath
+
+            visible: seek.visible
+            width: 1
+            height: Style.gapXs
         }
 
         Row {
@@ -121,14 +146,24 @@ Rectangle {
 
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
+                accent: tint.accentContainer
+                accentContent: tint.accentContainerContent
+                solidHover: false
                 icon: "skip_previous"
-                size: 36
+                size: 40
+                // a soft rounded square in the cover's hue, like Android's player
+                baseColor: tint.accentSoft
+                contentColor: tint.accentSoftContent
+                radius: Style.radiusMd
                 enabled: root.player?.canGoPrevious ?? false
                 onClicked: root.player?.previous()
             }
 
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
+                accent: tint.accentContainer
+                accentContent: tint.accentContainerContent
+                solidHover: false
                 icon: root.player?.isPlaying ? "pause" : "play_arrow"
                 variant: "filled"
                 // nothing to play: greyed like next / previous instead of a bright button that does nothing
@@ -141,14 +176,24 @@ Rectangle {
 
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
+                accent: tint.accentContainer
+                accentContent: tint.accentContainerContent
+                solidHover: false
                 icon: "skip_next"
-                size: 36
+                size: 40
+                // a soft rounded square in the cover's hue, like Android's player
+                baseColor: tint.accentSoft
+                contentColor: tint.accentSoftContent
+                radius: Style.radiusMd
                 enabled: root.player?.canGoNext ?? false
                 onClicked: root.player?.next()
             }
 
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
+                accent: tint.accentContainer
+                accentContent: tint.accentContainerContent
+                solidHover: false
                 visible: Players.list.length > 1
                 icon: "swap_horiz"
                 size: 36
@@ -157,6 +202,9 @@ Rectangle {
 
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
+                accent: tint.accentContainer
+                accentContent: tint.accentContainerContent
+                solidHover: false
                 visible: root.extras && Config.lyrics.enabled
                 icon: "lyrics"
                 size: 36
@@ -167,6 +215,9 @@ Rectangle {
             // "what's this song?": listens a few seconds, the answer comes as a notification
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
+                accent: tint.accentContainer
+                accentContent: tint.accentContainerContent
+                solidHover: false
                 visible: root.extras
                 icon: Recognize.busy ? "hearing" : "graphic_eq"
                 size: 36

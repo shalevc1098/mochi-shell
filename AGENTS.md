@@ -61,6 +61,8 @@ if it's there.
   that opened it). Use `Anim`/`CAnim` for all animations so the motion settings apply. Bar chips
   get a hover `Tooltip` by setting `tip` (a PopupWindow, since the bar window is only bar-tall);
   `tipBody` draws a card there instead (the weather's `WeatherTip`), made only while it shows.
+  `CoverColors` gives a player the song's cover colors (`media.coverColors`): the media panel's
+  card and the desktop media widget.
 - `modules/`: `Shell.qml` creates per monitor a bar window + an overlay window (only visible
   while a panel is open; full screen so a dimming panel's scrim covers the bars too, with the panels
   kept out of Hyprland's reserved space). Each panel sits in a `PanelSlot`: made when it opens and
@@ -319,6 +321,11 @@ if it's there.
   `RichText` turns its document into HTML (read back through `text`), where margins can be set:
   the AI chat draws answers that way (`AiPanel.answerHtml`). Set its text in a change handler,
   not a binding: the binding also follows the converter's text and loops.
+- Quickshell's `ColorQuantizer` reads only local files, and players hand over web addresses. A
+  `Canvas` reads them, but draws a picture from its own copy: `drawImage` of one it hasn't
+  `loadImage`d draws nothing (a new song's cover read as no cover). Load it, paint on
+  `imageLoaded`, and `unloadImage` after. A closed panel's window draws no frames, so a paint asked
+  for then waits until it opens.
 - Put a Material Symbols icon next to its label with `IconLabel` (buttons, section titles, menu
   rows): it measures the gap from the glyph's ink (glyphs carry different side padding, so one
   spacing gave each button a different gap) and centers the icon on the label's capitals (by

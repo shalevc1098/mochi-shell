@@ -12,7 +12,10 @@ Popout {
 
     name: "media"
     contentWidth: Config.panels.mediaWidth
-    contentHeight: card.height + Style.gapSm * 2 + (lyrics ? Config.panels.lyricsHeight + Style.gapSm : 0)
+    contentHeight: card.height + (lyrics ? (lyricsView.found ? Config.panels.lyricsHeight : lyricsView.noteHeight) + Style.gapSm : 0)
+    // opens at its final height and colors: a song's lyrics still being looked up (from the
+    // cache, mostly) or its cover still loading hold the growing for a moment (Popout.preparing)
+    preparing: (lyrics && Lyrics.status === "loading") || card.tones.busy
 
     Spring on contentHeight {
         kind: "fast"
@@ -21,20 +24,24 @@ Popout {
     MediaCard {
         id: card
 
-        x: Style.gapSm
-        y: Style.gapSm
-        width: parent.width - Style.gapSm * 2
+        // the card pads itself: a margin around it too left a wide empty band under the buttons
+        width: parent.width
         artSize: 140
         color: "transparent"
         extras: true
+        coverColors: true
+        animateColors: root.ready
     }
 
     LyricsView {
+        id: lyricsView
+
         anchors.top: card.bottom
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Style.gapSm
         width: parent.width
         visible: root.lyrics
         showing: root.open && root.lyrics
+        accent: card.tones.accent
     }
 }

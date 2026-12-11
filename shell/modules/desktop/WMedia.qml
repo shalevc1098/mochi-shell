@@ -22,6 +22,8 @@ Item {
     readonly property bool shown: player !== null || editing
     readonly property bool playing: player?.isPlaying ?? false
     readonly property bool hasArt: cover.status === Image.Ready
+    // the play button takes the cover's colors, unless this widget has an accent of its own
+    readonly property bool tinted: !root.widget?.accent
     readonly property color ink: hasArt ? "white" : Colors.surfaceContent
     readonly property color inkSoft: hasArt ? Qt.rgba(1, 1, 1, 0.75) : Colors.surfaceVariantContent
     readonly property real length: player?.length ?? 0
@@ -57,6 +59,13 @@ Item {
                     kind: "effect"
                 }
             }
+        }
+
+        CoverColors {
+            id: tint
+
+            image: cover
+            active: root.tinted && Config.media.coverColors
         }
 
         // keeps the text and controls readable on any cover
@@ -135,7 +144,7 @@ Item {
             width: 56
             height: 56
             radius: root.playing ? 18 : 28
-            color: root.look.accentContainer
+            color: tint.use ? tint.accentContainer : root.look.accentContainer
             opacity: root.player ? 1 : 0.5
             scale: playArea.pressed ? 0.9 : 1
 
@@ -156,7 +165,7 @@ Item {
                 icon: root.playing ? "pause" : "play_arrow"
                 size: 30
                 fill: 1
-                color: root.look.accentContainerContent
+                color: tint.use ? tint.accentContainerContent : root.look.accentContainerContent
             }
 
             MouseArea {
@@ -199,8 +208,8 @@ Item {
             value: root.length > 0 ? (root.player?.position ?? 0) / root.length : 0
             playing: root.playing
             seekable: (root.player?.canSeek ?? false) && root.length > 0
-            color: root.hasArt ? "white" : root.look.accent
-            trackColor: root.hasArt ? Qt.rgba(1, 1, 1, 0.35) : Colors.track
+            color: tint.use ? tint.accent : root.hasArt ? "white" : root.look.accent
+            trackColor: tint.use ? Colors.alpha(tint.accent, 0.35) : root.hasArt ? Qt.rgba(1, 1, 1, 0.35) : Colors.track
             onSeek: v => {
                 if (root.player)
                     root.player.position = v * root.length;

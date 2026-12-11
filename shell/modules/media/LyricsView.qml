@@ -18,11 +18,17 @@ Item {
         Lyrics.watchers--
 
     readonly property real rowHeight: Style.textLg * 2
+    readonly property bool found: Lyrics.status === "synced" || Lyrics.status === "plain"
+    // tall enough for the message alone: no lyrics leave no big empty box
+    readonly property real noteHeight: note.implicitHeight + Style.gapLg * 2
+    property color accent: Colors.primary // the line being sung (the cover's color in the panel)
 
     MText {
+        id: note
+
         anchors.centerIn: parent
         width: parent.width - Style.gapLg * 2
-        visible: Lyrics.status !== "synced" && Lyrics.status !== "plain"
+        visible: !root.found
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         text: Lyrics.status === "loading" ? "Looking for lyrics..." : Lyrics.status === "error" ? "Couldn't reach lrclib.net" : "No lyrics found for this song"
@@ -68,7 +74,7 @@ Item {
                 text: row.modelData.text || "♪"
                 font.pixelSize: Style.textLg
                 font.weight: row.now ? Font.Bold : Font.Medium
-                color: row.now ? Colors.primary : Colors.surfaceVariantContent
+                color: row.now ? root.accent : Colors.surfaceVariantContent
                 opacity: row.now ? 1 : row.index < Lyrics.current ? 0.45 : 0.75
                 scale: row.now ? 1.06 : 1
 

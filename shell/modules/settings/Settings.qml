@@ -195,7 +195,7 @@ Popout {
             icon: "music_note",
             parent: "",
             group: "Popups and panels",
-            hint: "Lyrics, what's this song",
+            hint: "Cover colors, lyrics, what's this song",
             aliases: ["media", "player", "shazam", "recognize", "identify"],
             advanced: false
         },
@@ -5474,6 +5474,23 @@ Popout {
 
         Column {
             spacing: Style.gapLg
+
+            Section {
+                width: parent.width
+                title: "Player"
+                icon: "music_note"
+
+                SettingRow {
+                    label: "Colors from the cover"
+                    description: "The player's buttons and seek bar take the song's cover colors"
+                    keys: ["media.coverColors"]
+
+                    MSwitch {
+                        checked: Config.media.coverColors
+                        onToggled: Config.media.coverColors = !Config.media.coverColors
+                    }
+                }
+            }
 
             Section {
                 width: parent.width

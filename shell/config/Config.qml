@@ -50,6 +50,7 @@ Singleton {
     property alias screenTime: adapter.screenTime
     property alias replay: adapter.replay
     property alias plugins: adapter.plugins
+    property alias media: adapter.media
     property alias lyrics: adapter.lyrics
     property alias recognize: adapter.recognize
     property alias osk: adapter.osk

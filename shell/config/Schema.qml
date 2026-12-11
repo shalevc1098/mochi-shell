@@ -126,9 +126,13 @@ JsonAdapter {
         property int aiHeight: 0            // 0 = the screen's full height
     }
 
+    property JsonObject media: JsonObject {
+        property bool coverColors: true     // the player's buttons and seek bar take the cover's colors
+    }
+
     property JsonObject lyrics: JsonObject {
         property bool enabled: true         // look songs up on lrclib.net
-        property bool panel: true           // show them under the media panel's player
+        property bool panel: false          // show them under the media panel's player (its lyrics button)
         property int offset: 0              // ms: + shows each line sooner
         property int barWidth: 320          // the lyrics bar module at its widest
     }

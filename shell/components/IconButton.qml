@@ -9,30 +9,35 @@ Rectangle {
     property string icon
     property bool toggled: false
     property string variant: "standard" // standard | tonal | filled
+    // the filled / toggled colors: the theme's primary, or a player's cover colors
+    property color accent: Colors.primary
+    property color accentContent: Colors.primaryContent
     property real size: 36
     property real iconSize: Math.round(size * 0.55)
     property bool morph: true
     property alias hovered: area.containsMouse
     property alias pressed: area.pressed
-    // crisp style: hovering fills the button with the hover color instead of a faint overlay
-    readonly property bool hot: Colors.crisp && area.containsMouse && enabled && !toggled
+    // crisp style: hovering fills the button with the hover color instead of a faint overlay;
+    // off for buttons whose color means something (a player's cover colors), which keep it
+    property bool solidHover: Colors.crisp
+    readonly property bool hot: solidHover && area.containsMouse && enabled && !toggled
 
     property color baseColor: {
         if (hot)
             return Colors.hover;
         if (toggled)
-            return Colors.primary;
+            return accent;
         if (variant === "filled")
-            return Colors.primary;
+            return accent;
         if (variant === "tonal")
             return Colors.soft;
-        return Colors.alpha(Colors.primary, 0);
+        return Colors.alpha(accent, 0);
     }
     // the icon's resting color (may be overridden); hovering always switches to hoverContent so the
     // icon stays readable on the solid hover fill
     property color contentColor: {
         if (toggled || variant === "filled")
-            return Colors.primaryContent;
+            return accentContent;
         if (variant === "tonal")
             return Colors.softContent;
         return Colors.surfaceVariantContent;
@@ -70,7 +75,7 @@ Rectangle {
         id: area
 
         color: root.drawColor
-        hoverOpacity: Colors.crisp ? 0 : 0.08
+        hoverOpacity: root.solidHover ? 0 : 0.08
         enabled: root.enabled
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: mouse => {
