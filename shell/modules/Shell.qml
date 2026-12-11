@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import qs.components
 import qs.config
 import qs.services
 import qs.theme
@@ -98,7 +99,7 @@ Variants {
             // hand-kept list missed new panels, which then vanished instead of closing)
             readonly property bool anyActive: {
                 for (let i = 0; i < root.children.length; i++)
-                    if (root.children[i].active === true)
+                    if (root.children[i].item?.active === true)
                         return true;
                 return false;
             }
@@ -108,15 +109,15 @@ Variants {
             readonly property real dim: {
                 let v = 0;
                 for (let i = 0; i < root.children.length; i++) {
-                    const c = root.children[i];
-                    if (c.scrim === true && c.active === true)
+                    const c = root.children[i].item;
+                    if (c?.scrim === true && c.active === true)
                         v = Math.max(v, c.settled);
                 }
                 return v;
             }
             readonly property bool modal: {
                 for (let i = 0; i < root.children.length; i++)
-                    if (root.children[i].scrim === true && root.children[i].open === true)
+                    if (root.children[i].item?.scrim === true && root.children[i].item.open === true)
                         return true;
                 return false;
             }
@@ -221,142 +222,240 @@ Variants {
                     }
                 }
 
-                ScreenTimePanel {
-                    id: screenTimePanel
-
+                PanelSlot {
+                    name: "screentime"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        ScreenTimePanel {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                Switcher {
-                    id: switcher
-
+                PanelSlot {
+                    name: "switcher"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        Switcher {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                Launcher {
-                    id: launcher
-
+                PanelSlot {
+                    name: "launcher"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    always: true // made late, its first opening dropped frames (its pictures came in mid-grow)
+                    sourceComponent: Component {
+                        Launcher {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                ControlCenter {
-                    id: control
-
+                PanelSlot {
+                    name: "control"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    always: true // made late, its first opening dropped frames (its pictures came in mid-grow)
+                    sourceComponent: Component {
+                        ControlCenter {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                Calendar {
-                    id: calendar
-
+                PanelSlot {
+                    name: "calendar"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        Calendar {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                MediaPanel {
-                    id: media
-
+                PanelSlot {
+                    name: "media"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        MediaPanel {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                TrayMenu {
-                    id: tray
-
+                PanelSlot {
+                    name: "tray"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        TrayMenu {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                SessionMenu {
-                    id: session
-
+                PanelSlot {
+                    name: "session"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        SessionMenu {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                Settings {
-                    id: settings
-
+                PanelSlot {
+                    name: "settings"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        Settings {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                WallpaperPicker {
-                    id: wallpaper
-
+                PanelSlot {
+                    name: "wallpaper"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        WallpaperPicker {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                Keybinds {
-                    id: keybinds
-
+                PanelSlot {
+                    name: "keybinds"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        Keybinds {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                Welcome {
-                    id: welcome
-
+                PanelSlot {
+                    name: "welcome"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    always: Config.firstRun // it opens itself on the first run
+                    sourceComponent: Component {
+                        Welcome {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                Overview {
-                    id: overview
-
+                PanelSlot {
+                    name: "overview"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    always: true // made late, its first opening dropped frames (its pictures came in mid-grow)
+                    sourceComponent: Component {
+                        Overview {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                SystemMonitor {
-                    id: system
-
+                PanelSlot {
+                    name: "system"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        SystemMonitor {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                LayoutPicker {
-                    id: layouts
-
+                PanelSlot {
+                    name: "layouts"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        LayoutPicker {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                NotificationCenter {
-                    id: notifications
-
+                PanelSlot {
+                    name: "notifications"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        NotificationCenter {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                NotesPanel {
+                PanelSlot {
+                    name: "notes"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        NotesPanel {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                AiPanel {
+                PanelSlot {
+                    name: "ai"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        AiPanel {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                ClockPanel {
+                PanelSlot {
+                    name: "clock"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        ClockPanel {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                PolkitDialog {
+                PanelSlot {
+                    name: "polkit"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        PolkitDialog {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
-                SnipPanel {
+                PanelSlot {
+                    name: "snip"
                     screenName: scope.modelData?.name ?? ""
-                    barSpace: scope.zone
-                    barTop: scope.barTop
+                    sourceComponent: Component {
+                        SnipPanel {
+                            screenName: scope.modelData?.name ?? ""
+                            barSpace: scope.zone
+                            barTop: scope.barTop
+                        }
+                    }
                 }
 
             }

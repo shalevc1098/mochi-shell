@@ -107,10 +107,23 @@ Item {
     // switches to its main page while it shrinks away
     signal hidden
 
-    Component.onCompleted: if (!Ui.known[name]) {
-        const k = Object.assign({}, Ui.known);
-        k[name] = true;
-        Ui.known = k;
+    Component.onCompleted: {
+        if (!Ui.known[name]) {
+            const k = Object.assign({}, Ui.known);
+            k[name] = true;
+            Ui.known = k;
+        }
+        // made when it was asked for (a PanelSlot), so already open: no change to react to.
+        // It counts as on screen from here, and opens once everything in it is made (its own
+        // onOpened reaches into its content).
+        if (active)
+            Ui.activePanels += 1;
+        if (open)
+            Qt.callLater(root.openMade);
+    }
+    function openMade(): void {
+        if (open && progress === 0 && !anim.running && !waitingForFrame)
+            follow();
     }
 
     function lerp(a: real, b: real, t: real): real {
@@ -125,7 +138,9 @@ Item {
     // the geometry as it is now, not at the start: a panel's content can still be sizing itself
     // while it grows (the control center's first opening started out 44 px tall).
     readonly property real farthest: Math.max(Math.abs(restX - sx), Math.abs(restY - sy), Math.abs(restX + restW - sx - sw), Math.abs(restY + restH - sy - sh))
-    readonly property real shaped: progress <= 1 ? progress : 1 + (progress - 1) * Math.min(1, Motion.overshoot / Math.max(0.001, Motion.peak(anim.kind) * farthest))
+    // (scaled by the opening curve's peak, not the running one's: closed mid-bounce, the closing
+    // curve has none, and the panel jumped out to its full bounce before shrinking)
+    readonly property real shaped: progress <= 1 ? progress : 1 + (progress - 1) * Math.min(1, Motion.overshoot / Math.max(0.001, Motion.peak("spatial") * farthest))
 
     // snap to physical pixels: a panel resting on a half pixel (centering at 1.5x scaling) gets
     // resampled and everything in it looks soft
@@ -137,7 +152,8 @@ Item {
     anchors.fill: parent
     visible: active
 
-    onOpenChanged: {
+    onOpenChanged: follow()
+    function follow(): void {
         anim.stop();
         if (open) {
             hasOrigin = Ui.hasAnchor;

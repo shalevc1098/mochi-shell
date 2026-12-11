@@ -161,6 +161,8 @@ Popout {
                 TextEdit {
                     id: editor
 
+                    // made when it opens (a PanelSlot): start from what was read
+                    Component.onCompleted: text = Snip.text
                     width: textFlick.width
                     wrapMode: TextEdit.Wrap
                     selectByMouse: true

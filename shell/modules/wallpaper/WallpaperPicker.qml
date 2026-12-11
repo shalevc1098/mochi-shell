@@ -35,6 +35,9 @@ Popout {
     contentHeight: Config.wallpaper.pickerHeight
 
     onOpened: {
+        // made when it opens (a PanelSlot): start on the picture that's up
+        current = Math.max(0, Wall.files.indexOf(Wall.forScreen(screenName)));
+        grid.positionViewAtIndex(current, GridView.Center);
         Wall.refresh();
         keys.forceActiveFocus();
     }
