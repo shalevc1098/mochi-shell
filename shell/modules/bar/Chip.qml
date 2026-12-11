@@ -17,6 +17,8 @@ Rectangle {
     property alias area: area
     // what this chip is, or what it shows in detail, once the pointer rests on it
     property string tip: ""
+    // drawn in the tooltip instead of `tip` (which still decides whether there is one)
+    property Component tipBody: null
     // its id in the bar layout (set by the bar): what bar.widgets says its clicks and scrolls do
     property string widgetId: ""
     // false: nothing to show (no battery, no player...): it takes no room on the bar
@@ -89,6 +91,7 @@ Rectangle {
     Tooltip {
         target: root
         text: root.tip
+        body: root.tipBody
         show: root.hovered && !root.active && !root.pressed
         side: root.bar.tooltipSide
     }

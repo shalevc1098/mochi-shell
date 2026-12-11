@@ -20,12 +20,16 @@ Singleton {
     property int code: 0
     property bool isDay: true
     property real wind: 0
+    property real windDir: 0 // degrees, where it blows from
+    property real uv: 0
     property int humidity: 0
     property var daily: [] // { date, code, max, min }
     property var hourly: [] // { time, code, temp }
     property string sunrise: ""
     property string sunset: ""
     readonly property string unit: Config.weather.fahrenheit ? "°F" : "°C"
+    readonly property string windUnit: Config.weather.fahrenheit ? "mph" : "km/h"
+    readonly property string windFrom: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(windDir / 45) % 8]
     readonly property string icon: iconFor(code, isDay)
     readonly property string description: describe(code)
 
@@ -134,13 +138,15 @@ Singleton {
 
     function forecast(): void {
         const unit = Config.weather.fahrenheit ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : "";
-        get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,weather_code,is_day&forecast_hours=12&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=6&timezone=auto${unit}`, d => {
+        get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,uv_index,relative_humidity_2m&hourly=temperature_2m,weather_code,is_day&forecast_hours=12&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=6&timezone=auto${unit}`, d => {
             const c = d.current;
             root.temp = c.temperature_2m;
             root.feels = c.apparent_temperature;
             root.code = c.weather_code;
             root.isDay = c.is_day === 1;
             root.wind = c.wind_speed_10m;
+            root.windDir = c.wind_direction_10m ?? 0;
+            root.uv = c.uv_index ?? 0;
             root.humidity = c.relative_humidity_2m;
             root.daily = d.daily.time.map((t, i) => ({
                         date: t,

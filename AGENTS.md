@@ -59,7 +59,8 @@ if it's there.
   GTK / Qt / terminals and `theme.templates` into ~/.local/state/mochi-shell/colors.
 - `components/`: shared widgets. `Popout` is the base of every panel (grows out of the chip
   that opened it). Use `Anim`/`CAnim` for all animations so the motion settings apply. Bar chips
-  get a hover `Tooltip` by setting `tip` (a PopupWindow, since the bar window is only bar-tall).
+  get a hover `Tooltip` by setting `tip` (a PopupWindow, since the bar window is only bar-tall);
+  `tipBody` draws a card there instead (the weather's `WeatherTip`), made only while it shows.
 - `modules/`: `Shell.qml` creates per monitor a bar window + an overlay window (only visible
   while a panel is open; full screen so a dimming panel's scrim covers the bars too, with the panels
   kept out of Hyprland's reserved space). Popups (`notifications/`, `osd/`) are

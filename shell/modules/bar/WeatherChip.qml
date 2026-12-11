@@ -9,6 +9,9 @@ Chip {
     id: root
 
     tip: Weather.ready ? `${Weather.description} - feels ${Math.round(Weather.feels)}${Weather.unit}` : ""
+    tipBody: Component {
+        WeatherTip {}
+    }
 
     available: Weather.ready && Config.weather.enabled
     active: Ui.isOpen("calendar", bar.screen?.name)
