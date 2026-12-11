@@ -297,6 +297,9 @@ if it's there.
 - `Config` puts a key that's missing from config.json back to its default on every load
   (`fillMissing`): JsonAdapter alone only sets what the file has, so a deleted key kept its old
   value and the next save wrote it back.
+- A window that maps only when something arrives (the notification popups) draws its first frame
+  a moment later: an `add` transition started in the same change played unseen and the card just
+  appeared. Hold the model back until the window's `frameSwapped`.
 - A `ListView` item pushed by `displaced` while its `add` transition runs loses that transition
   midway: the `displaced` transition must also finish x / opacity / scale (notification popups
   got stuck half-entered when two arrived together).

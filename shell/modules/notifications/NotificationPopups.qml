@@ -36,6 +36,22 @@ PanelWindow {
     onShownChanged: if (shown.length === 0)
         linger.restart()
 
+    // The cards are held back until the window is on screen: it only maps when a notification
+    // arrives, and a card added in that same change slid in before there was anything to see (it
+    // just appeared). Kept mapped instead, an empty overlay would sit over fullscreen games.
+    property bool mapped: false
+    onVisibleChanged: if (!visible)
+        mapped = false
+
+    Connections {
+        target: list.Window.window
+        enabled: root.visible && !root.mapped
+
+        function onFrameSwapped(): void {
+            root.mapped = true;
+        }
+    }
+
     Timer {
         id: linger
 
@@ -63,7 +79,7 @@ PanelWindow {
         spacing: Style.space(Config.notifications.gap)
         interactive: false
         model: ScriptModel {
-            values: root.shown
+            values: root.mapped ? root.shown : []
         }
 
         delegate: NotificationCard {
