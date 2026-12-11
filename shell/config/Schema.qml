@@ -185,9 +185,9 @@ JsonAdapter {
         property int iconSize: 18
         property real fontScale: 1.0
         property int iconGap: 4             // inside a module: its icon to its text
-        property int modulePadding: 10      // at each end of a module with text
-        property int iconPadding: 8         // at each end of an icon-only module
-        property int widePadding: 12        // clock, weather, status icons, system usage
+        property int modulePadding: 4       // at each end of a module with text
+        property int iconPadding: 4         // at each end of an icon-only module
+        property int widePadding: 4         // clock, weather, status icons, system usage
         property int tooltipDelay: 600      // ms the pointer rests on a module before its tooltip
 
         property JsonObject border: JsonObject {

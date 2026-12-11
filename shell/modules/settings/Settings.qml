@@ -381,9 +381,9 @@ Popout {
     // the bar's Density presets (Bar page): "Comfortable" is the defaults
     readonly property var barDensityKeys: ["height", "padding", "spacing", "chipInset", "iconSize", "modulePadding", "iconPadding", "widePadding", "iconGap"]
     readonly property var barDensities: ({
-            Compact: [32, 3, 1, 3, 16, 8, 6, 9, 3],
+            Compact: [32, 3, 1, 3, 16, 2, 2, 2, 3],
             Comfortable: barDensityKeys.map(k => Config.defaultOf(`bar.${k}`)),
-            Spacious: [48, 6, 4, 5, 20, 13, 10, 15, 6]
+            Spacious: [48, 6, 4, 5, 20, 8, 8, 8, 6]
         })
     // the preset the bar's sizes match ("" once one is changed by hand)
     readonly property string barDensity: Object.keys(barDensities).find(n => barDensityKeys.every((k, i) => Config.bar[k] === barDensities[n][i])) ?? ""
