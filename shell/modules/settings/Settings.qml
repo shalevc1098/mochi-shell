@@ -497,7 +497,13 @@ Popout {
     }
     // typing settles before the result pages are built
     property string settledQuery: ""
-    onQueryChanged: settle.restart()
+    onQueryChanged: {
+        settle.restart();
+        if (query !== "")
+            indexWanted = true;
+    }
+    // read on the first search, not when the panel is made (it took ~20 ms of the first opening)
+    property bool indexWanted: false
     Timer {
         id: settle
 
@@ -566,7 +572,7 @@ Popout {
     }
 
     FileView {
-        path: `${Quickshell.shellDir}/modules/settings/Settings.qml`
+        path: root.indexWanted ? `${Quickshell.shellDir}/modules/settings/Settings.qml` : ""
         onLoaded: root.index = root.buildIndex(text())
     }
 

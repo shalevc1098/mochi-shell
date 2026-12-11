@@ -194,13 +194,25 @@ Item {
     // done mid-animation it froze the panel for ~50 ms. So while opening it's drawn from the
     // first frame at an invisible opacity, before the growing starts.
     readonly property real warm: open ? 0.004 : 0
+    // Content still coming in (the wallpaper picker's pictures, read when it's made) holds the
+    // growing until it's there, so it reaches the GPU in those invisible frames too: arriving just
+    // after the start, it dropped a 45 ms frame. The fallback still starts it in time.
+    property bool preparing: false
+    // and one more frame once it's in: the next one to come may have been drawn without it
+    property int settleFrames: 0
+    onPreparingChanged: if (!preparing && waitingForFrame) {
+        settleFrames = 1;
+        Window.window?.update();
+    }
 
-    function go(): void {
-        if (!waitingForFrame)
+    function go(force: bool): void {
+        if (!waitingForFrame || (preparing && !force))
             return;
-        waitingForFrame = false;
+        // the animation first: the other way round, `ready` was true for a moment in between
+        // (the wallpaper picker's spare cards took it for open and loaded mid-grow)
         frameFallback.stop();
         anim.start();
+        waitingForFrame = false;
     }
 
     Connections {
@@ -208,7 +220,12 @@ Item {
         enabled: root.waitingForFrame
 
         function onFrameSwapped(): void {
-            root.go();
+            if (root.settleFrames > 0 && !root.preparing) {
+                root.settleFrames--;
+                root.Window.window?.update();
+                return;
+            }
+            root.go(false);
         }
     }
 
@@ -216,7 +233,7 @@ Item {
         id: frameFallback
 
         interval: 250
-        onTriggered: root.go()
+        onTriggered: root.go(true)
     }
 
     Anim {

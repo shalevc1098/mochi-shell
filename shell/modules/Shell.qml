@@ -327,6 +327,7 @@ Variants {
                 PanelSlot {
                     name: "settings"
                     screenName: scope.modelData?.name ?? ""
+                    always: true // made late, its first opening started ~80 ms later (made, ~22 MB)
                     sourceComponent: Component {
                         Settings {
                             screenName: scope.modelData?.name ?? ""

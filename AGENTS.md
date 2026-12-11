@@ -65,8 +65,10 @@ if it's there.
   while a panel is open; full screen so a dimming panel's scrim covers the bars too, with the panels
   kept out of Hyprland's reserved space). Each panel sits in a `PanelSlot`: made when it opens and
   let go a minute after it's gone (all of them made at startup held ~220 MB of ~430). `always:
-  true` keeps the launcher, control center and overview (made late, their first opening dropped
-  frames as their pictures came in). A panel can't open itself or follow a service while closed:
+  true` keeps the launcher, control center, overview and settings (made late, their first opening
+  dropped frames as pictures came in, or started ~80 ms later). A panel whose content loads when
+  it's made holds its growing with `preparing` until that's in (the wallpaper picker's pictures),
+  so it reaches the GPU before the panel moves. A panel can't open itself or follow a service while closed:
   open it from a service with `Ui.open`, and read what it shows in `onOpened` / on creation. Popups (`notifications/`, `osd/`) are
   their own Overlay-layer windows. `lock/` (session lock + preview), `corners/`, `dock/` too.
   `desktop/`: desktop widgets (`DesktopWidgets` window per monitor, `Frame` = placement/drag,

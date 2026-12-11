@@ -26,6 +26,17 @@ Popout {
         return Qt.size(Math.round(w * 2), Math.round(w * 2 * 9 / 16));
     }
     property int current: 0
+    // pictures still being read: the opening waits for them (Popout.preparing)
+    property int loading: 0
+    // Show the current picture, centered. Just made, the grid is still getting its size and place
+    // (its margins follow the card size, which follows its width): a jump then did nothing, or the
+    // grid's next move took it back to the top (it opened there, and the next opening jumped and
+    // made every card again). So it's done again on each of those until the panel shows.
+    readonly property bool placing: open && !ready
+    function place(): void {
+        if (grid.width > 0 && grid.height > 0 && grid.count > 0)
+            grid.positionViewAtIndex(current, GridView.Center);
+    }
     // the screen a pick goes to ("" = every screen)
     readonly property string target: Config.wallpaper.perMonitor && Quickshell.screens.length > 1 ? screenName : ""
 
@@ -33,11 +44,12 @@ Popout {
     align: "center"
     contentWidth: Config.wallpaper.pickerWidth
     contentHeight: Config.wallpaper.pickerHeight
+    preparing: loading > 0
 
     onOpened: {
         // made when it opens (a PanelSlot): start on the picture that's up
         current = Math.max(0, Wall.files.indexOf(Wall.forScreen(screenName)));
-        grid.positionViewAtIndex(current, GridView.Center);
+        place();
         Wall.refresh();
         keys.forceActiveFocus();
     }
@@ -161,6 +173,19 @@ Popout {
         clip: true
         boundsBehavior: Flickable.DragOverBounds
         model: Wall.files
+        // the picker keeps its own (`current`): the grid's, the first card unless cleared, was
+        // scrolled into view by its first layout, undoing `place()`
+        currentIndex: -1
+        onWidthChanged: if (root.placing)
+            root.place()
+        onHeightChanged: if (root.placing)
+            root.place()
+        onXChanged: if (root.placing)
+            root.place()
+        onYChanged: if (root.placing)
+            root.place()
+        onCountChanged: if (root.placing)
+            root.place()
 
         MText {
             anchors.centerIn: parent
@@ -198,10 +223,42 @@ Popout {
 
                     // decided once, so a thumbnail saved later doesn't swap (and re-fade) the picture
                     property bool useThumb: false
+                    // (no source until then: the full picture started loading first, ahead of the
+                    // small thumbnails the opening waits for)
+                    property bool decided: false
+                    // Cards just outside the view (the grid makes them ahead, in the background)
+                    // read their picture once the panel is open: made as it started growing, their
+                    // pictures reached the GPU mid-grow and dropped a frame.
+                    readonly property bool due: root.ready || (cell.y + cell.height > grid.contentY && cell.y < grid.contentY + grid.height)
+                    // counted in `loading` from being due until its picture is in
+                    readonly property bool busy: (due && !decided) || status === Image.Loading
+                    property bool counted: false
 
-                    Component.onCompleted: useThumb = Wall.hasThumb(cell.modelData)
+                    function count(): void {
+                        if (busy !== counted) {
+                            counted = busy;
+                            root.loading += busy ? 1 : -1;
+                        }
+                    }
+                    // asked a moment later: as it opens, the grid is made at the top before it jumps
+                    // to the current picture, and those cards' pictures held the opening up
+                    function decide(): void {
+                        if (!due || decided)
+                            return;
+                        useThumb = Wall.hasThumb(cell.modelData);
+                        decided = true;
+                    }
+                    onBusyChanged: count()
+                    onDueChanged: if (due)
+                        Qt.callLater(decide)
+                    Component.onCompleted: {
+                        count();
+                        Qt.callLater(decide);
+                    }
+                    Component.onDestruction: if (counted)
+                        root.loading--
                     anchors.fill: parent
-                    source: useThumb ? `file://${Wall.thumbFor(cell.modelData)}` : cell.modelData ? `file://${cell.modelData}` : ""
+                    source: !decided ? "" : useThumb ? `file://${Wall.thumbFor(cell.modelData)}` : cell.modelData ? `file://${cell.modelData}` : ""
                     sourceSize: root.thumbSize
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -228,7 +285,12 @@ Popout {
                         }
                     }
 
+                    // fades in only while the panel is open: in the invisible frames before it grows, a
+                    // picture just starting to fade was too faint to be drawn at all, so it reached
+                    // the GPU mid-grow after all
                     Behavior on opacity {
+                        enabled: root.ready
+
                         Anim {
                             kind: "effect"
                         }
