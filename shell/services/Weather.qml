@@ -88,6 +88,8 @@ Singleton {
     }
 
     function get(url: string, done: var): void {
+        // the query holds the place or its coordinates: log only the address before it
+        const where = url.split("?")[0];
         const xhr = new XMLHttpRequest();
         xhr.onreadystatechange = () => {
             if (xhr.readyState !== XMLHttpRequest.DONE)
@@ -96,10 +98,10 @@ Singleton {
                 try {
                     done(JSON.parse(xhr.responseText));
                 } catch (e) {
-                    console.warn("[mochi] weather: bad response from", url);
+                    console.warn("[mochi] weather: bad response from", where);
                 }
             } else {
-                console.warn("[mochi] weather: request failed", xhr.status, url);
+                console.warn("[mochi] weather: request failed", xhr.status, where);
             }
         };
         xhr.open("GET", url);
@@ -115,7 +117,7 @@ Singleton {
                 const r = d.results?.[0];
                 if (!r) {
                     root.notFound = loc;
-                    return console.warn("[mochi] weather: unknown location", loc);
+                    return console.warn("[mochi] weather: no place matches weather.location");
                 }
                 root.notFound = "";
                 root.place = r.name;
