@@ -442,10 +442,6 @@ if it's there.
   while someone may be typing.
 - Before screenshots or clicks, check the session isn't locked (`pgrep -a hyprlock`) and the
   screens are on (`hyprctl -j monitors`, `dpmsStatus`). Never unlock it unless asked.
-- Hyprland counts a window opening (even unfocused, such as an `xdg-open` picture) and synthetic
-  input (ydotool, cursor warps) as activity: while the person may be away, open and click nothing,
-  or their idle lock starts over each time and never comes. Screenshots and notification popups
-  don't count.
 - Anything published (README, website, GIFs) shows nothing personal: no home city in the weather
   (set a stand-in like Kyoto for the shot, then put it back), no notifications, no private window
   titles.
