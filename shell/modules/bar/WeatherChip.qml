@@ -27,7 +27,7 @@ Chip {
             icon: Weather.icon
             size: root.bar.iconFor(root.widgetId)
             fill: 1
-            color: Colors.primary
+            color: Colors.surfaceVariantContent
         }
 
         BarNumber {
