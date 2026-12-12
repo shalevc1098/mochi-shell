@@ -71,4 +71,79 @@ Singleton {
     function clamp(v: real, lo: real, hi: real): real {
         return Math.max(lo, Math.min(hi, v));
     }
+
+    // Where a "1"'s stem sits, by "family|weight", as shares of the font size: `stem` from where
+    // the glyph starts (its pen position), `off` right of the middle of its ink. The eye follows
+    // the stem, so MText's optical centering centers a "1" on it; flags differ too much for one
+    // nudge (SF Pro Rounded's is long, Google Sans Flex's short, and Nunito's 1 stands on a foot,
+    // its stem already in the middle). Read from the glyph itself, drawn once off screen by a
+    // probe in the window that asked.
+    property var oneStems: ({})
+    property var oneProbing: ({})
+
+    function measureOne(family: string, weight: int, host: Item): void {
+        const key = `${family}|${weight}`;
+        if (key in oneStems || oneProbing[key])
+            return;
+        oneProbing[key] = true;
+        oneProbe.createObject(host, {
+            family: family,
+            weight: weight,
+            key: key
+        });
+    }
+
+    readonly property Component oneProbe: Component {
+        Canvas {
+            required property string family
+            required property int weight
+            required property string key
+            readonly property int px: 64
+            property bool done: false
+
+            width: 140
+            height: 140
+            renderTarget: Canvas.Image
+            renderStrategy: Canvas.Immediate
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.reset();
+                ctx.fillStyle = "#000";
+                // a 10 px bar: the pixels it covers give the drawing's scale (it draws at the
+                // screen's, and hands back only the top left of that)
+                ctx.fillRect(0, 0, 10, 2);
+                ctx.font = `${weight} ${px}px "${family}"`;
+                ctx.fillText("1", 10, 90);
+                const im = ctx.getImageData(0, 0, width, height);
+                ctx.reset(); // nothing of it ever shows
+                const w = im.width;
+                const at = (x, y) => im.data[(y * w + x) * 4 + 3];
+                let scale = 0;
+                while (scale < w && at(scale, 0) > 128)
+                    scale++;
+                scale /= 10;
+                const cols = new Array(w).fill(0);
+                for (let y = Math.ceil(4 * scale); y < im.height; y++)
+                    for (let x = 0; x < w; x++)
+                        cols[x] += at(x, y);
+                const top = Math.max(...cols);
+                const ink = cols.map((c, x) => c > 255 ? x : -1).filter(x => x >= 0);
+                // the stem: the columns inked nearly top to bottom (a flag or a foot covers less)
+                const stem = cols.map((c, x) => c >= top * 0.6 ? x : -1).filter(x => x >= 0);
+                const mid = ink.length > 0 ? (stem[0] + stem[stem.length - 1] + 1) / 2 / scale : 0;
+                const v = ink.length > 0 && scale > 0 ? {
+                    stem: (mid - 10) / px,
+                    off: ((stem[0] + stem[stem.length - 1]) - (ink[0] + ink[ink.length - 1])) / 2 / (px * scale)
+                } : null;
+                const all = Object.assign({}, root.oneStems);
+                all[key] = v;
+                root.oneStems = all;
+                done = true;
+                destroy();
+            }
+            // its text went away before it was drawn: let the next one ask again
+            Component.onDestruction: if (!done)
+                delete root.oneProbing[key]
+        }
+    }
 }

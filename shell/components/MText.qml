@@ -32,14 +32,24 @@ Text {
         CAnim {}
     }
 
-    // A "1" is centered by its outline, but its flag reaches left while the eye follows the stem,
-    // so it reads as sitting right of center: nudge it back (half as much when it leads 10-19).
-    readonly property real oneNudge: !optical ? 0 : text === "1" ? font.pixelSize * 0.075 : /^1\d$/.test(text) ? font.pixelSize * 0.035 : 0
+    // A "1" centered by its outline reads as sitting right of center: its flag reaches left while
+    // the eye follows the stem. So a "1" is centered on its stem, where this font has it
+    // (Style.oneStems; measured, since Qt gives a small glyph's outline in whole pixels), and
+    // 10-19 move left by half the stem's offset. Until the font's "1" has been read, a typical
+    // amount.
+    readonly property string oneKey: optical && /^1\d?$/.test(text) ? `${font.family}|${font.weight}` : ""
+    readonly property var one: oneKey === "" ? null : Style.oneStems[oneKey] ?? null
+    // the point centered across: the ink's middle, or a "1"'s stem
+    readonly property real middle: text === "1" && one ? one.stem * font.pixelSize : digits.tightBoundingRect.x + digits.tightBoundingRect.width / 2 + (oneKey === "" ? 0 : (one?.off ?? 0.09) * font.pixelSize * (text === "1" ? 1 : 0.5))
+    onOneKeyChanged: if (oneKey !== "")
+        Style.measureOne(font.family, font.weight, root)
+    Component.onCompleted: if (oneKey !== "")
+        Style.measureOne(font.family, font.weight, root)
 
     transform: Translate {
         readonly property real dpr: root.Window.window?.devicePixelRatio ?? 1
 
-        x: root.optical ? Math.round((root.width / 2 - (digits.tightBoundingRect.x + digits.tightBoundingRect.width / 2) - root.oneNudge) * dpr) / dpr : 0
+        x: root.optical ? Math.round((root.width / 2 - root.middle) * dpr) / dpr : 0
         y: root.optical ? Math.round((root.height / 2 - (glyphs.ascent + line.tightBoundingRect.y + line.tightBoundingRect.height / 2)) * dpr) / dpr : 0
     }
 
