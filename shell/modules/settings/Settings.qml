@@ -975,6 +975,13 @@ Popout {
             sourceComponent: root.components[root.page]
             // (read by the page's advanced sections)
             property bool showAdvanced: root.pageAdvanced
+            // the hop moves the page in whole pixels: icons (native rendering) snap to the pixel
+            // grid on their own and labels don't, so at a fraction of a pixel the icons sat a pixel
+            // off their labels until the hop ended, then jumped back
+            property real hop: 0
+            readonly property real dpr: Window.window?.devicePixelRatio ?? 1
+
+            y: Math.round(hop * dpr) / dpr
 
             onLoaded: {
                 flick.contentY = 0;
@@ -984,7 +991,7 @@ Popout {
                     enter.restart();
                 } else { // opening (back on the first page): the panel's own growing is enough
                     enter.stop();
-                    pageLoader.y = 0;
+                    pageLoader.hop = 0;
                     pageLoader.opacity = 1;
                 }
             }
@@ -995,7 +1002,7 @@ Popout {
 
                 Anim {
                     target: pageLoader
-                    property: "y"
+                    property: "hop"
                     from: 24
                     to: 0
                     kind: "fast"
