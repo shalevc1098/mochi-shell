@@ -290,49 +290,55 @@ Column {
                 }
             }
 
-            Flow {
-                visible: row.open
+            // made only while open: five lists of every action, made for every section's
+            // panel, took more than a second to build
+            Loader {
+                active: row.open
+                visible: active // (an emptied Loader keeps its last height)
                 width: parent.width
-                spacing: Style.gapXs
-                bottomPadding: Style.gapSm
 
-                MButton {
-                    text: "Default"
-                    icon: "restart_alt"
-                    variant: row.current === "default" ? "filled" : "outlined"
-                    buttonHeight: 30
-                    onClicked: root.choose(row.trigger, "default")
-                }
-                MButton {
-                    text: "Nothing"
-                    icon: "block"
-                    variant: row.current === "none" ? "filled" : "outlined"
-                    buttonHeight: 30
-                    onClicked: root.choose(row.trigger, "none")
-                }
-
-                Repeater {
-                    model: Actions.list
+                sourceComponent: Flow {
+                    spacing: Style.gapXs
+                    bottomPadding: Style.gapSm
 
                     MButton {
-                        required property var modelData
-
-                        text: modelData.label
-                        icon: modelData.icon
-                        variant: row.current === modelData.id ? "filled" : "outlined"
+                        text: "Default"
+                        icon: "restart_alt"
+                        variant: row.current === "default" ? "filled" : "outlined"
                         buttonHeight: 30
-                        onClicked: root.choose(row.trigger, modelData.id)
+                        onClicked: root.choose(row.trigger, "default")
                     }
-                }
+                    MButton {
+                        text: "Nothing"
+                        icon: "block"
+                        variant: row.current === "none" ? "filled" : "outlined"
+                        buttonHeight: 30
+                        onClicked: root.choose(row.trigger, "none")
+                    }
 
-                // a command of your own; Enter keeps it
-                TextSetting {
-                    width: parent.width
-                    value: row.current.startsWith("cmd:") ? row.current.slice(4) : ""
-                    placeholder: "Or run a command, e.g. kitty -e btop"
-                    onCommitted: v => {
-                        if (v.trim())
-                            root.choose(row.trigger, `cmd:${v.trim()}`);
+                    Repeater {
+                        model: Actions.list
+
+                        MButton {
+                            required property var modelData
+
+                            text: modelData.label
+                            icon: modelData.icon
+                            variant: row.current === modelData.id ? "filled" : "outlined"
+                            buttonHeight: 30
+                            onClicked: root.choose(row.trigger, modelData.id)
+                        }
+                    }
+
+                    // a command of your own; Enter keeps it
+                    TextSetting {
+                        width: parent.width
+                        value: row.current.startsWith("cmd:") ? row.current.slice(4) : ""
+                        placeholder: "Or run a command, e.g. kitty -e btop"
+                        onCommitted: v => {
+                            if (v.trim())
+                                root.choose(row.trigger, `cmd:${v.trim()}`);
+                        }
                     }
                 }
             }

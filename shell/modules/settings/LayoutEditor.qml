@@ -577,32 +577,42 @@ Column {
                     }
                 }
 
-                // the chosen widget's clicks and scrolls
-                WidgetActions {
-                    visible: sec.items.includes(root.editing)
+                // the chosen widget's clicks and scrolls. Both of these are made only while open:
+                // hidden, every section kept its own, and the page took seconds to open, and
+                // closing a widget's settings took as long
+                Loader {
+                    active: sec.items.includes(root.editing)
+                    visible: active // (an emptied Loader keeps its last height)
                     width: parent.width
-                    widgetId: visible ? root.editing : ""
-                    title: visible ? root.info(root.editing).label : ""
-                    topPadding: Style.gapSm
+
+                    sourceComponent: WidgetActions {
+                        widgetId: root.editing
+                        title: root.info(root.editing).label
+                        topPadding: Style.gapSm
+                    }
                 }
 
                 // modules to add (one already on the bar comes in as another one)
-                Flow {
-                    visible: root.adding === sec.modelData
+                Loader {
+                    active: root.adding === sec.modelData
+                    visible: active
                     width: parent.width
-                    spacing: Style.gapXs
 
-                    Repeater {
-                        model: root.catalog
+                    sourceComponent: Flow {
+                        spacing: Style.gapXs
 
-                        MButton {
-                            required property var modelData
+                        Repeater {
+                            model: root.catalog
 
-                            text: modelData.label
-                            icon: modelData.icon
-                            variant: "outlined"
-                            buttonHeight: 32
-                            onClicked: root.add(sec.modelData, modelData.id)
+                            MButton {
+                                required property var modelData
+
+                                text: modelData.label
+                                icon: modelData.icon
+                                variant: "outlined"
+                                buttonHeight: 32
+                                onClicked: root.add(sec.modelData, modelData.id)
+                            }
                         }
                     }
                 }

@@ -48,42 +48,48 @@ Column {
         }
     }
 
-    Flow {
-        visible: root.open
+    // made only while open: the list of every action, made and kept for each picker, slowed
+    // down opening the page
+    Loader {
+        active: root.open
+        visible: active // (an emptied Loader keeps its last height)
         width: parent.width
-        spacing: Style.gapXs
-        bottomPadding: Style.gapSm
 
-        MButton {
-            text: "Nothing"
-            icon: "block"
-            variant: root.value === "none" ? "filled" : "outlined"
-            buttonHeight: 30
-            onClicked: root.choose("none")
-        }
-
-        Repeater {
-            model: Actions.list
+        sourceComponent: Flow {
+            spacing: Style.gapXs
+            bottomPadding: Style.gapSm
 
             MButton {
-                required property var modelData
-
-                text: modelData.label
-                icon: modelData.icon
-                variant: root.value === modelData.id ? "filled" : "outlined"
+                text: "Nothing"
+                icon: "block"
+                variant: root.value === "none" ? "filled" : "outlined"
                 buttonHeight: 30
-                onClicked: root.choose(modelData.id)
+                onClicked: root.choose("none")
             }
-        }
 
-        // a command of your own; Enter keeps it
-        TextSetting {
-            width: parent.width
-            value: root.value.startsWith("cmd:") ? root.value.slice(4) : ""
-            placeholder: "Or run a command, e.g. kitty -e btop"
-            onCommitted: v => {
-                if (v.trim())
-                    root.choose(`cmd:${v.trim()}`);
+            Repeater {
+                model: Actions.list
+
+                MButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    icon: modelData.icon
+                    variant: root.value === modelData.id ? "filled" : "outlined"
+                    buttonHeight: 30
+                    onClicked: root.choose(modelData.id)
+                }
+            }
+
+            // a command of your own; Enter keeps it
+            TextSetting {
+                width: parent.width
+                value: root.value.startsWith("cmd:") ? root.value.slice(4) : ""
+                placeholder: "Or run a command, e.g. kitty -e btop"
+                onCommitted: v => {
+                    if (v.trim())
+                        root.choose(`cmd:${v.trim()}`);
+                }
             }
         }
     }
