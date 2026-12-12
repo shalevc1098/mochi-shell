@@ -25,7 +25,8 @@ WCard {
             anchors.verticalCenter: parent.verticalCenter
 
             MText {
-                text: Weather.place || "Weather"
+                // the place shows only when asked for: desktops end up in screenshots
+                text: root.widget.city === true && Weather.place ? Weather.place : "Weather"
                 color: Colors.surfaceVariantContent
                 font.pixelSize: Style.textSm
             }

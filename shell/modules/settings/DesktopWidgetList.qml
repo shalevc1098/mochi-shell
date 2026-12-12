@@ -204,6 +204,27 @@ Column {
                     }
                 }
 
+                Item {
+                    visible: card.modelData.type === "weather"
+                    width: parent.width
+                    height: 36
+
+                    MText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Show the city"
+                        color: Colors.surfaceVariantContent
+                        font.pixelSize: Style.textSm
+                    }
+                    MSwitch {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: card.modelData.city === true
+                        onToggled: Desktop.update(card.modelData.id, {
+                            city: card.modelData.city !== true
+                        })
+                    }
+                }
+
                 Field {
                     visible: card.modelData.type === "note"
                     widget: card.modelData
