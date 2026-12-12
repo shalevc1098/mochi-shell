@@ -5,6 +5,7 @@
   quickshell,
   matugen,
   material-symbols,
+  freefont_ttf,
   wf-recorder,
   gpu-screen-recorder,
   wlsunset,
@@ -63,7 +64,9 @@ stdenvNoCC.mkDerivation {
     runHook postInstall
   '';
 
-  passthru.fonts = [ material-symbols ];
+  # FreeSans: symbols Google Sans Flex lacks (assets/fonts/fonts.conf); GPL, so it comes from here
+  # rather than with mochi's own fonts
+  passthru.fonts = [ material-symbols freefont_ttf ];
 
   meta = {
     description = "A soft, bouncy Material 3 desktop shell for Hyprland, Niri and Sway";

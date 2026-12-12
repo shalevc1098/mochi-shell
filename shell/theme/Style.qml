@@ -29,11 +29,6 @@ Singleton {
             source: Qt.resolvedUrl(`../assets/fonts/GoogleSansFlex-${modelData}.ttf`)
         }
     }
-    // what Google Sans Flex lacks (symbols in window titles) comes from Noto Sans Symbols 2, which
-    // assets/fonts/fonts.conf puts right after it
-    readonly property FontLoader symbolsFont: FontLoader {
-        source: Qt.resolvedUrl("../assets/fonts/NotoSansSymbols2-Regular.otf")
-    }
     readonly property string font: Config.appearance.fontFamily || (ownFont.count > 3 && ownFont.objectAt(3).status === FontLoader.Ready ? ownFont.objectAt(3).name : pick(uiFonts, "sans-serif"))
     readonly property string mono: Config.appearance.monoFamily || pick(monoFonts, "monospace")
     readonly property string iconFont: "Material Symbols Rounded"
