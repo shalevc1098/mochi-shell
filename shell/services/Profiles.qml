@@ -19,9 +19,10 @@ Singleton {
     // the profile applied last (until the settings change by hand, it's what you have)
     property string current: ""
     readonly property var names: {
+        const f = list.item;
         const out = [];
-        for (let i = 0; i < folder.count; i++)
-            out.push(String(folder.get(i, "fileBaseName")));
+        for (let i = 0; i < (f?.count ?? 0); i++)
+            out.push(String(f.get(i, "fileBaseName")));
         return out.sort((a, b) => a.localeCompare(b));
     }
     property bool canUndo: false
@@ -98,20 +99,30 @@ Singleton {
         onExited: root.next()
     }
 
+    // Qt's folder list shows the program's working folder when the folder it's given doesn't exist:
+    // with no profiles saved yet, every .json in the home folder showed up as a profile. So the
+    // list is made only once the folder is there, watched for in mochi's config folder.
     FolderListModel {
-        id: folder
+        id: configDir
 
-        folder: `file://${root.dir}${root.rescan ? "/" : ""}`
-        nameFilters: ["*.json"]
-        showDirs: false
-        showHidden: false
-    }
-
-    // the folder may not exist yet: watch mochi's config folder for it to appear
-    property bool rescan: false
-    FolderListModel {
         folder: `file://${Config.dir}`
         showFiles: false
-        onCountChanged: root.rescan = !root.rescan
+    }
+    readonly property bool dirExists: {
+        for (let i = 0; i < configDir.count; i++)
+            if (configDir.get(i, "fileName") === "profiles")
+                return true;
+        return false;
+    }
+    Loader {
+        id: list
+
+        active: root.dirExists
+        sourceComponent: FolderListModel {
+            folder: `file://${root.dir}`
+            nameFilters: ["*.json"]
+            showDirs: false
+            showHidden: false
+        }
     }
 }
