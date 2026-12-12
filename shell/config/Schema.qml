@@ -6,7 +6,7 @@ import Quickshell.Io
 // untouched copy as the defaults (used by the reset buttons in settings).
 JsonAdapter {
     property JsonObject appearance: JsonObject {
-        property string fontFamily: ""      // empty = pick a nice installed font
+        property string fontFamily: ""      // empty = Google Sans Flex, which comes with mochi
         property string monoFamily: ""
         property bool advancedSettings: false // Settings shows its advanced sections too
         // sizes one by one (fontScale / rounding / spacing below multiply them)

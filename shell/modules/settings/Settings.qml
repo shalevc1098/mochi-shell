@@ -1621,7 +1621,7 @@ Popout {
 
                 SettingRow {
                     label: "Font"
-                    description: "Any installed font; empty picks one"
+                    description: "Any installed font; empty is Google Sans Flex, which comes with mochi"
                     keys: ["appearance.fontFamily"]
                     wide: true
 

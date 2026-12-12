@@ -29,14 +29,16 @@ if it's there.
 - Comments say why (a trap, a workaround, what went wrong before) in plain words, not what the next
   line does.
 - Don't edit generated files by hand: `shell/assets/emoji.tsv` (scripts/gen-emoji.py, from
-  nixpkgs#unicode-emoji and nixpkgs#cldr-annotations) and `shell/assets/beep.wav`
-  (scripts/gen-beep.py).
+  nixpkgs#unicode-emoji and nixpkgs#cldr-annotations), `shell/assets/beep.wav`
+  (scripts/gen-beep.py) and `shell/assets/fonts/GoogleSansFlex-*.ttf` (scripts/gen-fonts.py, from
+  Google's variable font).
 - Prove a change in the running shell (screenshot, recording, log, a measured pixel) before calling
   it done, and put back whatever the test changed.
 - Commit messages: a short imperative summary in sentence case ("Keep the workspace numbers on one
   baseline"), then, only when a reader would miss it, a few plain sentences on why (never a list
   of what the diff shows). Commits and PRs carry no AI attribution lines or session links.
-- Keep the SF Pro Rounded font.
+- The shell's font is Google Sans Flex, shipped in `shell/assets/fonts` (SIL OFL, its license
+  beside it) and loaded by `Style`; keep it.
 
 ## Goals
 - First priority: a working shell that is fully usable as a daily driver. Unique "signature"

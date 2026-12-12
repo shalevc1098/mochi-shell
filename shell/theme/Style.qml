@@ -16,7 +16,20 @@ Singleton {
     readonly property list<string> monoFonts: ["JetBrains Mono", "CaskaydiaCove Nerd Font", "Fira Code", "DejaVu Sans Mono"]
     readonly property var installedFonts: Qt.fontFamilies()
 
-    readonly property string font: Config.appearance.fontFamily || pick(uiFonts, "sans-serif")
+    // mochi's own font, Google Sans Flex (SIL Open Font License, assets/fonts/OFL.txt): it comes
+    // with mochi and is loaded into it alone, so the shell looks the same wherever it runs (and on
+    // the login screen, which sees only the system's fonts). A file per weight: Qt draws a
+    // variable font loaded this way in its regular weight only (scripts/gen-fonts.py cuts them).
+    readonly property Instantiator ownFont: Instantiator {
+        model: [100, 200, 300, 400, 500, 600, 700, 800, 900]
+
+        delegate: FontLoader {
+            required property int modelData
+
+            source: Qt.resolvedUrl(`../assets/fonts/GoogleSansFlex-${modelData}.ttf`)
+        }
+    }
+    readonly property string font: Config.appearance.fontFamily || (ownFont.count > 3 && ownFont.objectAt(3).status === FontLoader.Ready ? ownFont.objectAt(3).name : pick(uiFonts, "sans-serif"))
     readonly property string mono: Config.appearance.monoFamily || pick(monoFonts, "monospace")
     readonly property string iconFont: "Material Symbols Rounded"
 

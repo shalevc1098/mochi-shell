@@ -191,8 +191,9 @@ programs.mochi-shell.greeter.enable = true; # turns on greetd
 Each user's mochi leaves their colors, a copy of their wallpaper and their picture in
 `/var/lib/mochi-greeter/users/<name>` (turn that off with `session.greeterSync`), since the login
 screen can't read anyone's home. It remembers who logged in last and with which session. For the
-same reason it only sees fonts installed for the whole system: put your shell's font in
-`fonts.packages` too, or it falls back to the default sans-serif.
+same reason it only sees fonts installed for the whole system, besides the Google Sans Flex that
+comes with mochi: if you chose another font for your shell, put it in `fonts.packages` too, or it
+falls back to the default sans-serif.
 
 ## Hyprland (Lua config)
 
@@ -474,6 +475,9 @@ AI assistants alike (`CLAUDE.md` and `GEMINI.md` point to it).
 
 [MIT](LICENSE). The emoji list (`shell/assets/emoji.tsv`) is built from Unicode's emoji data and
 CLDR annotations (© Unicode, Inc., [Unicode License v3](https://www.unicode.org/license.txt)).
+The shell's font, [Google Sans Flex](https://github.com/googlefonts/googlesans-flex)
+(`shell/assets/fonts`), is © 2015 The Google Sans Flex Authors, under the
+[SIL Open Font License 1.1](shell/assets/fonts/OFL.txt).
 The pull request review workflow (`.github/workflows/claude-review.yml`) is adapted from
 [DankMaterialShell](https://github.com/duxlabs-dev/dux-shell)'s (© 2025 Avenge Media LLC,
 [MIT](https://github.com/duxlabs-dev/dux-shell/blob/master/LICENSE)).
