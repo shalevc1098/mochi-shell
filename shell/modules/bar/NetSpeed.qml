@@ -59,7 +59,7 @@ Chip {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: rate.modelData[1]
                     size: root.bar.iconFor(root.widgetId) - 3
-                    color: Net[rate.modelData[2]] > 1024 ? Colors.primary : Colors.surfaceVariantContent
+                    color: Net[rate.modelData[2]] > 1024 ? Colors.primary : root.bar.tint(Colors.surfaceVariantContent)
                 }
 
                 MText {

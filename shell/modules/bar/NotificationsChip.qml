@@ -31,7 +31,7 @@ Chip {
 
             icon: Notifs.dnd ? "notifications_off" : "notifications"
             size: root.bar.iconFor(root.widgetId)
-            color: Colors.surfaceVariantContent
+            color: root.bar.tint(Colors.surfaceVariantContent)
 
             // on the top corner of the glyph's square (hidden in do not disturb, like the bell's
             // slash says nothing will show)

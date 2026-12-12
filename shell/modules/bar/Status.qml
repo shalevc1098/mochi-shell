@@ -62,6 +62,7 @@ Chip {
             visible: Notifs.dnd && Config.bar.status.dnd
             icon: "do_not_disturb_on"
             size: root.bar.iconFor(root.widgetId)
+            color: root.bar.tint(Colors.surfaceContent)
             fill: 1
         }
 
@@ -71,6 +72,7 @@ Chip {
             visible: Config.bar.status.network
             icon: Net.icon
             size: root.bar.iconFor(root.widgetId)
+            color: root.bar.tint(Colors.surfaceContent)
             fill: 1
         }
 
@@ -80,6 +82,7 @@ Chip {
             visible: Vpn.connected && Config.bar.status.vpn
             icon: "vpn_lock"
             size: root.bar.iconFor(root.widgetId)
+            color: root.bar.tint(Colors.surfaceContent)
             fill: 1
         }
 
@@ -89,6 +92,7 @@ Chip {
             visible: Bt.available && Bt.enabled && Config.bar.status.bluetooth
             icon: Bt.icon
             size: root.bar.iconFor(root.widgetId)
+            color: root.bar.tint(Colors.surfaceContent)
         }
 
         Icon {
@@ -97,6 +101,7 @@ Chip {
             visible: Config.bar.status.volume
             icon: Audio.icon
             size: root.bar.iconFor(root.widgetId)
+            color: root.bar.tint(Colors.surfaceContent)
             fill: 1
         }
 

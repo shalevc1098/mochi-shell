@@ -133,7 +133,7 @@ Chip {
             icon: root.icon
             size: root.bar.iconFor(root.widgetId)
             fill: root.on ? 1 : 0
-            color: root.on ? Colors.softContent : Colors.surfaceVariantContent
+            color: root.on ? Colors.softContent : root.bar.tint(Colors.surfaceVariantContent)
         }
     }
 }

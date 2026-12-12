@@ -29,7 +29,7 @@ Chip {
             anchors.centerIn: parent
             icon: "content_paste"
             size: root.bar.iconFor(root.widgetId)
-            color: Colors.surfaceVariantContent
+            color: root.bar.tint(Colors.surfaceVariantContent)
         }
     }
 }

@@ -3324,6 +3324,36 @@ Popout {
                 }
 
                 SettingRow {
+                    label: "Icon color"
+                    description: "Tints every icon on the bar; warnings stay red and switched-on ones stay accent"
+                    keys: ["bar.iconColor"]
+                    wide: true
+
+                    Choice {
+                        value: Config.bar.iconColor
+                        options: [
+                            {
+                                value: "",
+                                label: "Auto"
+                            },
+                            {
+                                value: "primary",
+                                label: "Accent"
+                            },
+                            {
+                                value: "secondary",
+                                label: "Secondary"
+                            },
+                            {
+                                value: "tertiary",
+                                label: "Tertiary"
+                            }
+                        ]
+                        onPicked: v => Config.bar.iconColor = v
+                    }
+                }
+
+                SettingRow {
                     label: "Border width"
                     description: "An outline around the bar; 0 is none"
                     keys: ["bar.border.width"]

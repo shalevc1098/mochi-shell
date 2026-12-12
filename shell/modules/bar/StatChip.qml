@@ -73,7 +73,7 @@ Chip {
         Icon {
             icon: root.icon
             size: root.bar.iconFor(root.widgetId) - 1
-            color: root.warn > 0.9 ? Colors.error : Colors.surfaceVariantContent
+            color: root.warn > 0.9 ? Colors.error : root.bar.tint(Colors.surfaceVariantContent)
         }
 
         BarNumber {

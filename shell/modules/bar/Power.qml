@@ -22,7 +22,7 @@ Chip {
             icon: "power_settings_new"
             size: root.bar.iconFor(root.widgetId) + 1
             weight: 500
-            color: root.hovered ? Colors.error : Colors.surfaceVariantContent
+            color: root.hovered ? Colors.error : root.bar.tint(Colors.surfaceVariantContent)
             rotation: root.hovered ? 90 : 0
 
             Spring on rotation {

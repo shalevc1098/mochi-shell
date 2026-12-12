@@ -59,7 +59,7 @@ Chip {
             icon: root.icon
             size: root.bar.iconFor(root.widgetId)
             fill: 1
-            color: !root.charging && root.level < 0.15 ? Colors.error : root.charging ? Colors.primary : Colors.surfaceVariantContent
+            color: !root.charging && root.level < 0.15 ? Colors.error : root.charging ? Colors.primary : root.bar.tint(Colors.surfaceVariantContent)
         }
 
         BarNumber {

@@ -69,7 +69,7 @@ Chip {
             visible: !!root.def?.icon
             icon: root.def?.icon ?? ""
             size: root.bar.iconFor(root.widgetId)
-            color: Colors.surfaceVariantContent
+            color: root.bar.tint(Colors.surfaceVariantContent)
         }
 
         MText {

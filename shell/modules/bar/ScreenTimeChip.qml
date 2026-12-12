@@ -24,7 +24,7 @@ Chip {
         Icon {
             icon: "hourglass_bottom"
             size: root.bar.iconFor(root.widgetId)
-            color: Colors.surfaceVariantContent
+            color: root.bar.tint(Colors.surfaceVariantContent)
         }
 
         BarNumber {

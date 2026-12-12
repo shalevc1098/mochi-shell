@@ -30,7 +30,7 @@ Chip {
             icon: Audio.icon
             size: root.bar.iconFor(root.widgetId)
             fill: 1
-            color: Audio.muted ? Colors.error : Colors.surfaceVariantContent
+            color: Audio.muted ? Colors.error : root.bar.tint(Colors.surfaceVariantContent)
         }
 
         BarNumber {

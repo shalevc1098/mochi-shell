@@ -31,7 +31,7 @@ Chip {
             icon: Vpn.connected ? "vpn_lock" : "vpn_key_off"
             size: root.bar.iconFor(root.widgetId)
             fill: Vpn.connected ? 1 : 0
-            color: Vpn.connected ? Colors.primary : Colors.surfaceVariantContent
+            color: Vpn.connected ? Colors.primary : root.bar.tint(Colors.surfaceVariantContent)
         }
 
         MText {

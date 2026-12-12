@@ -30,7 +30,7 @@ Chip {
         Icon {
             icon: Bt.icon
             size: root.bar.iconFor(root.widgetId)
-            color: Bt.connected.length > 0 ? Colors.primary : Colors.surfaceVariantContent
+            color: Bt.connected.length > 0 ? Colors.primary : root.bar.tint(Colors.surfaceVariantContent)
             opacity: Bt.enabled ? 1 : 0.6
         }
 

@@ -31,7 +31,7 @@ Chip {
             icon: (root.mon?.value ?? 0) < 0.34 ? "brightness_low" : (root.mon?.value ?? 0) < 0.67 ? "brightness_medium" : "brightness_high"
             size: root.bar.iconFor(root.widgetId)
             fill: 1
-            color: Colors.surfaceVariantContent
+            color: root.bar.tint(Colors.surfaceVariantContent)
         }
 
         BarNumber {

@@ -61,6 +61,12 @@ Item {
     function gapFor(widgetId: string, px: real, offset: real): real {
         return Number(opt(widgetId, "gap", Math.max(0, Style.space(px) + (offset || 0))));
     }
+    // an icon's resting color: bar.iconColor tints them all (as DMS's widget icon color does);
+    // warnings and "on" states keep their own colors
+    function tint(neutral: color): color {
+        return Colors.role(Config.bar.iconColor, neutral);
+    }
+
     function iconFor(widgetId: string): real {
         return Number(opt(widgetId, "iconSize", iconSize));
     }

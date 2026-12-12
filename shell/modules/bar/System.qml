@@ -49,7 +49,7 @@ Chip {
             Icon {
                 icon: "developer_board"
                 size: root.bar.iconFor(root.widgetId) - 1
-                color: SysStats.cpu > 0.85 ? Colors.error : Colors.surfaceVariantContent
+                color: SysStats.cpu > 0.85 ? Colors.error : root.bar.tint(Colors.surfaceVariantContent)
             }
             BarNumber {
                 id: cpuText
@@ -71,7 +71,7 @@ Chip {
             Icon {
                 icon: "memory"
                 size: root.bar.iconFor(root.widgetId) - 1
-                color: SysStats.memRatio > 0.9 ? Colors.error : Colors.surfaceVariantContent
+                color: SysStats.memRatio > 0.9 ? Colors.error : root.bar.tint(Colors.surfaceVariantContent)
             }
             BarNumber {
                 id: memText

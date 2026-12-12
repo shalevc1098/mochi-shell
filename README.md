@@ -280,6 +280,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `bar.widgets.<id>.group` | with `bar.pills`: neighbouring modules with the same group name share one pill (e.g. `cpu`, `memory` and `gpu` all `"stats"`); set by the links in Settings > Bar layout |
 | `bar.background` / `bar.opacity` / `bar.border.*` | color role (`surface`, `surfaceContainer`, `primaryContainer`, ... or `#rrggbb`), opacity, border width / color |
 | `bar.iconSize` / `bar.fontScale` | icon size and text scale inside the bar |
+| `bar.iconColor` | every bar icon's color role or `#rrggbb` (`""` keeps them neutral; warnings stay red, switched-on ones accent) |
 | `bar.iconGap` / `bar.modulePadding` / `bar.iconPadding` / `bar.widePadding` | inside a module: icon to text / padding of modules with text / of icon-only ones / of the clock, weather, status icons and system usage |
 | `bar.clockGap` `bar.windowGap` `bar.windowPadding` `bar.mediaGap` `bar.trayGap` `bar.trayPadding` `bar.taskbarGap` `bar.avatarPadding` `bar.status.gap` `bar.system.gap` `bar.netSpeed.gap` `bar.lockKeys.gap` `bar.visualizer.gap` | the gaps and padding inside each module (px) |
 | `bar.tooltipDelay` | ms the pointer rests on a module before its tooltip |

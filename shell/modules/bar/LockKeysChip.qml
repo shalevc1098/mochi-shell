@@ -41,7 +41,7 @@ Chip {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: key.modelData[1]
                     size: root.bar.iconFor(root.widgetId) - 1
-                    color: key.on ? Colors.primary : Colors.surfaceVariantContent
+                    color: key.on ? Colors.primary : root.bar.tint(Colors.surfaceVariantContent)
                 }
 
                 // (just the icon down a side bar: no room for the word)

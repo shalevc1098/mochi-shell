@@ -23,7 +23,7 @@ Chip {
             icon: "coffee"
             size: root.bar.iconFor(root.widgetId)
             fill: Ui.keepAwake ? 1 : 0
-            color: Ui.keepAwake ? Colors.softContent : Colors.surfaceVariantContent
+            color: Ui.keepAwake ? Colors.softContent : root.bar.tint(Colors.surfaceVariantContent)
         }
     }
 }
