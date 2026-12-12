@@ -540,7 +540,7 @@ JsonAdapter {
         property string position: "bottom"  // bottom | top
         property int width: 300
         property int height: 60
-        property int bottom: 84             // from the bottom of the screen
+        property int bottom: 12             // from its edge of the screen (or a bar / dock there)
     }
 
     property JsonObject audio: JsonObject {

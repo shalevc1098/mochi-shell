@@ -30,12 +30,17 @@ PanelWindow {
     anchors.top: atTop
     // room around the pill (320 x 60 at most) for its whole shadow: a window just around the pill
     // cut the shadow off a few pixels out, leaving a dark band that looked dropped too low
-    // (`osd.bottom` is the distance from the edge it's at)
+    // (`osd.bottom` is the distance from the edge it's at). Closer than that room, the pill moves
+    // toward the edge inside the window instead (`edgeShift`).
     margins.bottom: Math.max(0, Config.osd.bottom - 30)
     margins.top: Math.max(0, Config.osd.bottom - 30)
+    readonly property real edgeShift: Math.max(0, 30 - Config.osd.bottom) * (atTop ? -1 : 1)
     implicitWidth: Config.osd.width + 20 + 60
     implicitHeight: Config.osd.height + 60
-    exclusionMode: ExclusionMode.Ignore
+    // Normal with no zone of its own: the compositor keeps it out of the space a bar or a docked
+    // dock reserves on that edge, so it sits just above them rather than over them
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: 0
     color: "transparent"
     visible: shown || pill.opacity > 0.01
     mask: Region {}
@@ -152,6 +157,10 @@ PanelWindow {
         offsetY: 2
         strength: 0.35
         scale: pill.scale
+        // close to the edge the window cuts the shadow off there: fade it out instead of a hard
+        // line above a bar
+        fadeSide: root.edgeShift === 0 ? "" : (root.atTop ? "top" : "bottom")
+        fadeEdge: root.atTop ? 0 : root.height
         transform: Translate {
             y: lift.y
         }
@@ -234,6 +243,7 @@ PanelWindow {
         }
 
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: root.edgeShift
         width: root.hasLevel ? Config.osd.width : Math.min(Config.osd.width + 20, Math.max(220, labelText.implicitWidth + 44 + 8 + Style.gapMd + Style.gapXl + (codeChip.visible ? codeChip.width + Style.gapSm : 0)))
         height: Config.osd.height
         radius: height / 2

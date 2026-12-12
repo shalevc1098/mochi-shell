@@ -5059,7 +5059,7 @@ Popout {
 
                 SettingRow {
                     label: "From the screen edge"
-                    description: "Distance from the top or bottom edge"
+                    description: "Distance from the top or bottom edge, or from a bar or dock there"
                     keys: ["osd.bottom"]
 
                     Stepper {
