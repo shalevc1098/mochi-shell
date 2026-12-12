@@ -7,6 +7,9 @@ Text {
     // Center by the glyphs' real bounds instead of the font's line box (digits in most fonts
     // sit above the middle of the line). Use for short labels centered in pills and badges.
     property bool optical: false
+    // color changes fade; off for text that's reused for something else (the calendar's rolling
+    // week rows take on the next row's days: a fade there flickered between the two rows' colors)
+    property bool fades: true
 
     // Big text (clock digits...) is drawn from the glyphs' real outlines: Qt's default renderer
     // scales a small pre-made glyph, which leaves ragged edges and turns hairline details (the
@@ -24,6 +27,8 @@ Text {
     elide: Text.ElideRight
 
     Behavior on color {
+        enabled: root.fades
+
         CAnim {}
     }
 

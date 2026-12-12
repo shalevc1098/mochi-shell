@@ -6,8 +6,9 @@ import qs.services
 import qs.theme
 import qs.components
 
-// Month calendar. Scroll or use the arrows to change month; the grid hops sideways when it does.
-// Days with events get a dot; click a day to see its events (from Agenda) under the month.
+// Month calendar. Scrolling rolls the weeks up or down a row at a time, and the month shown is the
+// one most of the six weeks belong to; the arrows roll a whole month. Days with events get a dot;
+// click a day to see its events (from Agenda) under the month.
 Popout {
     id: root
 
@@ -16,21 +17,47 @@ Popout {
     property int month: 0
     property date selected: new Date()
     readonly property int weekStart: Qt.locale().firstDayOfWeek % 7 // 0 = Sunday
-    readonly property var days: {
-        const first = new Date(year, month, 1);
-        const offset = (first.getDay() - weekStart + 7) % 7;
-        const out = [];
-        for (let i = 0; i < 42; i++)
-            out.push(new Date(year, month, 1 - offset + i));
-        return out;
+    readonly property real rowHeight: 40
+    // every month is a slice of one endless strip of weeks, counted from the one around 1 Jan 2000;
+    // `week` is the one at the top, `scroll` how far down the strip the grid is (px) on its way there
+    readonly property date epoch: {
+        const d = new Date(2000, 0, 1);
+        return new Date(2000, 0, 1 - (d.getDay() - weekStart + 7) % 7);
+    }
+    property int week: 0
+    property real scroll: 0
+
+    Spring on scroll {
+        id: roll
+
+        kind: "fast"
     }
 
+    function weekOf(d: date): int {
+        // by calendar days: a daylight-saving change makes one day 23 or 25 hours long
+        const days = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(epoch.getFullYear(), epoch.getMonth(), epoch.getDate())) / 86400000);
+        return Math.floor(days / 7);
+    }
+
+    function dayAt(week: int, i: int): date {
+        return new Date(epoch.getFullYear(), epoch.getMonth(), epoch.getDate() + week * 7 + i);
+    }
+
+    // rolls: slides up or down the strip; otherwise it's there at once (opening)
+    function goWeek(w: int, rolls: bool): void {
+        week = w;
+        // the middle day of the six weeks: when they start with a month's first week, it's in it
+        const mid = dayAt(w + 3, 0);
+        year = mid.getFullYear();
+        month = mid.getMonth();
+        roll.enabled = rolls;
+        scroll = w * rowHeight;
+        roll.enabled = true;
+    }
+
+    // a month on (the arrows, a day of another month clicked), from that month's first week
     function shift(delta: int): void {
-        const d = new Date(year, month + delta, 1);
-        year = d.getFullYear();
-        month = d.getMonth();
-        hop.from = delta > 0 ? 28 : -28;
-        hopAnim.restart();
+        goWeek(weekOf(new Date(year, month + delta, 1)), true);
     }
 
     function sameDay(a: date, b: date): bool {
@@ -43,8 +70,7 @@ Popout {
 
     onOpened: {
         const now = new Date();
-        year = now.getFullYear();
-        month = now.getMonth();
+        goWeek(weekOf(new Date(now.getFullYear(), now.getMonth(), 1)), false);
         selected = now;
         Agenda.refresh();
     }
@@ -85,11 +111,11 @@ Popout {
                 anchors.verticalCenter: parent.verticalCenter
 
                 IconButton {
-                    icon: "chevron_left"
+                    icon: "keyboard_arrow_up"
                     onClicked: root.shift(-1)
                 }
                 IconButton {
-                    icon: "chevron_right"
+                    icon: "keyboard_arrow_down"
                     onClicked: root.shift(1)
                 }
             }
@@ -108,7 +134,7 @@ Popout {
                 onWheel: event => {
                     const n = wheelSteps.take(event);
                     if (n !== 0)
-                        root.shift(n > 0 ? -1 : 1);
+                        root.goWeek(root.week - n, true);
                 }
             }
 
@@ -134,88 +160,85 @@ Popout {
                 }
             }
 
-            Grid {
+            Item {
                 id: grid
+
+                // the first week row shown (partly, while rolling)
+                readonly property int firstWeek: Math.floor(root.scroll / root.rowHeight)
 
                 anchors.top: names.bottom
                 anchors.topMargin: Style.gapXs
                 width: parent.width
-                columns: 7
-                transform: Translate {
-                    id: hop
-                    property real from: 0
-                }
+                height: 6 * root.rowHeight
+                clip: true
 
-                ParallelAnimation {
-                    id: hopAnim
-
-                    Anim {
-                        target: hop
-                        property: "x"
-                        from: hop.from
-                        to: 0
-                        kind: "fast"
-                    }
-                    Anim {
-                        target: grid
-                        property: "opacity"
-                        from: 0.2
-                        to: 1
-                        kind: "effect"
-                    }
-                }
-
+                // six weeks in view and the one rolling in, each placed by `scroll`
                 Repeater {
-                    model: root.days
+                    model: 7
 
-                    Item {
-                        id: day
+                    Row {
+                        id: week
 
-                        required property date modelData
-                        readonly property bool today: root.sameDay(modelData, Time.now)
-                        readonly property bool inMonth: modelData.getMonth() === root.month
-                        readonly property bool picked: !today && root.sameDay(modelData, root.selected)
-                        readonly property bool busy: Agenda.busyDays[Agenda.key(modelData)] === true
+                        required property int index
+                        readonly property int number: grid.firstWeek + index
 
-                        width: grid.width / 7
-                        height: 40
+                        y: number * root.rowHeight - root.scroll
 
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 36
-                            height: 36
-                            radius: day.today ? Style.radiusSm * 1.2 : width / 2
-                            color: day.today ? Colors.primary : Colors.alpha(Colors.primary, 0)
-                            border.width: day.picked ? 2 : 0
-                            border.color: Colors.primary
+                        Repeater {
+                            model: 7
 
-                            StateLayer {
-                                color: day.today ? Colors.primaryContent : Colors.surfaceContent
-                                onClicked: {
-                                    root.selected = day.modelData;
-                                    if (!day.inMonth)
-                                        root.shift(day.modelData < new Date(root.year, root.month, 1) ? -1 : 1);
+                            Item {
+                                id: day
+
+                                required property int index
+                                readonly property date when: root.dayAt(week.number, index)
+                                readonly property bool today: root.sameDay(when, Time.now)
+                                readonly property bool inMonth: when.getMonth() === root.month
+                                readonly property bool picked: !today && root.sameDay(when, root.selected)
+                                readonly property bool busy: Agenda.busyDays[Agenda.key(when)] === true
+
+                                width: grid.width / 7
+                                height: root.rowHeight
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 36
+                                    height: 36
+                                    radius: day.today ? Style.radiusSm * 1.2 : width / 2
+                                    color: day.today ? Colors.primary : Colors.alpha(Colors.primary, 0)
+                                    border.width: day.picked ? 2 : 0
+                                    border.color: Colors.primary
+
+                                    StateLayer {
+                                        color: day.today ? Colors.primaryContent : Colors.surfaceContent
+                                        onClicked: {
+                                            root.selected = day.when;
+                                            if (!day.inMonth)
+                                                root.shift(day.when < new Date(root.year, root.month, 1) ? -1 : 1);
+                                        }
+                                    }
+                                }
+
+                                // something on this day
+                                Rectangle {
+                                    visible: day.busy
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: parent.height / 2 + 11
+                                    width: 4
+                                    height: 4
+                                    radius: 2
+                                    color: day.today ? Colors.primaryContent : day.inMonth ? Colors.primary : Colors.outline
+                                }
+
+                                MText {
+                                    anchors.centerIn: parent
+                                    text: day.when.getDate()
+                                    fades: false
+                                    color: day.today ? Colors.primaryContent : day.inMonth ? Colors.surfaceContent : Colors.outline
+                                    font.pixelSize: Style.textSm
+                                    font.weight: day.today ? Font.Bold : Font.Normal
                                 }
                             }
-                        }
-
-                        // something on this day
-                        Rectangle {
-                            visible: day.busy
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: parent.height / 2 + 11
-                            width: 4
-                            height: 4
-                            radius: 2
-                            color: day.today ? Colors.primaryContent : day.inMonth ? Colors.primary : Colors.outline
-                        }
-
-                        MText {
-                            anchors.centerIn: parent
-                            text: day.modelData.getDate()
-                            color: day.today ? Colors.primaryContent : day.inMonth ? Colors.surfaceContent : Colors.outline
-                            font.pixelSize: Style.textSm
-                            font.weight: day.today ? Font.Bold : Font.Normal
                         }
                     }
                 }
