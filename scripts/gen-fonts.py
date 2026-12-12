@@ -3,7 +3,7 @@
 
 Usage (fontTools: nix shell nixpkgs#python3Packages.fonttools):
   python3 scripts/gen-fonts.py <GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf> [roundness]
-  The variable font: github.com/google/fonts, ofl/googlesansflex (its OFL.txt goes beside them).
+  The variable font: github.com/google/fonts, ofl/googlesansflex (its OFL.txt goes beside them as GoogleSansFlex-OFL.txt).
   roundness: 0 (sharp corners, the default) to 100 (fully rounded ends).
 
 Qt draws a variable font that mochi loads itself (FontLoader) in its regular weight only, so every

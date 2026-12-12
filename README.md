@@ -477,7 +477,9 @@ AI assistants alike (`CLAUDE.md` and `GEMINI.md` point to it).
 CLDR annotations (© Unicode, Inc., [Unicode License v3](https://www.unicode.org/license.txt)).
 The shell's font, [Google Sans Flex](https://github.com/googlefonts/googlesans-flex)
 (`shell/assets/fonts`), is © 2015 The Google Sans Flex Authors, under the
-[SIL Open Font License 1.1](shell/assets/fonts/OFL.txt).
+[SIL Open Font License 1.1](shell/assets/fonts/GoogleSansFlex-OFL.txt); symbols it lacks come from
+[Noto Sans Symbols 2](https://github.com/notofonts/symbols), © 2022 The Noto Project Authors, under
+the [SIL Open Font License 1.1](shell/assets/fonts/NotoSansSymbols2-OFL.txt).
 The pull request review workflow (`.github/workflows/claude-review.yml`) is adapted from
 [DankMaterialShell](https://github.com/duxlabs-dev/dux-shell)'s (© 2025 Avenge Media LLC,
 [MIT](https://github.com/duxlabs-dev/dux-shell/blob/master/LICENSE)).

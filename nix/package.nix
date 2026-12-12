@@ -43,15 +43,21 @@ stdenvNoCC.mkDerivation {
     mkdir -p $out/share/mochi-shell $out/bin
     cp -r . $out/share/mochi-shell
 
+    # fontconfig as the system has it plus mochi's rule for symbols its font lacks
+    # (assets/fonts/fonts.conf), unless something else already set it or there's no system setup
+    fontconf='[ -n "''${FONTCONFIG_FILE-}" ] || [ ! -e /etc/fonts/fonts.conf ] || export FONTCONFIG_FILE='"$out"'/share/mochi-shell/assets/fonts/fonts.conf'
+
     # `mochi` runs the shell; `mochi ipc call <target> <fn>` talks to the running one.
     makeWrapper ${lib.getExe' quickshell "qs"} $out/bin/mochi \
       --set QS_CONFIG_PATH $out/share/mochi-shell \
+      --run "$fontconf" \
       --prefix PATH : ${lib.makeBinPath [ matugen ]} \
       --suffix PATH : ${lib.makeBinPath [ wf-recorder gpu-screen-recorder wlsunset cava slurp util-linux procps fd songrec wtype pipewire python3 ocr libsecret ]}
 
     # `mochi-greeter` is the login screen (greeter.qml) for greetd; nix/greeter-module.nix runs it
     makeWrapper ${lib.getExe' quickshell "qs"} $out/bin/mochi-greeter \
       --add-flags "-p $out/share/mochi-shell/greeter.qml" \
+      --run "$fontconf" \
       --suffix PATH : ${lib.makeBinPath [ util-linux procps ]}
 
     runHook postInstall

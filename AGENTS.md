@@ -38,7 +38,7 @@ if it's there.
   baseline"), then, only when a reader would miss it, a few plain sentences on why (never a list
   of what the diff shows). Commits and PRs carry no AI attribution lines or session links.
 - The shell's font is Google Sans Flex, shipped in `shell/assets/fonts` (SIL OFL, its license
-  beside it) and loaded by `Style`; keep it.
+  beside it) and loaded by `Style`, with Noto Sans Symbols 2 for the symbols it lacks; keep it.
 
 ## Goals
 - First priority: a working shell that is fully usable as a daily driver. Unique "signature"
@@ -208,6 +208,12 @@ if it's there.
 - Text 40px and up uses `Text.CurveRendering` plus a same-color `Text.Outline` (set in `MText`):
   the default renderer smears thin glyph details into gray lines and leaves ragged edges at clock
   sizes, and without the outline SF Pro Rounded's needle-thin 6/9 apertures leave a stray dot.
+- QML can't give a font a fallback (Qt 6.11's QML has no `font.families`, and a comma-separated
+  family is read as one unknown name): a character Google Sans Flex lacks came from the system's
+  first sans-serif (DejaVu Sans drew a title's ◑ 2 px low). `assets/fonts/fonts.conf` (the
+  system's fontconfig plus a rule putting Noto Sans Symbols 2 right after it) is read only at
+  startup, so the package's wrappers and `scripts/dev/run` set `FONTCONFIG_FILE` to it; a dev
+  instance started with a bare `qs -p shell` goes without.
 - Icons must use `Text.NativeRendering`; the default distance-field renderer breaks the
   Material Symbols FILL axis (hollow / half-filled glyphs).
 - `Hyprland.usingLua` is false until the Hyprland IPC initializes; only dispatch on user action.

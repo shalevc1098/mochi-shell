@@ -4,6 +4,8 @@
 . "$(dirname "$0")/common.sh"
 for p in $(dev_pids); do kill "$p"; done
 for _ in $(seq 25); do [ -z "$(dev_pids)" ] && break; sleep 0.2; done
+# mochi's fontconfig rule, as the package's wrapper sets it (symbols Google Sans Flex lacks)
+[ -n "${FONTCONFIG_FILE-}" ] || [ ! -e /etc/fonts/fonts.conf ] || export FONTCONFIG_FILE="$SHELL_DIR/assets/fonts/fonts.conf"
 ( setsid "$QS" -p "$SHELL_DIR" > "$LOG" 2>&1 < /dev/null & disown )
 sleep "${1:-5}"
 echo 0 > "$DEV_DIR/logpos"
