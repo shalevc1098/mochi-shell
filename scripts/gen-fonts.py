@@ -18,11 +18,14 @@ from fontTools.varLib import instancer
 src = sys.argv[1]
 rond = float(sys.argv[2]) if len(sys.argv) > 2 else 0
 out = os.path.join(os.path.dirname(__file__), "..", "shell", "assets", "fonts")
+# roundness first, apart: naming the weights looks each pinned value up among the font's named
+# ones, and it names only roundness 0 and 100
+rounded = instancer.instantiateVariableFont(TTFont(src), {"ROND": rond})
 for weight in range(100, 1000, 100):
     font = instancer.instantiateVariableFont(
-        TTFont(src),
+        rounded,
         # None pins an axis at its default: the default optical size, width and slant
-        {"wght": weight, "ROND": rond, "opsz": None, "wdth": None, "slnt": None},
+        {"wght": weight, "opsz": None, "wdth": None, "slnt": None},
         static=True,
         updateFontNames=True,
     )
