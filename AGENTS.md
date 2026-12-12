@@ -13,8 +13,15 @@ if it's there.
 - Keep it simple. No library or framework for a small problem.
 - A question gets an answer, not an edit: change code only when asked to.
 - Never commit, push or open a PR unless asked. Point out glaring problems you notice on the way.
+- One change per commit (and per PR): an unrelated fix, a cleanup or a changed default goes in a
+  commit of its own, so each can be reviewed and reverted alone.
 - The shell runs all day: check every change for idle CPU, timers, extra processes and memory that
-  stays. Long-running helpers go through `Session.tied([...])` so they die with mochi.
+  stays. Long-running helpers go through `Session.tied([...])` so they die with mochi. Follow change
+  signals instead of polling; poll only what has none, and only while something shows it (the
+  Tailscale tile, lyrics). Make what a setting turns off, or nothing shows, only when it's needed
+  (a `Loader`, as `PanelSlot` does for panels).
+- mochi never puts the user's location (the weather's place or coordinates) on the bar, panels,
+  tooltips or widgets, or in its log: screens end up in screenshots and shares, logs in bug reports.
 - No hardcoded colors, sizes or timings: use `Colors`, `Style` and `Motion`, and make any size that
   could be a setting a real setting (see "New option" below). Animate with `Anim` / `CAnim`.
 - Every Settings row has a plain-words label and a one-line description; presets up front, exact
@@ -27,8 +34,8 @@ if it's there.
 - Prove a change in the running shell (screenshot, recording, log, a measured pixel) before calling
   it done, and put back whatever the test changed.
 - Commit messages: a short imperative summary in sentence case ("Keep the workspace numbers on one
-  baseline"), then a few plain sentences on why, if needed. Commits and PRs carry no AI
-  attribution lines or session links.
+  baseline"), then, only when a reader would miss it, a few plain sentences on why (never a list
+  of what the diff shows). Commits and PRs carry no AI attribution lines or session links.
 - Keep the SF Pro Rounded font.
 
 ## Goals
@@ -43,8 +50,6 @@ if it's there.
   config can import. mochi never writes the user's Hyprland or system config.
 - Quickshell 0.3.x. Lua Hyprland changes dispatcher syntax (`hl.dsp.focus({ workspace = "3" })`);
   use the helpers in `services/Hypr.qml`, which handle both syntaxes.
-- Testing beside another shell: while it runs, it owns the notification D-Bus name, so mochi's
-  notification server can't register.
 
 ## Layout (`shell/` is the Quickshell config root; modules import as `qs.<dir>`)
 - `config/Config.qml`: JSON settings (FileView + JsonAdapter), hot-reloads, debounced writes.
@@ -214,12 +219,6 @@ if it's there.
   `DesktopEntries.heuristicLookup`: Steam games run as `steam_app_<id>`, which only the shortcut
   whose Exec has `rungameid/<id>` matches (its icon is `steam_icon_<id>`).
 - `Repeater` can't create windows (PanelWindow isn't an Item); use `Variants`.
-- A brand-new module directory isn't picked up by hot reload; restart the dev instance.
-- Hot reload can keep stale state (e.g. a property stuck undefined after edits). If something
-  looks impossible, restart the dev instance before debugging further.
-- Hot reload can also miss edits entirely (`sed -i`, which swaps in a new file, is a sure way):
-  check the log for a fresh "Reloading configuration..." after each edit, `touch` the file if
-  there's none.
 - Never reparent items that can be hovered just to change how they're drawn (e.g. into a
   ClippingRectangle while animating): reparenting resets hover, so the hovered thing flickers.
 - Hover-to-select lists must change selection only via `Ui.pointerMoved(...)` in
@@ -267,8 +266,6 @@ if it's there.
   keyed by the timeout).
 - Tray menus send icons as `image://icon/name`; Quickshell draws a magenta checkerboard for one
   the theme lacks, so `AppIcon` looks them up itself (`fallback: ""` leaves an empty slot).
-- Hot reload drops the tray's items while another shell owns the
-  StatusNotifierWatcher; restart the dev instance before calling the tray broken.
 - mochi's own notifications use `symbol:<material name>` icons (`Notifs.notify(app, "symbol:alarm", ...)`).
 - `Popout` draws a panel's content through one layer for as long as it's shown (switching to direct
   drawing at the end moved icons a pixel) and moves it with the frame at sub-pixel positions;
@@ -358,6 +355,16 @@ if it's there.
 - Dev instance: `qs -p shell` (hot reload). Open panels with `qs -p shell ipc call panel toggle <name>`,
   screenshot with `grim -g "x,y wxh"`, close with `... panel close`. Fake notifications:
   `ipc call notifs test "title" "body"`.
+- A brand-new module directory isn't picked up by hot reload; restart the dev instance.
+- Hot reload can keep stale state (e.g. a property stuck undefined after edits). If something
+  looks impossible, restart the dev instance before debugging further.
+- Hot reload can also miss edits entirely (`sed -i`, which swaps in a new file, is a sure way):
+  check the log for a fresh "Reloading configuration..." after each edit, `touch` the file if
+  there's none.
+- Hot reload drops the tray's items while another shell owns the StatusNotifierWatcher; restart
+  the dev instance before calling the tray broken.
+- Testing beside another shell: while it runs, it owns the notification D-Bus name, so mochi's
+  notification server can't register.
 - Polkit prompt: only one agent can register: stop any other (polkit-gnome...), restart mochi,
   trigger a prompt (`pkexec true`, or `timedatectl set-ntp true` where pkexec isn't setuid), then
   stop mochi, start the other agent again and restart mochi.
@@ -408,6 +415,10 @@ if it's there.
 - Timing what's on screen: `wf-recorder -D` at 60 fps doesn't keep real time (a run showed the OSD
   missing changes it had made). Take `grim` shots of a small area in a loop, named by
   `date +%s%3N`, and line them up with logged key presses.
+- Motion: record it (`wf-recorder -r 60`), find the moment on a coarse sheet (`fps=6`), then lay
+  every frame of it side by side (`ffmpeg -ss <start> -t 0.4 -i rec.mp4 -vf
+  "crop=W:H:X:Y,scale=480:-1,tile=4x6" -frames:v 1 frames.png`) and read each one: where it starts,
+  whether anything doubles up, blanks or wiggles, and where it lands.
 - IPC functions with parameters need every argument: `ipc call record toggle ""` (not `toggle`).
 - `grim` hangs while the monitors are DPMS-off. When an idle daemon locks and turns the screens
   off, check the locker (`pgrep -a hyprlock`) and `dpmsStatus` before screenshots or clicks; while
@@ -424,7 +435,7 @@ if it's there.
 - Tests change real state: back up `~/.config/mochi-shell/config.json` first and put back
   everything a test touched (config, clipboard and cliphist history, notes, clock state,
   notifications, wallpaper, volume and mic, power profile, monitors, workspaces, the pointer's
-  position, any service stopped for the test).
+  position, any service stopped for the test, and their own shell, running once).
 - Never test alarms or timers at full volume: the ring is loud through the speakers.
 - Type with ydotool only when a mochi panel surely has the keyboard (type one character and check
   it arrived first); never send Escape or Ctrl+Z otherwise, and don't open keyboard-grabbing panels
