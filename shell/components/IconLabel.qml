@@ -16,7 +16,10 @@ Item {
     property alias iconColor: glyph.color
     property alias text: label.text
     property alias font: label.font
-    property alias color: label.color
+    // the icon and the label each fade to it: the icon following the label's color chased it,
+    // restarting its fade on every frame of the label's, so a selected row's icon stayed white on
+    // the light fill until the label was done
+    property color color: Colors.surfaceContent
     property real gap: Style.labelGap
     // > 0: the icon centered (by its ink) in a slot this wide and the label after it, so labels
     // in a list (a menu) line up whatever their icons
@@ -51,7 +54,7 @@ Item {
         // centered on the label's capitals: the glyphs' frame (the size above the baseline),
         // raised by how far Material Symbols draw below it (measured: ~5.6 % of the size)
         y: Math.round((label.y + label.baselineOffset - root.capHeight / 2 - (baselineOffset - size / 2) - size * 0.056) * root.dpr) / root.dpr
-        color: label.color
+        color: root.color
     }
 
     MText {
@@ -59,5 +62,6 @@ Item {
 
         x: root.hasIcon || root.slot > 0 ? root.iconWidth + root.gap : 0
         anchors.verticalCenter: parent.verticalCenter
+        color: root.color
     }
 }
