@@ -60,6 +60,10 @@ Popout {
         clip: true
         boundsBehavior: Flickable.DragOverBounds
 
+        WheelScroll {
+            flickable: flick
+        }
+
         Column {
             id: column
 

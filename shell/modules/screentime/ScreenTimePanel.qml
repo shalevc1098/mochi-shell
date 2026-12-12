@@ -29,10 +29,16 @@ Popout {
     onHidden: range = 1
 
     Flickable {
+        id: bodyScroll
+
         anchors.fill: parent
         contentHeight: body.implicitHeight + root.pad * 2
         clip: true
         boundsBehavior: Flickable.DragOverBounds
+
+        WheelScroll {
+            flickable: bodyScroll
+        }
 
         Column {
             id: body

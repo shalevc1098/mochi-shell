@@ -443,6 +443,10 @@ Popout {
                 }
             }
         }
+
+        WheelScroll {
+            flickable: list
+        }
     }
 
     // --- the question box ---
@@ -473,6 +477,10 @@ Popout {
             contentHeight: input.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+
+            WheelScroll {
+                flickable: scroller
+            }
 
             TextEdit {
                 id: input

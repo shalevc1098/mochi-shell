@@ -81,6 +81,7 @@ JsonAdapter {
         property real speed: 1.0    // > 1 is faster
         property real bounce: 1.2   // 0 = no overshoot, 1 = Material 3 Expressive, 2 = jelly
         property int overshoot: 12  // px: the farthest a long move swings past where it stops
+        property int scrollStep: 72 // px a list moves per mouse wheel notch
         // how long each kind of motion takes (ms at speed 1)
         property JsonObject timing: JsonObject {
             property int fast: 380          // hover, toggles, small things

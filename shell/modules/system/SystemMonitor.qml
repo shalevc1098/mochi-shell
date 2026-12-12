@@ -373,6 +373,10 @@ Popout {
             }
 
             // rows stay put under the pointer (see Procs.hold)
+            WheelScroll {
+                flickable: procList
+            }
+
             HoverHandler {
                 onHoveredChanged: Procs.hold = hovered
             }

@@ -760,6 +760,10 @@ Popout {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
+            WheelScroll {
+                flickable: railFlick
+            }
+
             Column {
                 id: railColumn
 
@@ -968,6 +972,10 @@ Popout {
         boundsBehavior: Flickable.DragOverBounds
         visible: root.query === ""
 
+        WheelScroll {
+            flickable: flick
+        }
+
         Loader {
             id: pageLoader
 
@@ -1082,6 +1090,10 @@ Popout {
         contentHeight: resultsColumn.height + root.pad
         clip: true
         boundsBehavior: Flickable.DragOverBounds
+
+        WheelScroll {
+            flickable: resultsFlick
+        }
 
         Column {
             id: resultsColumn
@@ -2516,6 +2528,21 @@ Popout {
                         step: 1
                         suffix: " px"
                         onMoved: v => Config.animation.overshoot = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Scroll per wheel notch"
+                    description: "How far a list moves for each click of the mouse wheel"
+                    keys: ["animation.scrollStep"]
+
+                    Stepper {
+                        value: Config.animation.scrollStep
+                        from: 8
+                        to: 400
+                        step: 4
+                        suffix: " px"
+                        onMoved: v => Config.animation.scrollStep = v
                     }
                 }
             }

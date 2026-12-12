@@ -187,6 +187,10 @@ Popout {
         onCountChanged: if (root.placing)
             root.place()
 
+        WheelScroll {
+            flickable: grid
+        }
+
         MText {
             anchors.centerIn: parent
             visible: Wall.files.length === 0

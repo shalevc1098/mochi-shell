@@ -158,6 +158,10 @@ Popout {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
+                WheelScroll {
+                    flickable: textFlick
+                }
+
                 TextEdit {
                     id: editor
 
@@ -301,6 +305,10 @@ Popout {
                     contentHeight: translated.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
+
+                    WheelScroll {
+                        flickable: translatedFlick
+                    }
 
                     TextEdit {
                         id: translated

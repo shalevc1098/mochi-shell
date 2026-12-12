@@ -248,11 +248,17 @@ Popout {
             }
 
             Flickable {
+                id: timerScroll
+
                 width: parent.width
                 height: Math.min(list.implicitHeight, 380)
                 contentHeight: list.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+
+                WheelScroll {
+                    flickable: timerScroll
+                }
 
                 Column {
                     id: list
@@ -466,12 +472,18 @@ Popout {
             }
 
             Flickable {
+                id: lapScroll
+
                 visible: sw.laps.length > 0
                 width: parent.width
                 height: Math.min(lapList.implicitHeight, 240)
                 contentHeight: lapList.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+
+                WheelScroll {
+                    flickable: lapScroll
+                }
 
                 Column {
                     id: lapList
@@ -556,11 +568,17 @@ Popout {
             }
 
             Flickable {
+                id: alarmScroll
+
                 width: parent.width
                 height: Math.min(alarmList.implicitHeight, 430)
                 contentHeight: alarmList.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+
+                WheelScroll {
+                    flickable: alarmScroll
+                }
 
                 Column {
                     id: alarmList

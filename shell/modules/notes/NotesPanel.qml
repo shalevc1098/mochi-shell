@@ -228,11 +228,17 @@ Popout {
             }
 
             Flickable {
+                id: listScroll
+
                 width: parent.width
                 height: Math.min(lists.implicitHeight, 480)
                 contentHeight: lists.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+
+                WheelScroll {
+                    flickable: listScroll
+                }
 
                 Column {
                     id: lists
@@ -387,11 +393,17 @@ Popout {
             }
 
             Flickable {
+                id: cardScroll
+
                 width: parent.width
                 height: Math.min(cards.implicitHeight, 520)
                 contentHeight: cards.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+
+                WheelScroll {
+                    flickable: cardScroll
+                }
 
                 Column {
                     id: cards

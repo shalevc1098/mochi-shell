@@ -88,6 +88,8 @@ Popout {
     // below the last card is inside the scrolled content (stopping short, the list was cut off
     // in a hard line above the edge and looked like it overflowed)
     Flickable {
+        id: bindScroll
+
         anchors.top: header.bottom
         anchors.topMargin: Style.gapMd
         anchors.bottom: parent.bottom
@@ -96,6 +98,10 @@ Popout {
         contentHeight: flow.implicitHeight + Style.gapLg
         clip: true
         boundsBehavior: Flickable.DragOverBounds
+
+        WheelScroll {
+            flickable: bindScroll
+        }
 
         Flow {
             id: flow

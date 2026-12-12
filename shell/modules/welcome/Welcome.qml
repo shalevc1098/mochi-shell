@@ -142,11 +142,17 @@ Popout {
         height: parent.height - Style.gapXl * 2
 
         Flickable {
+            id: stepScroll
+
             width: parent.width
             height: parent.height - footer.height - Style.gapMd
             contentHeight: stepList.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+
+            WheelScroll {
+                flickable: stepScroll
+            }
 
             Column {
                 id: stepList

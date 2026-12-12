@@ -225,6 +225,10 @@ if it's there.
   `onPositionChanged`, never `onEntered`: rows moving under a resting cursor fire `entered`.
 - `WheelHandler` needs `acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad`, or some
   mice's wheel events are ignored.
+- Qt's own wheel scrolling glides a list after each notch and counts that as moving, and a press on
+  a moving list only stops it: the first click after scrolling did nothing. Every Flickable /
+  ListView gets a `WheelScroll` (a notch moves it with mochi's spring; a touchpad's swipe still
+  glides as Qt's fling). Every wheel says it's a touchpad here: a touchpad's events are in pixels.
 - QML's JavaScript has no `Array.prototype.flatMap`: use `[].concat(...a.map(f))`.
 - kitty runs as `.kitty-wrapped` on NixOS: signal it with `pkill -x "kitty|\.kitty-wrapped"`.
 - Hyprland 0.56 reads only Lua configs (`hl.config`, `hl.on("hyprland.start", fn)`); a config

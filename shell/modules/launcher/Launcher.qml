@@ -360,6 +360,10 @@ Popout {
                     onClicked: Clip.togglePin(row.modelData.entry)
                 }
             }
+
+            WheelScroll {
+                flickable: list
+            }
         }
     }
 

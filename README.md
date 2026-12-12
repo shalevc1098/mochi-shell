@@ -273,6 +273,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `animation.bounce` | 0 = no overshoot, 1 = Material 3 Expressive, 2+ = jelly; drives every bounce: panels, the workspace pill, bar islands, tiles, the dock's launch hop, the ringing bell, the lock screen's shake |
 | `animation.speed` | multiplies animation speed |
 | `animation.overshoot` | px: the farthest anything swings past where it stops; a long move gets a smaller bounce instead of a bigger, faster one |
+| `animation.scrollStep` | px a list moves for each notch of the mouse wheel (it glides there with the motion settings) |
 | `bar.style` / `bar.position` / `bar.height` / `bar.margin` | `islands` `floating` `solid` / `top` `bottom` `left` `right` (left / right: a bar down the side, modules stacked) / px / gap to the screen edge |
 | `bar.left` / `bar.center` / `bar.right` | modules: `launcher` `workspaces` `window` `clock` `media` `tray` `system` `keyboard` `clipboard` `caffeine` `status` `power` |
 | `bar.radius` / `bar.padding` / `bar.spacing` / `bar.chipInset` | corner radius (-1 = fully round), island padding, gap between modules, pill inset |

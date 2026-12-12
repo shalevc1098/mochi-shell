@@ -89,6 +89,10 @@ Column {
                     onClicked: Config.ai.model = row.modelData.id
                 }
             }
+
+            WheelScroll {
+                flickable: models
+            }
         }
     }
 }

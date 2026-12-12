@@ -96,14 +96,24 @@ Item {
                 onClicked: Lyrics.seek(row.modelData.t)
             }
         }
+
+        WheelScroll {
+            flickable: list
+        }
     }
 
     Flickable {
+        id: plainScroll
+
         anchors.fill: parent
         visible: Lyrics.status === "plain"
         clip: true
         contentHeight: plainText.height + Style.gapLg * 2
         boundsBehavior: Flickable.StopAtBounds
+
+        WheelScroll {
+            flickable: plainScroll
+        }
 
         MText {
             id: plainText
