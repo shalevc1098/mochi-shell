@@ -50,12 +50,15 @@ Singleton {
             unpin(e);
             return;
         }
-        Quickshell.execDetached(["sh", "-c", `cliphist list | grep -m1 '^${Number(e.id)}\t' | cliphist delete`]);
+        Quickshell.execDetached(["sh", "-c", `cliphist list | grep -a -m1 '^${Number(e.id)}\t' | cliphist delete`]);
+        if (e.image)
+            Quickshell.execDetached(["rm", "-f", "--", e.path]);
         entries = entries.filter(x => x.id !== e.id);
     }
 
     function wipe(): void {
-        Quickshell.execDetached(["cliphist", "wipe"]);
+        // the pictures decoded for the previews too: they stayed on disk
+        Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -f -- "$1"/*', "sh", cacheDir]);
         entries = [];
     }
 
@@ -202,6 +205,7 @@ Singleton {
 
             onStreamFinished: {
                 const items = [];
+                const kept = []; // every picture still in the history
                 for (const line of out.text.split("\n")) {
                     const tab = line.indexOf("\t");
                     if (tab < 0)
@@ -209,6 +213,10 @@ Singleton {
                     const id = line.slice(0, tab);
                     const text = line.slice(tab + 1);
                     const m = text.match(/^\[\[ binary data .* (\w+) (\d+)x(\d+) \]\]$/);
+                    if (m)
+                        kept.push(Number(id));
+                    if (items.length >= Config.clipboard.maxItems)
+                        continue;
                     items.push(m ? {
                         id,
                         text: `Image ${m[2]} × ${m[3]}`,
@@ -222,14 +230,15 @@ Singleton {
                         image: false,
                         path: ""
                     });
-                    if (items.length >= Config.clipboard.maxItems)
-                        break;
                 }
                 root.entries = items;
                 const imgs = items.filter(i => i.image).slice(0, 40);
-                if (imgs.length > 0) {
+                // pictures that left the history are deleted from the cache on the way
+                if (decode.running) {
+                    decode.again = true; // (or a picture copied meanwhile got no preview)
+                } else {
                     decode.ids = imgs.map(i => i.id);
-                    decode.command = ["sh", "-c", `mkdir -p ${Hypr.quoteSh(root.cacheDir)} && for e in ${imgs.map(i => `${Number(i.id)}:${Hypr.quoteSh(i.path)}`).join(" ")}; do id=\${e%%:*}; f=\${e#*:}; [ -s "$f" ] || cliphist decode "$id" > "$f"; done`];
+                    decode.command = ["sh", "-c", `mkdir -p ${Hypr.quoteSh(root.cacheDir)} && cd ${Hypr.quoteSh(root.cacheDir)} || exit; for f in *; do case " ${kept.join(" ")} " in *" \${f%%.*} "*) ;; *) rm -f -- "$f" ;; esac; done; for e in ${imgs.map(i => `${Number(i.id)}:${Hypr.quoteSh(i.path)}`).join(" ")}; do id=\${e%%:*}; f=\${e#*:}; [ -s "$f" ] || cliphist decode "$id" > "$f"; done`];
                     decode.running = true;
                 }
             }
@@ -240,8 +249,13 @@ Singleton {
         id: decode
 
         property var ids: []
+        property bool again: false
 
         onExited: {
+            if (again) {
+                again = false;
+                Qt.callLater(root.refresh);
+            }
             const d = Object.assign({}, root.decoded);
             for (const id of ids)
                 d[id] = true;
