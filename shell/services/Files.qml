@@ -15,6 +15,7 @@ Singleton {
     property bool busy: false
     property string wanted: "" // what was typed
     property string asked: "" // what the running search looks for
+    property bool stopped: false // the running search was told to stop: what it found is only a part
     property bool hasFd: false
     property bool checked: false
 
@@ -96,6 +97,9 @@ Singleton {
 
     function start(): void {
         if (search.running) {
+            if (asked === wanted && !stopped)
+                return; // already looking for that
+            stopped = true;
             search.signal(15); // onExited starts the next one
             return;
         }
@@ -106,6 +110,7 @@ Singleton {
             return;
         }
         asked = wanted;
+        stopped = false;
         const words = wanted.split(/\s+/);
         // set right where it starts (a bound command can still hold the old value)
         search.command = hasFd ? ["fd", "--absolute-path", "--ignore-case", "--fixed-strings", "--max-results", String(limit), "--type", "f", "--type", "d", ...words.slice(1).map(w => `--and=${w}`), "--", words[0], ...folders] : ["sh", "-c", `find "$@" 2>/dev/null | head -n ${limit}`, "sh", ...folders, "-mindepth", "1", "(", "-name", ".*", "-o", "-name", "node_modules", ")", "-prune", "-o", ...[].concat(...words.map(w => ["-iname", `*${w.replace(/[\\*?[\]]/g, "\\$&")}*`])), "(", "-type", "d", "-printf", "%p/\\n", "-o", "-print", ")"];
@@ -137,13 +142,13 @@ Singleton {
             id: found
 
             onStreamFinished: {
-                if (root.asked !== root.wanted)
+                if (root.stopped || root.asked !== root.wanted)
                     return;
                 root.hits = root.rank(found.text, root.asked);
                 root.busy = false;
             }
         }
-        onExited: if (root.wanted && root.asked !== root.wanted)
+        onExited: if (root.wanted && (root.stopped || root.asked !== root.wanted))
             root.start()
     }
 }
