@@ -74,8 +74,9 @@ Singleton {
                     return;
                 // wake up locked when locking is on
                 if (root.after(Config.idle.lockAfter) > 0)
-                    Session.lock();
-                Session.suspend();
+                    Session.lockAndSuspend();
+                else
+                    Session.suspend();
             }
         }
     }

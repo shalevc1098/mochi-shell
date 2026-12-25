@@ -32,6 +32,32 @@ Singleton {
         Ui.afterClose(() => run(Config.session.suspend));
     }
 
+    // Sleep once the lock is up: asleep before that, the desktop shows for a moment on waking. A
+    // lock command of your own doesn't say when it is, so it gets a moment.
+    function lockAndSuspend(): void {
+        lock();
+        Ui.afterClose(() => {
+            sleepSoon.waited = 0;
+            sleepSoon.restart();
+        });
+    }
+    Timer {
+        id: sleepSoon
+
+        property int waited: 0
+
+        interval: 100
+        repeat: true
+        onTriggered: {
+            waited += interval;
+            const own = Config.session.lock.trim() === "mochi";
+            if (own ? !Lock.secure && waited < 4000 : waited < 1500)
+                return;
+            stop();
+            root.run(Config.session.suspend);
+        }
+    }
+
     function logout(): void {
         Ui.close();
         if (Config.session.logout)

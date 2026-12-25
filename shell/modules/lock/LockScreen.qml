@@ -6,7 +6,15 @@ import qs.components
 
 // The real session lock (ext-session-lock) plus a preview window for trying the look safely.
 Scope {
+    Binding {
+        target: Lock
+        property: "secure"
+        value: session.secure
+    }
+
     WlSessionLock {
+        id: session
+
         locked: Lock.locked
 
         WlSessionLockSurface {

@@ -11,6 +11,7 @@ Singleton {
     id: root
 
     property bool locked: false
+    property bool secure: false // the lock covers every screen
     property bool preview: false
     readonly property bool showing: locked || preview
     property bool busy: false
