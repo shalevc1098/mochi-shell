@@ -22,7 +22,13 @@ Singleton {
     property var accounts: ({})  // account id -> its calendars [{ href, name, color }], from the last fetch
     property bool loading: false
     property double lastRefresh: 0
+    // the events already reminded of -> their start, kept on disk: restarting mochi just before an
+    // event reminded of it again
     property var reminded: ({})
+    property bool remindedRead: false
+    function remindKey(e: var): string {
+        return Qt.md5(e.title + e.start);
+    }
 
     // "y-m-d" of every day that has something on it, for the dots under the calendar's days
     readonly property var busyDays: {
@@ -213,12 +219,12 @@ Singleton {
     function scheduleReminder(): void {
         remind.stop();
         const ahead = Config.calendar.remind * 60000;
-        if (ahead <= 0)
+        if (ahead <= 0 || !remindedRead)
             return;
         const t = Date.now();
         let next = Infinity;
         for (const e of events)
-            if (!e.allDay && e.start > t && !reminded[e.title + e.start])
+            if (!e.allDay && e.start > t && !reminded[remindKey(e)])
                 next = Math.min(next, e.start - ahead);
         if (next < Infinity) {
             remind.interval = Math.max(1, Math.min(86400000, next - t));
@@ -229,15 +235,19 @@ Singleton {
     function sendReminders(): void {
         const t = Date.now();
         const ahead = Config.calendar.remind * 60000;
-        const done = Object.assign({}, reminded);
+        const done = {};
+        for (const k in reminded)
+            if (reminded[k] > t)
+                done[k] = reminded[k];
         for (const e of events) {
-            const k = e.title + e.start;
+            const k = remindKey(e);
             if (e.allDay || done[k] || e.start <= t || e.start - ahead > t + 1000)
                 continue;
-            done[k] = true;
+            done[k] = e.start;
             Notifs.notify("Calendar", "symbol:event", e.title, [relative(e, t), timeRange(e), e.location].filter(x => x).join(" · "));
         }
         reminded = done;
+        remindedFile.setText(JSON.stringify(done));
         scheduleReminder();
     }
 
@@ -247,6 +257,24 @@ Singleton {
     onRemindMinutesChanged: scheduleReminder()
     onSourcesChanged: refresh()
     Component.onCompleted: refresh()
+
+    FileView {
+        id: remindedFile
+
+        path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mochi-shell/reminded.json`
+        printErrors: false
+        onLoaded: {
+            try {
+                root.reminded = JSON.parse(text()) ?? {};
+            } catch (e) {}
+            root.remindedRead = true;
+            root.scheduleReminder();
+        }
+        onLoadFailed: {
+            root.remindedRead = true;
+            root.scheduleReminder();
+        }
+    }
 
     Timer {
         id: remind
