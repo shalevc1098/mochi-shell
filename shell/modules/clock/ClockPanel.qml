@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Shapes
+import Quickshell
 import qs.config
 import qs.services
 import qs.theme
@@ -267,7 +268,10 @@ Popout {
                     spacing: Style.gapSm
 
                     Repeater {
-                        model: Timers.timers
+                        model: ScriptModel {
+                            values: Timers.timers
+                            objectProp: "id"
+                        }
 
                         Rectangle {
                             id: card
@@ -587,7 +591,12 @@ Popout {
                     spacing: Style.gapSm
 
                     Repeater {
-                        model: Timers.alarms
+                        // keyed by id: a plain array model remade every card on each change (a label
+                        // half typed was lost, the arrow under the pointer blinked)
+                        model: ScriptModel {
+                            values: Timers.alarms
+                            objectProp: "id"
+                        }
 
                         Rectangle {
                             id: alarm
