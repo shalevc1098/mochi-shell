@@ -103,5 +103,12 @@ Singleton {
         }
     }
 
-    Component.onCompleted: detect()
+    // ddcutil reaches the monitors through the graphics driver, and on NVIDIA mochi's windows can't
+    // open meanwhile: at startup the bar and the desktop widgets go first (right as the bar showed,
+    // it froze mochi for two seconds)
+    Timer {
+        running: Ui.started
+        interval: 2000
+        onTriggered: root.detect()
+    }
 }

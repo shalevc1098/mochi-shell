@@ -70,7 +70,7 @@ Variants {
                 // (data arriving right then) re-entered `visible` through its width
                 readonly property bool sized: w > 0
                 // after mochi's layer rules exist, or this window would miss them
-                visible: view.shown && sized && Hypr.rulesReady
+                visible: view.shown && sized && Hypr.rulesReady && Ui.started
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "mochi-desktop"
                 exclusionMode: ExclusionMode.Normal

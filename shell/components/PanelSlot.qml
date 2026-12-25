@@ -10,7 +10,7 @@ Loader {
 
     required property string name
     required property string screenName
-    // made from the start and kept: for something that has to work before it's ever opened
+    // made as soon as the bar is up and kept: for something that has to work before it's ever opened
     property bool always: false
     // the screen edge the bar is on, for the panel (Popout reads it from its parent)
     readonly property string barSide: parent?.barSide ?? ""
@@ -20,7 +20,7 @@ Loader {
     anchors.fill: parent
     // `kept` holds it from being asked for until a minute after it's gone (closing included); the
     // panel's own `active` isn't read here: it goes away with the panel, a binding loop
-    active: always || wanted || kept
+    active: (always && Ui.started) || wanted || kept
 
     onWantedChanged: if (wanted) {
         kept = true;

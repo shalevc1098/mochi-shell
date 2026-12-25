@@ -85,6 +85,15 @@ Variants {
                     screen: scope.modelData
                 }
 
+                Connections {
+                    target: bar.Window.window
+                    enabled: !Ui.started
+
+                    function onFrameSwapped(): void {
+                        Ui.barDrawn();
+                    }
+                }
+
                 IdleInhibitor {
                     enabled: Ui.keepAwake || Rules.keepAwake
                     window: barWindow

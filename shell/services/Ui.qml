@@ -8,6 +8,31 @@ import Quickshell.Hyprland
 Singleton {
     id: root
 
+    // The bars are on screen. Whatever can come after them at startup waits for this: panels made
+    // ahead, the desktop widgets' windows and reading the monitors' brightness together kept the
+    // bar away for over a second.
+    property bool started: false
+
+    // a bar drew its first frame (the wait lets the other monitors' bars draw theirs too)
+    function barDrawn(): void {
+        if (!started)
+            settle.start();
+    }
+
+    Timer {
+        id: settle
+
+        interval: 300
+        onTriggered: root.started = true
+    }
+
+    // no bar on any monitor, or a hidden one
+    Timer {
+        running: !root.started
+        interval: 5000
+        onTriggered: root.started = true
+    }
+
     property string panel: ""
     property string screen: ""
     property rect anchor: Qt.rect(0, 0, 0, 0)
