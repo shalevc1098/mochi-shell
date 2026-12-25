@@ -101,15 +101,27 @@ Singleton {
         if (restored)
             saveTimer.restart();
     }
+    function write(): void {
+        store.setText(JSON.stringify({
+            todos: root.todos,
+            notes: root.notes
+        }));
+    }
+    // mochi is quitting (shell.qml): something not written yet is written now, waiting for it
+    function flush(): void {
+        if (!saveTimer.running)
+            return;
+        saveTimer.stop();
+        store.blockWrites = true;
+        write();
+        store.blockWrites = false;
+    }
 
     Timer {
         id: saveTimer
 
         interval: 400
-        onTriggered: store.setText(JSON.stringify({
-                todos: root.todos,
-                notes: root.notes
-            }))
+        onTriggered: root.write()
     }
 
     FileView {

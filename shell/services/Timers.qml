@@ -429,12 +429,24 @@ done`])
         id: saveTimer
 
         interval: 500
-        onTriggered: store.setText(JSON.stringify({
-                timers: root.timers,
-                alarms: root.alarms,
-                stopwatch: root.stopwatch,
-                checked: root.lastCheck
-            }))
+        onTriggered: root.save()
+    }
+    function save(): void {
+        store.setText(JSON.stringify({
+            timers: root.timers,
+            alarms: root.alarms,
+            stopwatch: root.stopwatch,
+            checked: root.lastCheck
+        }));
+    }
+    // what's still waiting to be saved, as mochi quits
+    function flush(): void {
+        if (!saveTimer.running)
+            return;
+        saveTimer.stop();
+        store.blockWrites = true;
+        save();
+        store.blockWrites = false;
     }
 
     FileView {

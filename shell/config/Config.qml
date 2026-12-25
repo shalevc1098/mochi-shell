@@ -444,6 +444,16 @@ Singleton {
         onTriggered: file.reload()
     }
 
+    // mochi is quitting (shell.qml): a change not written yet is written now, waiting for it
+    function flush(): void {
+        if (!saveTimer.running || broken)
+            return;
+        saveTimer.stop();
+        file.blockWrites = true;
+        file.writeAdapter();
+        file.blockWrites = false;
+    }
+
     Timer {
         id: saveTimer
 

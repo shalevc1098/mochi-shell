@@ -4,6 +4,7 @@
 //@ pragma Env QSG_RENDER_LOOP=threaded
 import QtQuick
 import Quickshell
+import qs.config
 import qs.services
 import qs.modules
 import qs.modules.notifications
@@ -31,6 +32,16 @@ ShellRoot {
     readonly property bool displaysOn: Displays.confirming
     readonly property var appColors: AppColors.enabled // writes other apps' colors when they change
     readonly property bool greeterSync: GreeterSync.wanted // leaves your look for the login screen
+
+    // changes from the last moment are still waiting to be saved (only the root hears of a quit:
+    // the services' own onDestruction doesn't run)
+    Component.onDestruction: {
+        Config.flush();
+        Notes.flush();
+        Timers.flush();
+        Notifs.flush();
+        ScreenTime.flush();
+    }
 
     Shell {}
     Ipc {}

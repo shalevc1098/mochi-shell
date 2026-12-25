@@ -106,7 +106,7 @@ Singleton {
         file.setText(JSON.stringify(d));
     }
 
-    // saved once a minute while there's something new (and when mochi quits or reloads)
+    // saved once a minute while there's something new, and when mochi quits (from shell.qml)
     property bool dirty: false
     Timer {
         interval: 60000
@@ -134,6 +134,8 @@ Singleton {
         onLoadFailed: root.loaded = true
     }
 
-    Component.onDestruction: if (loaded && dirty)
-        save()
+    function flush(): void {
+        if (loaded && dirty)
+            save();
+    }
 }

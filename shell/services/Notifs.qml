@@ -98,7 +98,19 @@ Singleton {
         id: saveTimer
 
         interval: 1000
-        onTriggered: store.setText(JSON.stringify(root.list.slice(-60).map(n => ({
+        onTriggered: root.save()
+    }
+    // what's still waiting to be saved, as mochi quits
+    function flush(): void {
+        if (!saveTimer.running)
+            return;
+        saveTimer.stop();
+        store.blockWrites = true;
+        save();
+        store.blockWrites = false;
+    }
+    function save(): void {
+        store.setText(JSON.stringify(root.list.slice(-60).map(n => ({
                     summary: n.summary,
                     body: n.body,
                     appName: n.appName,
