@@ -220,6 +220,7 @@ if it's there.
 - Quickshell's `PowerProfiles` calls its daemon the first time anything reads it, and the whole shell
   waits for the answer (~4 s without a bar when logging in before the boot had finished): read
   `PowerMode` instead, which starts the daemon in the background first.
+- Quickshell never sends `Hyprland.usingLuaChanged`: bind to `Hypr.lua` instead of listening for it.
 - `Hyprland.usingLua` is false until the Hyprland IPC initializes; only dispatch on user action.
 - Never give a component an id that matches a property it uses (`id: text` shadowed `text`).
 - `Column`/`Row` hide children that are 0 px wide or tall: a holder for floating things (menus) needs a size of at least 1x1.

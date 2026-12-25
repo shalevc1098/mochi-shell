@@ -168,14 +168,9 @@ Singleton {
     }
 
     // Lua configs: as soon as the IPC knows it's Lua. Classic configs: shortly after start.
-    Connections {
-        target: Hyprland
-
-        function onUsingLuaChanged(): void {
-            if (Hyprland.usingLua && !root.rulesReady)
-                root.applyRules();
-        }
-    }
+    // (through `lua`, as Quickshell never sends `usingLuaChanged`: the bar waited for a timer instead)
+    onLuaChanged: if (lua && !rulesReady)
+        applyRules()
 
     Timer {
         running: true
