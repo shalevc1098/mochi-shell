@@ -153,6 +153,8 @@ Column {
 
                 path: card.open ? Profiles.fileOf(card.modelData) : ""
                 printErrors: false
+                watchChanges: true
+                onFileChanged: reload()
                 onLoaded: card.compare()
             }
             FileView {
@@ -160,6 +162,8 @@ Column {
 
                 path: card.open ? Config.path : ""
                 printErrors: false
+                watchChanges: true
+                onFileChanged: reload()
                 onLoaded: card.compare()
             }
 

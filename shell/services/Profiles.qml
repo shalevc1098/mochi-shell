@@ -22,7 +22,7 @@ Singleton {
         const f = list.item;
         const out = [];
         for (let i = 0; i < (f?.count ?? 0); i++)
-            out.push(String(f.get(i, "fileBaseName")));
+            out.push(String(f.get(i, "fileName")).replace(/\.json$/, ""));
         return out.sort((a, b) => a.localeCompare(b));
     }
     property bool canUndo: false
@@ -32,22 +32,26 @@ Singleton {
         return name.trim().replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 60);
     }
 
+    // (the name as it is: a file you put in the folder yourself, "Work (2).json", may have more in
+    // its name than `clean` lets through)
     function fileOf(name: string): string {
-        return `${dir}/${clean(name)}.json`;
+        return `${dir}/${name}.json`;
     }
 
     function save(name: string): void {
         const n = clean(name);
         if (!n)
             return;
+        Config.flush(); // a change made just now may not be in the file yet
         run(["sh", "-c", 'mkdir -p "$1" && cp "$2" "$3"', "sh", dir, Config.path, fileOf(n)]);
         current = n;
     }
 
     function apply(name: string): void {
-        const n = clean(name);
+        const n = names.includes(name) ? name : clean(name);
         if (!names.includes(n))
             return;
+        Config.flush(); // else a change still waiting to be saved is written over the profile
         run(["sh", "-c", 'cp "$1" "$2" && cp "$3" "$1"', "sh", Config.path, previous, fileOf(n)]);
         current = n;
         canUndo = true;
@@ -56,22 +60,23 @@ Singleton {
     function undo(): void {
         if (!canUndo)
             return;
+        Config.flush();
         run(["sh", "-c", '[ -f "$1" ] && cp "$1" "$2"', "sh", previous, Config.path]);
         current = "";
         canUndo = false;
     }
 
     function remove(name: string): void {
-        const n = clean(name);
-        if (n)
-            run(["rm", "-f", fileOf(n)]);
-        if (current === n)
+        if (!names.includes(name))
+            return;
+        run(["rm", "-f", fileOf(name)]);
+        if (current === name)
             current = "";
     }
 
     function rename(from: string, to: string): void {
-        const a = clean(from), b = clean(to);
-        if (!a || !b || a === b || names.includes(b))
+        const a = from, b = clean(to);
+        if (!names.includes(a) || !b || a === b || names.includes(b))
             return;
         run(["mv", fileOf(a), fileOf(b)]);
         if (current === a)
