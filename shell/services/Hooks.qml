@@ -42,17 +42,31 @@ Singleton {
         }
     }
 
+    // real changes only: at startup the wallpaper and the colors are read (the colors twice, from
+    // the cache and then made again), which ran these on every login
+    property string lastWallpaper: ""
+    Component.onCompleted: lastWallpaper = Colors.wallpaper // (a binding would follow it)
+    property string lastColors: ""
     Connections {
         target: Colors
 
         function onWallpaperChanged(): void {
-            root.fire("wallpaper", Colors.wallpaper);
+            const last = root.lastWallpaper;
+            if (!Colors.wallpaper || Colors.wallpaper === last)
+                return;
+            root.lastWallpaper = Colors.wallpaper;
+            if (last)
+                root.fire("wallpaper", Colors.wallpaper);
         }
         function onDarkChanged(): void {
-            root.fire("theme", Colors.dark ? "dark" : "light");
+            if (root.started)
+                root.fire("theme", Colors.dark ? "dark" : "light");
         }
         function onApplied(): void {
-            root.fire("colors", "");
+            const last = root.lastColors;
+            root.lastColors = JSON.stringify(Colors.current); // (the roles themselves are mid-fade here)
+            if (last && last !== root.lastColors)
+                root.fire("colors", "");
         }
     }
 
