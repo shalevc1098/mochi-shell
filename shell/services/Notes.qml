@@ -130,13 +130,25 @@ Singleton {
         path: root.stateFile
         printErrors: false
         onLoaded: {
+            // added before the file was read (`mochi ipc call notes add`): kept, on top
+            const early = root.todos.length + root.notes.length > 0;
             try {
                 const s = JSON.parse(store.text());
-                root.todos = s.todos ?? [];
-                root.notes = s.notes ?? [];
-            } catch (e) {}
+                root.todos = [...root.todos, ...(s.todos ?? [])];
+                root.notes = [...root.notes, ...(s.notes ?? [])];
+            } catch (e) {
+                // damaged: the next save would write over whatever is still in it
+                if (store.text().trim())
+                    Quickshell.execDetached(["cp", "--", root.stateFile, `${root.stateFile}.damaged`]);
+            }
             root.restored = true;
+            if (early)
+                root.save();
         }
-        onLoadFailed: root.restored = true
+        onLoadFailed: {
+            root.restored = true;
+            if (root.todos.length + root.notes.length > 0)
+                root.save();
+        }
     }
 }
