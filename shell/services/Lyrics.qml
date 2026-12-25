@@ -36,8 +36,15 @@ Singleton {
     onKeyChanged: check()
 
     function check(): void {
-        if (wanted && key !== loadedKey)
+        if (wanted && (key !== loadedKey || status === "error"))
             load();
+    }
+
+    // no network when the song started: try again now and then while its lyrics are wanted
+    Timer {
+        interval: 60000
+        running: root.wanted && root.status === "error"
+        onTriggered: root.check()
     }
 
     // "Song (Official Video) [4K]" -> "Song"
@@ -123,6 +130,12 @@ Singleton {
         xhr.onreadystatechange = () => {
             if (xhr.readyState !== XMLHttpRequest.DONE || k !== root.loadedKey)
                 return;
+            // another song by now, with nothing showing lyrics (so not looked up yet): its title
+            // and length would pick this one's
+            if (k !== root.key) {
+                root.loadedKey = "";
+                return;
+            }
             if (xhr.status !== 200) {
                 root.status = "error";
                 return;
