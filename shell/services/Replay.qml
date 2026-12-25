@@ -71,6 +71,13 @@ Singleton {
             id: errors
         }
         onExited: code => {
+            // stopped to start again with new settings: not a failure (it was taken for one, and
+            // changing a setting turned the replay off)
+            if (root.restarting) {
+                root.restarting = false;
+                Qt.callLater(root.restart);
+                return;
+            }
             // gave up (no portal choice, a missing recorder...): say why, and don't retry in a loop
             if (root.wanted && code !== 0) {
                 const why = errors.text.trim().split("\n").pop() || `exit code ${code}`;
@@ -82,8 +89,13 @@ Singleton {
         }
     }
 
+    property bool restarting: false
     function restart(): void {
-        proc.running = false;
+        if (proc.running) {
+            restarting = true; // onExited comes back here
+            proc.running = false;
+            return;
+        }
         if (!wanted)
             return;
         proc.command = Session.tied(["sh", "-c", 'mkdir -p "$1" "$(dirname "$2")"; shift 2; exec "$@"', "sh", root.dir, root.tokenFile, ...args()]);
