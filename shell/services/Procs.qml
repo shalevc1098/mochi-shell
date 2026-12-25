@@ -54,7 +54,7 @@ Singleton {
         if (!proc.running) {
             // the first sample is shorter so the list shows up quickly
             const delay = all.length ? "1" : "0.5";
-            proc.command = ["sh", "-c", `top -b -n 2 -d ${delay} -e k -w 512 | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ {print $1"\\t"$12"\\t"$9"\\t"$6"\\t"$10}'`];
+            proc.command = ["sh", "-c", `top -b -n 2 -d ${delay} -e k -w 512 | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ {name=$12; for (i=13; i<=NF; i++) name=name" "$i; print $1"\\t"name"\\t"$9"\\t"$6"\\t"$10}'`];
             proc.running = true;
         }
     }
