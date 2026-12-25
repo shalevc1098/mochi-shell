@@ -48,11 +48,14 @@ def candidates(pinned, fallback):
 def read(image, langs, method, workdir, psm=None):
     base = os.path.join(workdir, f"{langs}-{method}-{psm or 'auto'}")
     layout = ["--psm", psm] if psm else []
-    subprocess.run(
-        ["tesseract", image, base, "-l", langs, *layout, "-c", f"thresholding_method={method}", "txt", "tsv"],
-        capture_output=True,
-        timeout=60,
-    )
+    try:
+        subprocess.run(
+            ["tesseract", image, base, "-l", langs, *layout, "-c", f"thresholding_method={method}", "txt", "tsv"],
+            capture_output=True,
+            timeout=60,
+        )
+    except subprocess.TimeoutExpired:
+        return 0.0, ""  # this setup is out; the others may still read it
     try:
         with open(base + ".txt", encoding="utf-8") as f:
             text = f.read()
