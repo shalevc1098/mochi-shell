@@ -502,8 +502,12 @@ Popout {
         if (query !== "")
             indexWanted = true;
     }
-    // read on the first search, not when the panel is made (it took ~20 ms of the first opening)
+    // read once the panel is open, not when it's made (it took ~20 ms of the first opening). The
+    // pages' "Advanced options" buttons count from it too: read on the first search only, they
+    // were missing until then.
     property bool indexWanted: false
+    onReadyChanged: if (ready)
+        indexWanted = true
     Timer {
         id: settle
 
