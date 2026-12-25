@@ -135,9 +135,9 @@ PanelWindow {
 
     // Caps / Num Lock are polled only while someone shows them
     readonly property bool watchingLocks: Config.osd.enabled && Config.osd.lockKeys
+    // (runs for the first value too, while this is made: counting again in onCompleted kept the
+    // polling on after the setting was turned off)
     onWatchingLocksChanged: LockKeys.watchers = Math.max(0, LockKeys.watchers + (watchingLocks ? 1 : -1))
-    Component.onCompleted: if (watchingLocks)
-        LockKeys.watchers++
     Component.onDestruction: if (watchingLocks)
         LockKeys.watchers = Math.max(0, LockKeys.watchers - 1)
 
