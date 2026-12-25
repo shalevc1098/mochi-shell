@@ -12,6 +12,8 @@ PageFrame {
     id: root
 
     property var asking: null
+    property bool all: false // every network, not just the first ones
+    readonly property int few: 10
 
     title: "Wi-Fi"
     showSwitch: true
@@ -34,7 +36,7 @@ PageFrame {
         // diffed: a rescan re-sorts by signal, and a plain array model rebuilt every row (wiping
         // a half-typed password)
         model: ScriptModel {
-            values: Net.wifiEnabled ? Net.networks.slice(0, 10) : []
+            values: Net.wifiEnabled ? Net.networks.slice(0, root.all ? undefined : root.few) : []
         }
 
         Column {
@@ -43,13 +45,40 @@ PageFrame {
             required property var modelData
             readonly property bool secured: modelData.security !== WifiSecurityType.Open && modelData.security !== WifiSecurityType.Owe
 
+            // the kinds a password is enough for (not a company's sign-in, nor old WEP)
+            readonly property bool takesPassword: [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(modelData.security)
+            property bool tried: false // you asked for it: a try NetworkManager makes itself says nothing
+            property string failure: ""
+
             width: parent.width
+
+            // a wrong password: the network counts as saved by then, so without asking again a
+            // click just tried the same one for good
+            Connections {
+                target: entry.modelData
+
+                function onConnectionFailed(reason: int): void {
+                    if (!entry.tried)
+                        return;
+                    entry.tried = false;
+                    const password = reason === ConnectionFailReason.NoSecrets && entry.takesPassword;
+                    entry.failure = password ? "Wrong password? Try again" : reason === ConnectionFailReason.WifiNetworkLost ? "Out of reach" : "Couldn't connect";
+                    if (password)
+                        root.asking = entry.modelData;
+                }
+                function onConnectedChanged(): void {
+                    if (entry.modelData.connected) {
+                        entry.failure = "";
+                        entry.tried = false;
+                    }
+                }
+            }
 
             ListRow {
                 width: parent.width
                 icon: Net.wifiIcon(entry.modelData.signalStrength)
                 title: entry.modelData.name
-                subtitle: entry.modelData.connected ? "Connected" : entry.modelData.stateChanging ? "Connecting..." : entry.modelData.known ? "Saved" : entry.secured ? "Secured" : "Open"
+                subtitle: entry.modelData.connected ? "Connected" : entry.modelData.stateChanging ? "Connecting..." : entry.failure ? entry.failure : entry.modelData.known ? "Saved" : entry.secured ? "Secured" : "Open"
                 trailing: entry.secured ? "lock" : ""
                 selected: entry.modelData.connected
                 busy: entry.modelData.stateChanging
@@ -57,8 +86,12 @@ PageFrame {
                     const n = entry.modelData;
                     if (n.connected)
                         n.disconnect();
-                    else if (n.known || !entry.secured)
+                    else if (n.known || !entry.secured) {
+                        entry.failure = "";
+                        entry.tried = true;
                         n.connect();
+                    } else if (!entry.takesPassword)
+                        entry.failure = "Needs setting up in NetworkManager first";
                     else
                         root.asking = root.asking === n ? null : n;
                 }
@@ -109,6 +142,8 @@ PageFrame {
                     variant: "filled"
                     onClicked: {
                         if (psk.text.length > 0) {
+                            entry.failure = "";
+                            entry.tried = true;
                             entry.modelData.connectWithPsk(psk.text);
                             root.asking = null;
                         }
@@ -116,5 +151,13 @@ PageFrame {
                 }
             }
         }
+    }
+
+    ListRow {
+        visible: Net.wifiEnabled && !root.all && Net.networks.length > root.few
+        width: parent.width
+        icon: "expand_more"
+        title: `Show ${Net.networks.length - root.few} more`
+        onClicked: root.all = true
     }
 }
