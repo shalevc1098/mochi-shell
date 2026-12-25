@@ -45,13 +45,22 @@ Item {
     // for this, since on top of the growing frame they looked like the content jittered
     readonly property bool ready: open && !waitingForFrame && !anim.running
 
+    // On screen, as Ui.activePanels counts it. Remembered, since a panel made already open gets
+    // here twice (the change handler runs while it's made, then onCompleted): counted twice, it
+    // never got back to 0, and locking and screenshots waited 1.5 s for it from then on.
+    property bool countedOnScreen: false
+    function countOnScreen(on: bool): void {
+        if (on === countedOnScreen)
+            return;
+        countedOnScreen = on;
+        Ui.activePanels = Math.max(0, Ui.activePanels + (on ? 1 : -1));
+    }
     onActiveChanged: {
-        Ui.activePanels = Math.max(0, Ui.activePanels + (active ? 1 : -1));
+        countOnScreen(active);
         if (!active)
             hidden();
     }
-    Component.onDestruction: if (active)
-        Ui.activePanels = Math.max(0, Ui.activePanels - 1)
+    Component.onDestruction: countOnScreen(false)
 
     // Captured when opening so a closing panel doesn't jump if another one opens meanwhile.
     property rect origin: Qt.rect(0, 0, 0, 0)
@@ -124,8 +133,7 @@ Item {
         // made when it was asked for (a PanelSlot), so already open: no change to react to.
         // It counts as on screen from here, and opens once everything in it is made (its own
         // onOpened reaches into its content).
-        if (active)
-            Ui.activePanels += 1;
+        countOnScreen(active);
         if (open)
             Qt.callLater(root.openMade);
     }
