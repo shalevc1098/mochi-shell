@@ -16,11 +16,12 @@ usage: agenda.py '<sources json>' <days back> <days ahead>
 Prints {"events": [{title, start, end, allDay, location, calendar, color}], "errors": [...],
 "accounts": {"<account>": [{href, name, color}]}} with start / end in epoch milliseconds. Repeating events are expanded within the window
 (FREQ DAILY / WEEKLY / MONTHLY / YEARLY with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY,
-BYMONTH, EXDATE, RECURRENCE-ID). Links are cached so the last copy is used while offline.
+BYMONTH, BYSETPOS, WKST, EXDATE, RECURRENCE-ID). Links are cached so the last copy is used while offline.
 """
 
 import base64
 import hashlib
+import http.client
 import json
 import os
 import subprocess
@@ -194,15 +195,28 @@ def duration(text):
     return sign * timedelta(days=days, seconds=seconds)
 
 
-def nth_weekday(year, month, weekday, n):
-    """the n-th (1-based, negative from the end) given weekday of a month, or None"""
+def month_days(year, month):
     first = date(year, month, 1)
-    days_in = (date(year + month // 12, month % 12 + 1, 1) - first).days
-    matches = [first + timedelta(d) for d in range(days_in) if (first + timedelta(d)).weekday() == weekday]
-    try:
-        return matches[n - 1] if n > 0 else matches[n]
-    except IndexError:
-        return None
+    return [first + timedelta(d) for d in range((date(year + month // 12, month % 12 + 1, 1) - first).days)]
+
+
+def on_weekdays(days, byday):
+    """the days (a month's, in order) BYDAY asks for: "TU" is every Tuesday, "2TU" the second,
+    "-1FR" the last Friday"""
+    out = set()
+    for d in byday:
+        same = [x for x in days if x.weekday() == DAYS.index(d[-2:])]
+        n = int(d[:-2]) if d[:-2] not in ("", "+") else 0
+        if n == 0:
+            out.update(same)
+        elif abs(n) <= len(same):
+            out.add(same[n - 1] if n > 0 else same[n])
+    return out
+
+
+def on_monthdays(days, bymonthday):
+    """the days (a month's, in order) BYMONTHDAY asks for: -1 is the last"""
+    return {days[n - 1] if n > 0 else days[n] for n in bymonthday if 0 < abs(n) <= len(days)}
 
 
 def occurrences(start, rule, window_end):
@@ -220,65 +234,66 @@ def occurrences(start, rule, window_end):
         until, _ = when({}, r["UNTIL"])
         if len(r["UNTIL"]) == 8:
             until = until + timedelta(days=1) - timedelta(seconds=1)
+
+    def numbers(name):
+        return [int(x) for x in r.get(name, "").split(",") if x]
+
     byday = [d for d in r.get("BYDAY", "").split(",") if d]
-    bymonthday = [int(d) for d in r.get("BYMONTHDAY", "").split(",") if d]
-    bymonth = [int(m) for m in r.get("BYMONTH", "").split(",") if m]
+    bymonthday, bymonth, bysetpos = numbers("BYMONTHDAY"), numbers("BYMONTH"), numbers("BYSETPOS")
     tz = start.tzinfo
     wall = start.replace(tzinfo=None)
+    first = wall.date()
+    # the week starts on WKST: it decides which weeks "every 2 weeks" means
+    week = first - timedelta(days=(first.weekday() - DAYS.index(r.get("WKST", "MO"))) % 7)
 
-    def at(d):
-        return datetime.combine(d, wall.time()).replace(tzinfo=tz)
+    def in_month(year, month):
+        days = month_days(year, month)
+        if not byday and not bymonthday:
+            return on_monthdays(days, [first.day])
+        chosen = set(days)
+        if byday:
+            chosen &= on_weekdays(days, byday)
+        if bymonthday:
+            chosen &= on_monthdays(days, bymonthday)
+        return chosen
 
-    def candidates():
-        k = 0
-        while k < 3000:
-            if freq == "DAILY":
-                yield [wall.date() + timedelta(days=k * interval)]
-            elif freq == "WEEKLY":
-                week = wall.date() - timedelta(days=wall.weekday()) + timedelta(weeks=k * interval)
-                days = sorted({DAYS.index(d[-2:]) for d in byday}) if byday else [wall.weekday()]
-                yield [week + timedelta(days=d) for d in days]
-            elif freq in ("MONTHLY", "YEARLY"):
-                if freq == "MONTHLY":
-                    m = wall.month - 1 + k * interval
-                    months = [(wall.year + m // 12, m % 12 + 1)]
-                else:
-                    months = [(wall.year + k * interval, mo) for mo in (bymonth or [wall.month])]
-                out = []
-                for y, mo in months:
-                    if byday:
-                        for d in byday:
-                            n = int(d[:-2]) if d[:-2] not in ("", "+") else None
-                            if n is None:  # every such weekday of the month
-                                for i in range(1, 6):
-                                    x = nth_weekday(y, mo, DAYS.index(d[-2:]), i)
-                                    if x:
-                                        out.append(x)
-                            else:
-                                x = nth_weekday(y, mo, DAYS.index(d[-2:]), n)
-                                if x:
-                                    out.append(x)
-                    else:
-                        for md in bymonthday or [wall.day]:
-                            last = (date(y + mo // 12, mo % 12 + 1, 1) - timedelta(days=1)).day
-                            day = md if md > 0 else last + md + 1
-                            if 1 <= day <= last:
-                                out.append(date(y, mo, day))
-                yield sorted(set(out))
-            else:
-                yield []
-                return
-            k += 1
+    def period(k):
+        """(first day, the days that fit) of the k-th day / week / month / year"""
+        k *= interval
+        if freq == "DAILY":
+            d = first + timedelta(days=k)
+            fits = (not byday or DAYS[d.weekday()] in {x[-2:] for x in byday}) and \
+                (not bymonthday or d in on_monthdays(month_days(d.year, d.month), bymonthday))
+            return d, {d} if fits else set()
+        if freq == "WEEKLY":
+            begin = week + timedelta(weeks=k)
+            weekdays = {x[-2:] for x in byday} or {DAYS[first.weekday()]}
+            return begin, {d for d in (begin + timedelta(days=i) for i in range(7)) if DAYS[d.weekday()] in weekdays}
+        if freq == "MONTHLY":
+            m = first.month - 1 + k
+            year, month = first.year + m // 12, m % 12 + 1
+            return date(year, month, 1), in_month(year, month)
+        year = first.year + k
+        return date(year, 1, 1), set().union(*(in_month(year, m) for m in bymonth or [first.month]))
 
-    made = 0
-    for group in candidates():
-        for d in group:
-            occ = at(d)
+    if freq not in ("DAILY", "WEEKLY", "MONTHLY", "YEARLY"):
+        return
+    # (a day over: the window's end is in another time zone than the event)
+    stop = window_end.date() + timedelta(days=1)
+    made = k = 0
+    while True:
+        begin, days = period(k)
+        k += 1
+        if begin > stop:
+            return
+        days = sorted(d for d in days if not bymonth or d.month in bymonth)
+        if bysetpos:
+            days = sorted({days[n - 1] if n > 0 else days[n] for n in bysetpos if 0 < abs(n) <= len(days)})
+        for d in days:
+            occ = datetime.combine(d, wall.time()).replace(tzinfo=tz)
             if occ < start:
                 continue
-            if until and occ > until:
-                return
-            if occ > window_end:
+            if (until and occ > until) or occ > window_end:
                 return
             made += 1
             if count is not None and made > count:
@@ -294,7 +309,10 @@ def events_of(text, source, window_start, window_end):
     for ev in raw:
         if "RECURRENCE-ID" in ev:
             p, v = ev["RECURRENCE-ID"][0]
-            overrides.setdefault(ev.get("UID", [({}, "")])[0][1], {})[when(p, v)[0].timestamp()] = ev
+            try:
+                overrides.setdefault(ev.get("UID", [({}, "")])[0][1], {})[when(p, v)[0].timestamp()] = ev
+            except ValueError:
+                pass
 
     def one(ev, start=None):
         if ev.get("STATUS", [({}, "")])[0][1].upper() == "CANCELLED" or "DTSTART" not in ev:
@@ -321,19 +339,12 @@ def events_of(text, source, window_start, window_end):
             "color": source.get("color", ""),
         }
 
-    for ev in raw:
-        if "RECURRENCE-ID" in ev:
-            item = one(ev)
-            if item:
-                out.append(item)
-            continue
-        if "RRULE" not in ev:
-            item = one(ev)
-            if item:
-                out.append(item)
-            continue
+    def items(ev):
+        if "RECURRENCE-ID" in ev or "RRULE" not in ev:
+            yield one(ev)
+            return
         if "DTSTART" not in ev:
-            continue
+            return
         start, _ = when(*ev["DTSTART"][0])
         skip = set()
         for p, v in ev.get("EXDATE", []):
@@ -343,11 +354,15 @@ def events_of(text, source, window_start, window_end):
         changed = overrides.get(ev.get("UID", [({}, "")])[0][1], {})
         for occ in occurrences(start, ev["RRULE"][0][1], window_end):
             t = occ.timestamp()
-            if t in skip or t in changed:
-                continue
-            item = one(ev, occ)
-            if item:
-                out.append(item)
+            if t not in skip and t not in changed:
+                yield one(ev, occ)
+
+    for ev in raw:
+        try:
+            out += [item for item in items(ev) if item]
+        except (ValueError, OverflowError, IndexError) as e:
+            # one event that can't be read used to take its whole calendar with it
+            print(f"agenda: skipped an event: {e}", file=sys.stderr)
     return out
 
 
@@ -428,6 +443,9 @@ def dav(method, url, user, password, body=None, depth=None):
             raise CalError(f"{e.code} {e.reason} ({url})")
         except urllib.error.URLError as e:
             raise CalError(f"can't reach the server: {e.reason}")
+        # cut off or timed out while answering: urllib passes these on as they are
+        except (OSError, http.client.HTTPException) as e:
+            raise CalError(f"the connection to the server broke: {e or type(e).__name__}")
     raise CalError("too many redirects")
 
 
