@@ -12,6 +12,7 @@ is complete. It notes where it came from in <id>/.catalog.json, which `list` rea
 {"error": "..."}.
 """
 
+import http.client
 import io
 import json
 import os
@@ -22,6 +23,7 @@ import tarfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 
 MAX_ARCHIVE = 64 * 1024 * 1024  # a whole repo's archive, of which one folder is kept
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -93,7 +95,12 @@ def install(plugins, pid, repo, ref, path, version):
             json.dump({"repo": repo, "ref": ref, "path": path, "version": version}, f)
         if os.path.isdir(dest):
             os.rename(dest, old)
-        os.rename(temp, dest)
+        try:
+            os.rename(temp, dest)
+        except OSError:
+            if os.path.isdir(old):
+                os.rename(old, dest)  # the copy that worked goes back
+            raise
         shutil.rmtree(old, ignore_errors=True)
     except urllib.error.HTTPError as e:
         shutil.rmtree(temp, ignore_errors=True)
@@ -101,7 +108,8 @@ def install(plugins, pid, repo, ref, path, version):
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         shutil.rmtree(temp, ignore_errors=True)
         done({"error": f"Couldn't install it: {getattr(e, 'reason', e)}"})
-    except (ValueError, tarfile.TarError) as e:
+    # (a download cut short ends as any of the last three)
+    except (ValueError, tarfile.TarError, EOFError, zlib.error, http.client.HTTPException) as e:
         shutil.rmtree(temp, ignore_errors=True)
         done({"error": f"Couldn't install it: {e}"})
     done({"ok": True})
