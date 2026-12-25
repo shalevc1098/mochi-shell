@@ -220,9 +220,10 @@ if it's there.
 - Quickshell's `PowerProfiles` calls its daemon the first time anything reads it, and the whole shell
   waits for the answer (~4 s without a bar when logging in before the boot had finished): read
   `PowerMode` instead, which starts the daemon in the background first.
-- At startup the bar goes first: whatever can come after it waits for `Ui.started` (panels made ahead,
-  the desktop widgets' windows, then `ddcutil`, which on NVIDIA keeps mochi's windows from opening
-  while it runs). Together they held the bar back for over two seconds.
+- At startup the bar goes first: whatever can come after it waits for `Ui.started` (the desktop
+  widgets' windows, then `ddcutil`, which on NVIDIA keeps mochi's windows from opening while it
+  runs), and the panels made ahead for `Ui.panelsAhead`, a second later. Together they held the bar
+  back for over two seconds.
 - Quickshell never sends `Hyprland.usingLuaChanged`: bind to `Hypr.lua` instead of listening for it.
 - `Hyprland.usingLua` is false until the Hyprland IPC initializes; only dispatch on user action.
 - Never give a component an id that matches a property it uses (`id: text` shadowed `text`).

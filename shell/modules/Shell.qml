@@ -90,7 +90,7 @@ Variants {
                     enabled: !Ui.started
 
                     function onFrameSwapped(): void {
-                        Ui.barDrawn();
+                        Ui.barDrawn(scope.modelData.name);
                     }
                 }
 

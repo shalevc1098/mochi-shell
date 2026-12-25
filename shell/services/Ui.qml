@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import qs.config
 
 // Which panel is open, on which monitor, and where it should grow from.
 Singleton {
@@ -13,9 +14,17 @@ Singleton {
     // bar away for over a second.
     property bool started: false
 
-    // a bar drew its first frame (the wait lets the other monitors' bars draw theirs too)
-    function barDrawn(): void {
-        if (!started)
+    property var drawnBars: []
+
+    // a monitor's bar drew its first frame: go on once they all have (or soon after the first, as
+    // one on a screen that's off never draws)
+    function barDrawn(name: string): void {
+        if (started || drawnBars.includes(name))
+            return;
+        drawnBars = [...drawnBars, name];
+        if (Quickshell.screens.every(s => drawnBars.includes(s.name) || !Config.barFor(s.name).enabled))
+            started = true;
+        else
             settle.start();
     }
 
@@ -24,6 +33,16 @@ Singleton {
 
         interval: 300
         onTriggered: root.started = true
+    }
+
+    // The panels made ahead come last: made while the desktop widgets' windows opened, they kept
+    // the widgets away.
+    property bool panelsAhead: false
+
+    Timer {
+        running: root.started && !root.panelsAhead
+        interval: 1000
+        onTriggered: root.panelsAhead = true
     }
 
     // no bar on any monitor, or a hidden one
