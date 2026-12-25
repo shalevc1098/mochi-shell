@@ -15,7 +15,7 @@ Chip {
 
     required property int index
     readonly property var def: Config.bar.custom?.[index] ?? null
-    readonly property string shownText: output !== "" ? output : (def?.text ?? "")
+    readonly property string shownText: def?.textCommand && output !== "" ? output : (def?.text ?? "")
     property string output: ""
 
     function run(cmd: var): void {
