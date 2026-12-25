@@ -20,6 +20,9 @@ Text {
     renderType: big ? Text.CurveRendering : Text.QtRendering
     style: big && textFormat !== Text.StyledText && textFormat !== Text.RichText ? Text.Outline : Text.Normal
     styleColor: color
+    // Left to guess, Qt drew any text with a tag in it as HTML: a copied <img ...> showed as an empty
+    // clipboard row, and a window or song title could load pictures.
+    textFormat: Text.PlainText
     color: Colors.surfaceContent
     font.family: Style.font
     font.pixelSize: Style.textMd
