@@ -211,6 +211,9 @@ def anthropic_chat(req, key):
                 stop = ev.get("delta", {}).get("stop_reason") or stop
             elif kind == "error":
                 raise AiError(ev.get("error", {}).get("message", "the stream broke off"))
+    if not stop:
+        # the connection dropped midway: half an answer looked like a whole one
+        raise AiError("the answer broke off")
     return stop
 
 
