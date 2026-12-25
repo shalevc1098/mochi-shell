@@ -168,7 +168,8 @@ Singleton {
         }
         const blur = Config.appearance.blur;
         if (Hyprland.usingLua) {
-            rulesProc.command = ["sh", "-c", `hyprctl eval ${quoteSh(rule(barNamespace, Config.appearance.barXray, root.barOpacity))} ; hyprctl eval ${quoteSh(rule(otherNamespaces, Config.appearance.panelXray, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(rule(desktopNamespace, true, Config.appearance.panelOpacity))} ; hyprctl eval ${quoteSh(snipRule)}`];
+            // one call: the bar waits for it, and each took ~10 ms
+            rulesProc.command = ["hyprctl", "eval", [rule(barNamespace, Config.appearance.barXray, root.barOpacity), rule(otherNamespaces, Config.appearance.panelXray, Config.appearance.panelOpacity), rule(desktopNamespace, true, Config.appearance.panelOpacity), snipRule].join(" ; ")];
         } else {
             const all = "^mochi-(bar|panels|notifications|osd|dock|osk|desktop)$";
             rulesProc.command = ["hyprctl", "--batch", `keyword layerrule ${blur ? "blur" : "unset"},${all} ; keyword layerrule ignorealpha ${ignoreAlpha(root.barOpacity)},${barNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${otherNamespaces} ; keyword layerrule noanim,${all} ; keyword layerrule xray ${Config.appearance.barXray ? 1 : 0},${barNamespace} ; keyword layerrule xray ${Config.appearance.panelXray ? 1 : 0},${otherNamespaces} ; keyword layerrule xray 1,${desktopNamespace} ; keyword layerrule ignorealpha ${ignoreAlpha(Config.appearance.panelOpacity)},${desktopNamespace} ; keyword layerrule noanim,^mochi-snip$`];
