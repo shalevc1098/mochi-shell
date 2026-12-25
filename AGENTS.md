@@ -220,6 +220,8 @@ if it's there.
 - Quickshell's `PowerProfiles` calls its daemon the first time anything reads it, and the whole shell
   waits for the answer (~4 s without a bar when logging in before the boot had finished): read
   `PowerMode` instead, which starts the daemon in the background first.
+- Every window holds the whole shell for ~40 ms as it opens (NVIDIA): never open several while something
+  animates. `Ui.started` waits for the bar's islands to finish growing in for that reason.
 - At startup the bar goes first: whatever can come after it waits for `Ui.started` (the desktop
   widgets' windows, then the monitors' brightness), and the panels made ahead for `Ui.panelsAhead`,
   a second later. Together they held the bar back for over two seconds. The widgets also wait for

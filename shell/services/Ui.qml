@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.config
+import qs.theme
 
 // Which panel is open, on which monitor, and where it should grow from.
 Singleton {
@@ -23,16 +24,25 @@ Singleton {
             return;
         drawnBars = [...drawnBars, name];
         if (Quickshell.screens.every(s => drawnBars.includes(s.name) || !Config.barFor(s.name).enabled))
-            started = true;
+            grown.start();
         else
             settle.start();
+    }
+
+    // The bar's islands grow in first: every widget window holds the whole shell for ~40 ms as it
+    // opens, and all of them together left the islands standing as slivers for half a second.
+    Timer {
+        id: grown
+
+        interval: Motion.fast
+        onTriggered: root.started = true
     }
 
     Timer {
         id: settle
 
         interval: 300
-        onTriggered: root.started = true
+        onTriggered: grown.start()
     }
 
     // The panels made ahead come last: made while the desktop widgets' windows opened, they kept
