@@ -81,9 +81,17 @@ Singleton {
         // without "=", only things that clearly are math: "2+2", "sqrt(2)", not "2048" or "log"
         if (!forced && !/\d\s*[+\-*/%^]\s*[\d(.a-z]/i.test(e) && !/[a-z]\w*\s*\(/i.test(e))
             return null;
-        // a comma separates a function's arguments, else it's a decimal comma
-        if (!/[a-z]\w*\s*\(/i.test(e))
+        // a comma separates a function's arguments; else it groups thousands where numbers are
+        // written that way (1,000), or it's a decimal comma
+        if (!/[a-z]\w*\s*\(/i.test(e)) {
+            if (Qt.locale().decimalPoint === ".")
+                e = e.replace(/(^|[^\d.,])([1-9]\d{0,2}(?:,\d{3})+)(?![\d,])/g, (m, before, n) => before + n.replace(/,/g, ""));
             e = e.replace(/,/g, ".");
+        }
+        e = e.replace(/\*\*/g, "^");
+        // JavaScript refuses -2^2: spelled out as -1*2^2 (a power goes before the minus)
+        if (e.includes("^"))
+            e = e.replace(/(^|[(,+\-*])\s*-(?=\s*[\d.(a-z])/gi, "$1 -1*");
         e = e.replace(/\^/g, "**").replace(/[a-z]\w*/gi, w => /^e\d+$/i.test(w) ? w : w.toLowerCase());
         try {
             const names = Object.keys(mathNames);
