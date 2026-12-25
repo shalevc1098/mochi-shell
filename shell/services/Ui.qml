@@ -10,27 +10,44 @@ import qs.theme
 Singleton {
     id: root
 
-    // The bars are on screen. Whatever can come after them at startup waits for this: panels made
-    // ahead, the desktop widgets' windows and reading the monitors' brightness together kept the
-    // bar away for over a second.
+    // Startup goes in steps, as every window holds the whole shell for ~40 ms while it opens (Qt
+    // makes an OpenGL context for each, and the NVIDIA driver stops the other windows' drawing
+    // meanwhile too, so not even an Animator runs smoothly beside it):
+    // the bars' and the shared desktop widgets' windows open, with nothing in them yet (`opening`
+    // counts the widgets' that haven't drawn), then the bar's islands and the widgets grow in
+    // together (`grow`), then comes whatever can wait (`started`): the widgets with a window of
+    // their own, the monitors' brightness, the panels made ahead.
+    property bool barsUp: false
+    property int opening: 0
+    property bool grow: false
     property bool started: false
+
+    readonly property bool allOpen: barsUp && opening === 0
+    onAllOpenChanged: if (allOpen)
+        grow = true
+    onGrowChanged: grown.start()
+
+    // (a window on a screen that's off never draws)
+    Timer {
+        running: root.barsUp && !root.grow
+        interval: 500
+        onTriggered: root.grow = true
+    }
 
     property var drawnBars: []
 
     // a monitor's bar drew its first frame: go on once they all have (or soon after the first, as
     // one on a screen that's off never draws)
     function barDrawn(name: string): void {
-        if (started || drawnBars.includes(name))
+        if (barsUp || drawnBars.includes(name))
             return;
         drawnBars = [...drawnBars, name];
         if (Quickshell.screens.every(s => drawnBars.includes(s.name) || !Config.barFor(s.name).enabled))
-            grown.start();
+            barsUp = true;
         else
             settle.start();
     }
 
-    // The bar's islands grow in first: every widget window holds the whole shell for ~40 ms as it
-    // opens, and all of them together left the islands standing as slivers for half a second.
     Timer {
         id: grown
 
@@ -42,7 +59,7 @@ Singleton {
         id: settle
 
         interval: 300
-        onTriggered: grown.start()
+        onTriggered: root.barsUp = true
     }
 
     // The panels made ahead come last: made while the desktop widgets' windows opened, they kept
@@ -59,7 +76,7 @@ Singleton {
     Timer {
         running: !root.started
         interval: 5000
-        onTriggered: root.started = true
+        onTriggered: root.barsUp = root.grow = root.started = true
     }
 
     property string panel: ""

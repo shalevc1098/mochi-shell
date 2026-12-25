@@ -257,6 +257,14 @@ Singleton {
         return (w.background ?? (["stacked", "digital"].includes(style) ? "solid" : "transparent")) === "solid";
     }
 
+    // nothing to click, and redrawn every couple of seconds at most: these share a window
+    // (DesktopWidgets)
+    function quiet(w: var): bool {
+        if (w.type === "clock")
+            return !dialStyles.includes(w.style ?? "stacked") || w.seconds === false;
+        return ["glance", "weather", "calendar", "countdown", "note", "sysmon"].includes(w.type);
+    }
+
     // text right on the wallpaper, which gets a soft shadow so it reads on any picture
     function frameless(w: var): bool {
         return w.type === "glance" || (w.type === "clock" && !dialStyles.includes(w.style ?? "stacked") && !solid(w));

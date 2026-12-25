@@ -10,9 +10,10 @@ import qs.services
 import qs.theme
 import qs.components
 
-// Desktop widgets. Normally each widget is its own small window on the layer under your windows,
-// so a ticking clock only repaints its own patch of the screen (one full-screen window would
-// repaint and recomposite the whole monitor every tick). While arranging (Desktop.editing) a
+// Desktop widgets, on the layer under your windows. The quiet ones (nothing to click, redrawn
+// every couple of seconds at most) share one window per monitor: every window costs ~40 ms at
+// startup and an OpenGL context. The others get a small window each, so what moves only repaints
+// its own patch of the screen instead of the whole monitor. While arranging (Desktop.editing) a
 // full-screen overlay above everything takes over: dim backdrop, drag / scroll / remove, a
 // toolbar to add widgets, Escape or Done to finish.
 Variants {
@@ -26,6 +27,8 @@ Variants {
         // still be seen, arranged and moved back; it used to vanish everywhere
         readonly property bool first: modelData?.name === Quickshell.screens[0]?.name
         readonly property var widgets: (Config.desktop.widgets ?? []).filter(w => !w.screen || w.screen === modelData?.name || (first && !Quickshell.screens.some(s => s.name === w.screen)))
+        readonly property var quiet: widgets.filter(w => Desktop.quiet(w))
+        readonly property var lively: widgets.filter(w => !Desktop.quiet(w))
         // the area left after bars and other reserved zones: widget positions are fractions of it
         readonly property var monitor: Hyprland.monitorFor(modelData)
         readonly property var reserved: monitor?.lastIpcObject?.reserved ?? [0, 0, 0, 0]
@@ -35,7 +38,7 @@ Variants {
         // Widgets show once the bar's room has been read: Hyprland's first answer comes before the bar,
         // and widgets placed by it moved up a few pixels when the next one arrived.
         property bool placed: false
-        readonly property bool barsUp: Ui.started
+        readonly property bool barsUp: Ui.barsUp
         onBarsUpChanged: place()
         Component.onCompleted: place()
 
@@ -75,28 +78,127 @@ Variants {
             onTriggered: Hypr.refreshMonitors()
         }
 
+        // a widget as it shows on the desktop, in either kind of window
+        component Shown: Item {
+            id: shown
+
+            required property var widget
+            readonly property real sc: Math.max(0.3, Math.min(4, widget.scale ?? 1))
+            // text-only widgets get a readability shadow; dials and cards don't need one (a
+            // shadow would be re-rendered on every frame the seconds move)
+            readonly property bool frameless: Desktop.frameless(widget)
+            readonly property bool wanted: view.shown
+            property bool revealed: true
+            property real reveal: revealed ? 1 : 0
+
+            width: view.implicitWidth * sc
+            height: view.implicitHeight * sc
+            opacity: Math.min(1, reveal)
+            scale: 0.8 + 0.2 * reveal
+
+            Behavior on reveal {
+                Anim {
+                    kind: "fast"
+                    distance: Math.max(shown.width, shown.height) * 0.2
+                }
+            }
+
+            WidgetView {
+                id: view
+
+                widget: shown.widget
+                scale: shown.sc
+                transformOrigin: Item.TopLeft
+                layer.enabled: shown.frameless
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: Qt.rgba(0, 0, 0, 0.5)
+                    shadowBlur: 0.8
+                    shadowVerticalOffset: 3
+                    autoPaddingEnabled: true
+                }
+            }
+        }
+
+        // the quiet widgets' window: at startup it opens empty beside the bar, and they grow in
+        // with the bar's islands (Ui.grow)
+        LazyLoader {
+            active: scr.quiet.length > 0 && !Desktop.editing
+
+            PanelWindow {
+                id: shared
+
+                property bool drawn: false
+                readonly property bool opening: visible && !drawn && !Ui.grow
+
+                onOpeningChanged: Ui.opening += opening ? 1 : -1
+                Component.onDestruction: if (opening)
+                    Ui.opening--
+
+                screen: scr.modelData
+                // after mochi's layer rules exist, or this window would miss them
+                visible: Hypr.rulesReady
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.namespace: "mochi-desktop"
+                exclusionMode: ExclusionMode.Normal
+                anchors.top: true
+                anchors.bottom: true
+                anchors.left: true
+                anchors.right: true
+                color: "transparent"
+                mask: Region {}
+
+                Connections {
+                    target: shelf.Window.window
+                    enabled: !shared.drawn
+
+                    function onFrameSwapped(): void {
+                        shared.drawn = true;
+                    }
+                }
+
+                Item {
+                    id: shelf
+
+                    anchors.fill: parent
+
+                    Repeater {
+                        model: ScriptModel {
+                            values: scr.quiet
+                            objectProp: "id"
+                        }
+
+                        Shown {
+                            required property var modelData
+
+                            widget: modelData
+                            visible: wanted && width > 0
+                            revealed: Ui.grow && scr.placed
+                            x: Math.round(modelData.x * scr.areaW - width / 2)
+                            y: Math.round(modelData.y * scr.areaH - height / 2)
+                        }
+                    }
+                }
+            }
+        }
+
         Variants {
-            model: Desktop.editing ? [] : scr.widgets
+            model: Desktop.editing ? [] : scr.lively
 
             PanelWindow {
                 id: single
 
                 required property var modelData
-                readonly property real sc: Math.max(0.3, Math.min(4, modelData.scale ?? 1))
                 readonly property real room: 28 // for the text shadow
-                readonly property real w: view.implicitWidth * sc
-                readonly property real h: view.implicitHeight * sc
-                // text-only widgets get a readability shadow; dials and cards don't need one (a
-                // shadow would be re-rendered on every frame the seconds move)
-                readonly property bool frameless: Desktop.frameless(modelData)
+                readonly property real w: view.width
+                readonly property real h: view.height
                 readonly property bool interactive: ["media", "photo", "todo"].includes(modelData.type)
 
                 screen: scr.modelData
                 // only whether it has a size: a widget whose text changes while its window maps
                 // (data arriving right then) re-entered `visible` through its width
                 readonly property bool sized: w > 0
-                // after mochi's layer rules exist, or this window would miss them
-                visible: view.shown && sized && Hypr.rulesReady && scr.placed
+                visible: view.wanted && sized && Hypr.rulesReady && scr.placed && Ui.started
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "mochi-desktop"
                 exclusionMode: ExclusionMode.Normal
@@ -115,22 +217,12 @@ Variants {
                     item: single.interactive ? view : null
                 }
 
-                WidgetView {
+                Shown {
                     id: view
 
                     x: single.room + Math.min(0, single.wantX)
                     y: single.room + Math.min(0, single.wantY)
                     widget: single.modelData
-                    scale: single.sc
-                    transformOrigin: Item.TopLeft
-                    layer.enabled: single.frameless
-                    layer.effect: MultiEffect {
-                        shadowEnabled: true
-                        shadowColor: Qt.rgba(0, 0, 0, 0.5)
-                        shadowBlur: 0.8
-                        shadowVerticalOffset: 3
-                        autoPaddingEnabled: true
-                    }
                 }
             }
         }

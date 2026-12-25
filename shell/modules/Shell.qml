@@ -87,7 +87,7 @@ Variants {
 
                 Connections {
                     target: bar.Window.window
-                    enabled: !Ui.started
+                    enabled: !Ui.barsUp
 
                     function onFrameSwapped(): void {
                         Ui.barDrawn(scope.modelData.name);

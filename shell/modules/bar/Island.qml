@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import qs.config
+import qs.services
 import qs.theme
 import qs.components
 
@@ -60,7 +61,20 @@ Item {
     property bool growing: false
     readonly property bool revealing: growing && widthAnim.running
 
-    onTargetChanged: {
+    onTargetChanged: resize()
+
+    // at startup it waits for the windows opening beside the bar, to grow in smoothly
+    Connections {
+        target: Ui
+
+        function onGrowChanged(): void {
+            root.resize();
+        }
+    }
+
+    function resize(): void {
+        if (!Ui.grow)
+            return;
         const now = Math.max(animated, floor);
         growing = target > now;
         floor = growing ? 0 : target;
@@ -93,6 +107,7 @@ Item {
     }
 
     visible: hasContent && maxLength >= 1
+    opacity: Ui.grow ? 1 : 0
     height: vertical ? Math.max(animated, floor) : parent.height
     width: vertical ? parent.width : Math.max(animated, floor)
 

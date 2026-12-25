@@ -84,7 +84,8 @@ if it's there.
   so it reaches the GPU before the panel moves. A panel can't open itself or follow a service while closed:
   open it from a service with `Ui.open`, and read what it shows in `onOpened` / on creation. Popups (`notifications/`, `osd/`) are
   their own Overlay-layer windows. `lock/` (session lock + preview), `corners/`, `dock/` too.
-  `desktop/`: desktop widgets (`DesktopWidgets` window per monitor, `Frame` = placement/drag,
+  `desktop/`: desktop widgets (`DesktopWidgets`: one window per monitor for the quiet ones, see
+  `Desktop.quiet`, and one each for those that move or take clicks; `Frame` = placement/drag,
   `W*.qml` = the widgets; catalog + edit state in `services/Desktop.qml`). A widget takes its accent
   and card colors from its own `Look` (`root.look.accent*` / `root.look.card`), never
   `Colors.primary*` / `Colors.widget`, so its per-widget `accent` / `cardColor` / `opacity` apply.
@@ -220,10 +221,13 @@ if it's there.
 - Quickshell's `PowerProfiles` calls its daemon the first time anything reads it, and the whole shell
   waits for the answer (~4 s without a bar when logging in before the boot had finished): read
   `PowerMode` instead, which starts the daemon in the background first.
-- Every window holds the whole shell for ~40 ms as it opens (NVIDIA): never open several while something
-  animates. `Ui.started` waits for the bar's islands to finish growing in for that reason.
-- At startup the bar goes first: whatever can come after it waits for `Ui.started` (the desktop
-  widgets' windows, then the monitors' brightness), and the panels made ahead for `Ui.panelsAhead`,
+- Every window holds the whole shell for ~40 ms as it opens (its OpenGL context, all of it in NVIDIA's
+  driver, which stops the other windows' drawing too, so an Animator stutters beside it as well):
+  never open one while something animates, and share windows where it's cheap. At startup the bars'
+  and the shared widget windows open empty, then the islands and widgets grow in together
+  (`Ui.grow`), then the rest opens (`Ui.started`).
+- At startup the bar goes first: whatever can come after it waits for `Ui.started` (the lively
+  widgets' windows, the monitors' brightness), and the panels made ahead for `Ui.panelsAhead`,
   a second later. Together they held the bar back for over two seconds. The widgets also wait for
   Hyprland's reserved area to be read again: placed before that, they moved when it came.
 - On NVIDIA no window opens while `ddcutil` runs, or while a monitor's EDID is read over I2C (a panel
