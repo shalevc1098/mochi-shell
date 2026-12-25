@@ -24,11 +24,33 @@ Popout {
     // When the results change under the same query (a deleted clipboard entry, a window renamed),
     // the list resets its own index to the top without asking: the highlight showed row 1 while
     // Enter used the old row. Put them back in step (clamped to what's left).
-    onResultsChanged: Qt.callLater(() => {
-        const c = Math.max(0, Math.min(current, results.length - 1));
-        current = -1;
-        current = c;
-    })
+    // It goes back to the top too, in the middle of scrolling it when a window's title changed: it
+    // stays where it was, and goes on to where the wheel was taking it.
+    property string listed: "" // the query the list shows
+    onResultsChanged: {
+        const y = list.contentY, goal = wheel.driving ? wheel.goal : y, same = listed === query;
+        listed = query;
+        list.model = results;
+        if (same) {
+            list.forceLayout();
+            list.contentY = wheel.clamp(y);
+            wheel.glide(goal);
+        } else {
+            list.positionViewAtBeginning();
+        }
+        Qt.callLater(() => {
+            const c = Math.max(0, Math.min(current, results.length - 1));
+            current = -1;
+            current = c;
+        });
+    }
+
+    // Up / down: the row comes into view. Not when the pointer picks one: at the list's edge that
+    // pulled the list back while the wheel was scrolling it.
+    function pick(index: int): void {
+        current = index;
+        list.positionViewAtIndex(index, ListView.Contain);
+    }
 
     name: "launcher"
     align: "center"
@@ -106,6 +128,7 @@ Popout {
         if (clipMode)
             Clip.refresh(); // (reopened before the old text was cleared, clipMode didn't change)
         current = 0;
+        list.positionViewAtBeginning();
         input.forceActiveFocus();
     }
     // the old search goes with it: opened on the clipboard twice in a row, the list was the old one,
@@ -160,10 +183,10 @@ Popout {
                 Keys.onPressed: event => {
                     const n = root.results.length;
                     if (event.key === Qt.Key_Down || (event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier)) || (event.key === Qt.Key_J && event.modifiers & Qt.ControlModifier)) {
-                        root.current = n ? (root.current + 1) % n : 0;
+                        root.pick(n ? (root.current + 1) % n : 0);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (event.key === Qt.Key_K && event.modifiers & Qt.ControlModifier)) {
-                        root.current = n ? (root.current - 1 + n) % n : 0;
+                        root.pick(n ? (root.current - 1 + n) % n : 0);
                         event.accepted = true;
                     } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && event.modifiers & Qt.ShiftModifier && root.results[root.current]?.kind === "file") {
                         Files.open(root.results[root.current].path, true);
@@ -206,11 +229,9 @@ Popout {
             width: parent.width
             height: root.shownRows * root.rowHeight
             clip: true
-            model: root.results
             currentIndex: root.current
             boundsBehavior: Flickable.DragOverBounds
             highlightFollowsCurrentItem: false
-            onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
             highlight: Rectangle {
                 width: list.width
@@ -367,6 +388,8 @@ Popout {
             }
 
             WheelScroll {
+                id: wheel
+
                 flickable: list
             }
         }

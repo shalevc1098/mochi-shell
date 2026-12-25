@@ -62,7 +62,12 @@ WheelHandler {
         // a high-resolution wheel sends a notch in parts
         if (event.angleDelta.y === 0)
             return;
-        const to = root.clamp((root.driving ? root.goal : f.contentY) - event.angleDelta.y / 120 * Config.animation.scrollStep);
+        root.glide((root.driving ? root.goal : f.contentY) - event.angleDelta.y / 120 * Config.animation.scrollStep);
+    }
+
+    function glide(y: real): void {
+        const f = root.flickable;
+        const to = root.clamp(y);
         if (to === f.contentY && !root.driving)
             return;
         root.anim.stop();
