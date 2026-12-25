@@ -18,14 +18,23 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "switchxkblayout", "current", "next"]);
     }
 
+    // (asked while it's reading: read once more after, or a quick second switch was missed)
+    property bool again: false
     function refresh(): void {
-        devices.running = true;
+        if (devices.running)
+            again = true;
+        else
+            devices.running = true;
     }
 
     Process {
         id: devices
 
         command: ["hyprctl", "devices", "-j"]
+        onExited: if (root.again) {
+            root.again = false;
+            Qt.callLater(root.refresh);
+        }
         stdout: StdioCollector {
             id: out
 
@@ -48,7 +57,8 @@ Singleton {
         // its own keymap ("none", "error"): that isn't the layout changing, and reading it popped
         // the layout OSD on each key. A real switch is announced by the physical keyboards too.
         function onRawEvent(event: HyprlandEvent): void {
-            if (event.name === "activelayout" && !event.data.startsWith("hl-virtual-keyboard-"))
+            // (a config reload can change the list of layouts)
+            if (event.name === "configreloaded" || (event.name === "activelayout" && !event.data.startsWith("hl-virtual-keyboard-")))
                 root.refresh();
         }
     }
