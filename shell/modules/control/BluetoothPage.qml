@@ -10,6 +10,9 @@ import qs.components
 PageFrame {
     id: root
 
+    property bool all: false // every device, not just the first ones
+    readonly property int few: 10
+
     title: "Bluetooth"
     showSwitch: true
     checked: Bt.enabled
@@ -32,7 +35,7 @@ PageFrame {
     Repeater {
         // diffed: pairing re-sorts the list, and a rebuilt row forgot it was trying to connect
         model: ScriptModel {
-            values: Bt.enabled ? Bt.devices.slice(0, 10) : []
+            values: Bt.enabled ? Bt.devices.slice(0, root.all ? undefined : root.few) : []
         }
 
         ListRow {
@@ -108,5 +111,13 @@ PageFrame {
                 onTriggered: row.failed = false
             }
         }
+    }
+
+    ListRow {
+        visible: Bt.enabled && !root.all && Bt.devices.length > root.few
+        width: parent.width
+        icon: "expand_more"
+        title: `Show ${Bt.devices.length - root.few} more`
+        onClicked: root.all = true
     }
 }
