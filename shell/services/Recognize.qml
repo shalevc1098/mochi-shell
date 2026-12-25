@@ -58,6 +58,8 @@ Singleton {
             url: t.url ?? "",
             cover: t.images?.coverart ?? ""
         };
+        // (each notification its own song: an older one opened the newest)
+        const song = last;
         Notifs.add(null, {
             summary: last.title,
             body: [last.artist, last.album].filter(x => x).join(" - "),
@@ -68,27 +70,27 @@ Singleton {
                 {
                     identifier: "default",
                     text: "Open",
-                    invoke: () => root.open()
+                    invoke: () => root.open(song)
                 },
                 {
                     identifier: "open",
                     text: "Open in Shazam",
-                    invoke: () => root.open()
+                    invoke: () => root.open(song)
                 },
                 {
                     identifier: "copy",
                     text: "Copy name",
                     invoke: () => {
-                        Quickshell.clipboardText = `${root.last.artist} - ${root.last.title}`;
+                        Quickshell.clipboardText = `${song.artist} - ${song.title}`;
                     }
                 }
             ]
         }, false);
     }
 
-    function open(): void {
-        if (last?.url)
-            Hypr.exec(`xdg-open ${Apps.shellQuote([last.url])}`);
+    function open(song: var): void {
+        if (song?.url)
+            Hypr.exec(`xdg-open ${Apps.shellQuote([song.url])}`);
     }
 
     Process {
