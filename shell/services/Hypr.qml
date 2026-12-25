@@ -156,9 +156,14 @@ Singleton {
             Hyprland.refreshWorkspaces();
     }
 
+    property bool rulesAgain: false // asked for while they were being applied
     function applyRules(): void {
         if (!Wm.hyprland) {
             rulesReady = true;
+            return;
+        }
+        if (rulesProc.running) {
+            rulesAgain = true;
             return;
         }
         const blur = Config.appearance.blur;
@@ -178,7 +183,13 @@ Singleton {
     Process {
         id: rulesProc
 
-        onExited: root.rulesReady = true
+        onExited: {
+            root.rulesReady = true;
+            if (root.rulesAgain) {
+                root.rulesAgain = false;
+                Qt.callLater(root.applyRules);
+            }
+        }
     }
 
     // Lua configs: as soon as the IPC knows it's Lua. Classic configs: shortly after start.
