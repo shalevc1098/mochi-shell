@@ -217,6 +217,8 @@ Singleton {
             return;
         }
         const i = chat.count - 1;
+        if (i < 0)
+            return; // a new chat was started while it answered
         switch (ev.t) {
         case "model":
             if (ev.model)
