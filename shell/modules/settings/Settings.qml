@@ -92,7 +92,7 @@ Popout {
         {
             id: "barSpacing",
             label: "Spacing",
-            icon: "space_bar",
+            icon: "width",
             parent: "bar",
             group: "Bar",
             hint: "Gaps and padding",
@@ -142,7 +142,7 @@ Popout {
         {
             id: "apps",
             label: "Per app",
-            icon: "apps",
+            icon: "app_badging",
             parent: "notifications",
             group: "Panels and alerts",
             hint: "Quiet or mute apps",
@@ -152,7 +152,7 @@ Popout {
         {
             id: "osd",
             label: "On-screen display",
-            icon: "volume_up",
+            icon: "call_to_action",
             parent: "",
             group: "Panels and alerts",
             hint: "Volume, brightness, toggles",
@@ -182,7 +182,7 @@ Popout {
         {
             id: "launcher",
             label: "Launcher",
-            icon: "search",
+            icon: "rocket_launch",
             parent: "",
             group: "Panels and alerts",
             hint: "Results, search",
@@ -192,7 +192,7 @@ Popout {
         {
             id: "switcher",
             label: "Window switcher",
-            icon: "tab",
+            icon: "select_window",
             parent: "",
             group: "Panels and alerts",
             hint: "Alt + Tab",
@@ -222,7 +222,7 @@ Popout {
         {
             id: "osk",
             label: "On-screen keyboard",
-            icon: "keyboard",
+            icon: "keyboard_onscreen",
             parent: "",
             group: "Panels and alerts",
             hint: "Typing by tapping",
@@ -342,7 +342,7 @@ Popout {
         {
             id: "system",
             label: "System",
-            icon: "tune",
+            icon: "settings",
             parent: "",
             group: "System",
             hint: "Volume, screen time, hot corners, start over",
@@ -1836,7 +1836,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "Gaps"
-                icon: "space_bar"
+                icon: "width"
                 advanced: true
 
                 SettingRow {
@@ -1993,7 +1993,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "Corners"
-                icon: "crop_square"
+                icon: "rounded_corner"
                 advanced: true
 
                 SettingRow {
@@ -3585,7 +3585,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "Spacing"
-                icon: "space_bar"
+                icon: "width"
                 advanced: true
 
                 SettingRow {
@@ -3979,7 +3979,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "Modules"
-                icon: "widgets"
+                icon: "view_module"
 
                 SettingRow {
                     label: "Launcher icon"
@@ -4880,7 +4880,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "What it shows"
-                icon: "volume_up"
+                icon: "call_to_action"
 
                 SettingRow {
                     label: "On-screen display"
@@ -5291,7 +5291,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "Launcher"
-                icon: "search"
+                icon: "rocket_launch"
 
                 SettingRow {
                     label: "Results shown"
@@ -5484,7 +5484,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "Window switcher"
-                icon: "tab"
+                icon: "select_window"
 
                 MText {
                     width: parent.width
@@ -5958,7 +5958,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "On-screen keyboard"
-                icon: "keyboard"
+                icon: "keyboard_onscreen"
 
                 SettingRow {
                     label: "Show it"
@@ -7031,7 +7031,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "Display"
-                icon: "desktop_windows"
+                icon: "brightness_6"
 
                 SettingRow {
                     label: "Night light warmth"
@@ -7643,7 +7643,7 @@ Popout {
             Section {
                 width: parent.width
                 title: "Hot corners"
-                icon: "select_all"
+                icon: "north_west"
 
                 SettingRow {
                     label: "Hot corners"
