@@ -130,20 +130,25 @@ Singleton {
     }
 
     // commands when a rule starts / stops applying
-    property var was: ({})
+    property var was: ({}) // the applying rules' keys -> what each runs when it stops
     function key(r: var, i: int): string {
         return r?.id ?? `${i}:${r?.name ?? ""}`;
     }
     onActiveChanged: {
-        const now = {};
+        const now = {}, exits = {};
         rules.forEach((r, i) => {
             const k = key(r, i);
-            now[k] = active[i];
-            if (active[i] && !was[k] && r.then?.onEnter)
+            exits[k] = r.then?.onExit ?? "";
+            if (!active[i])
+                return;
+            now[k] = exits[k];
+            if (was[k] === undefined && r.then?.onEnter)
                 Apps.run(r.then.onEnter);
-            else if (!active[i] && was[k] && r.then?.onExit)
-                Apps.run(r.then.onExit);
         });
+        // (a rule deleted while it applied stops too)
+        for (const k in was)
+            if (now[k] === undefined && (exits[k] ?? was[k]))
+                Apps.run(exits[k] ?? was[k]);
         was = now;
     }
 
