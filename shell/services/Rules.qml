@@ -155,12 +155,59 @@ Singleton {
     // power profile: set while a rule asks for one, then put back what it was (a rule that already
     // applies at login waits for the daemon)
     property int savedProfile: -1
+
+    // What rules changed and has to go back (the power profile, Hyprland's look before game mode),
+    // kept on disk: restarted while a rule applied, mochi took the rule's own values for yours.
+    property bool restored: false // the file is read
+    // a moment after that: a rule that still applies shows it by then, one that doesn't is undone
+    property bool settled: false
+    readonly property string hyprSession: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""
+
+    function remember(): void {
+        store.setText(JSON.stringify({
+            profile: savedProfile,
+            options: savedOptions,
+            session: hyprSession
+        }));
+    }
+    function begin(): void {
+        restored = true;
+        applyPowerProfile();
+        applyGameMode();
+    }
+
+    FileView {
+        id: store
+
+        path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mochi-shell/rules.json`
+        printErrors: false
+        onLoaded: {
+            try {
+                const s = JSON.parse(text());
+                root.savedProfile = s.profile ?? -1;
+                // a new Hyprland starts with its own settings
+                root.savedOptions = s.session === root.hyprSession ? s.options ?? null : null;
+            } catch (e) {}
+            root.begin();
+        }
+        onLoadFailed: root.begin()
+    }
+    Timer {
+        interval: 5000
+        running: root.restored && root.optionsReady && !root.settled
+        onTriggered: {
+            root.settled = true;
+            root.applyPowerProfile();
+            root.applyGameMode();
+        }
+    }
+
     readonly property bool powerReady: PowerMode.ready
     onPowerReadyChanged: applyPowerProfile()
     onPowerProfileChanged: applyPowerProfile()
 
     function applyPowerProfile(): void {
-        if (!powerReady)
+        if (!powerReady || !restored)
             return;
         const map = {
             "performance": PowerProfile.Performance,
@@ -168,12 +215,15 @@ Singleton {
             "power-saver": PowerProfile.PowerSaver
         };
         if (powerProfile && map[powerProfile] !== undefined) {
-            if (savedProfile < 0)
+            if (savedProfile < 0) {
                 savedProfile = PowerMode.profile;
+                remember();
+            }
             PowerMode.set(map[powerProfile]);
-        } else if (savedProfile >= 0) {
+        } else if (savedProfile >= 0 && settled) {
             PowerMode.set(savedProfile);
             savedProfile = -1;
+            remember();
         }
     }
 
@@ -181,12 +231,28 @@ Singleton {
     // after (live changes only: a Hyprland reload brings them back too)
     readonly property var gameOptions: ["animations:enabled", "decoration:blur:enabled", "decoration:shadow:enabled", "general:gaps_in", "general:gaps_out"]
     property var savedOptions: null
-    onGameModeChanged: {
+    readonly property var plainLook: ({
+            "animations:enabled": 0,
+            "decoration:blur:enabled": 0,
+            "decoration:shadow:enabled": 0,
+            "general:gaps_in": 0,
+            "general:gaps_out": 0
+        })
+    readonly property bool optionsReady: Hypr.rulesReady // (which syntax Hyprland takes is known)
+    onOptionsReadyChanged: applyGameMode()
+    onGameModeChanged: applyGameMode()
+    function applyGameMode(): void {
+        if (!restored || !optionsReady)
+            return;
         if (gameMode) {
-            saveOptions.running = true;
-        } else if (savedOptions) {
+            if (savedOptions)
+                setOptions(plainLook);
+            else
+                saveOptions.running = true;
+        } else if (savedOptions && settled) {
             setOptions(savedOptions);
             savedOptions = null;
+            remember();
         }
     }
     // gaps: one number, or [top, right, bottom, left] when the sides differ
@@ -228,13 +294,8 @@ Singleton {
                 if (!root.gameMode)
                     return;
                 root.savedOptions = vals;
-                root.setOptions({
-                    "animations:enabled": 0,
-                    "decoration:blur:enabled": 0,
-                    "decoration:shadow:enabled": 0,
-                    "general:gaps_in": 0,
-                    "general:gaps_out": 0
-                });
+                root.remember();
+                root.setOptions(root.plainLook);
             }
         }
     }
