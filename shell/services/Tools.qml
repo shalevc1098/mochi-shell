@@ -55,7 +55,7 @@ Singleton {
         const area = (mode || Config.tools.recordMode) === "area";
         const dir = Colors.expand(Config.tools.recordDir);
         const file = `${dir}/mochi-${Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss")}.mp4`;
-        const output = Hyprland.focusedMonitor?.name ?? "";
+        const output = Wm.focusedOutput;
         const audio = Config.tools.recordAudio ? "--audio" : "";
         // "START" tells the shell the picking is over and frames are being recorded
         // slurp waits for boxes on stdin when it isn't a terminal: give it none. It runs in the

@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import qs.config
 import qs.theme
 
@@ -34,7 +33,7 @@ Singleton {
     readonly property real space: Config.osk.height + margin * 2
 
     function show(screenName: string): void {
-        screen = screenName || Hyprland.focusedMonitor?.name || "";
+        screen = screenName || Wm.focusedOutput;
         open = true;
         if (!checked) {
             checked = true;

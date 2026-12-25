@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import qs.config
 
@@ -82,7 +81,7 @@ Singleton {
             item.time = new Date(fake.time);
         list = [...list, item];
         if (!quiet) {
-            popupScreen = Hyprland.focusedMonitor?.name ?? "";
+            popupScreen = Wm.focusedOutput;
             item.fresh = Ui.panel !== "notifications";
         }
         return item;
