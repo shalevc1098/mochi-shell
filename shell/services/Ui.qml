@@ -109,6 +109,19 @@ Singleton {
         return moved;
     }
 
+    // A list is being scrolled with the wheel: a slider or stepper that comes to rest under the
+    // pointer leaves the wheel to the list, instead of stopping it there and changing its value.
+    readonly property bool scrolling: scrollEnd.running
+    function listScrolled(): void {
+        scrollEnd.restart();
+    }
+
+    Timer {
+        id: scrollEnd
+
+        interval: 400
+    }
+
     function focusedScreen(): string {
         return Wm.focusedOutput || Quickshell.screens[0]?.name || "";
     }

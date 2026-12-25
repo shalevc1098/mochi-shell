@@ -266,6 +266,9 @@ if it's there.
   glides as Qt's fling). Every wheel says it's a touchpad here: a touchpad's events are in pixels.
   Flickable's movement signals don't fire for it: something that follows a list's end (the AI chat)
   listens to `WheelScroll.scrolled` too.
+  Something in a list that takes the wheel itself (a slider, a `Stepper`) stands aside while
+  `Ui.scrolling`: one that landed under the pointer stopped the list and changed its setting. And a
+  row picked by the pointer isn't scrolled into view: that pulled the launcher's list back.
 - QML's JavaScript has no `Array.prototype.flatMap`: use `[].concat(...a.map(f))`.
 - kitty runs as `.kitty-wrapped` on NixOS: signal it with `pkill -x "kitty|\.kitty-wrapped"`.
 - Hyprland 0.56 reads only Lua configs (`hl.config`, `hl.on("hyprland.start", fn)`); a config

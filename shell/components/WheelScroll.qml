@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import qs.services
 import qs.theme
 
 // Scrolls the Flickable (or ListView) it's declared in, in place of Qt's own wheel scrolling. Qt
@@ -37,6 +38,7 @@ WheelHandler {
     onWheel: event => {
         const f = root.flickable;
         const now = Date.now();
+        Ui.listScrolled();
         if (event.pixelDelta.y !== 0) {
             root.anim.stop();
             f.contentY = root.clamp(f.contentY - event.pixelDelta.y);

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.services
 import qs.theme
 import qs.components
 
@@ -46,6 +47,7 @@ Row {
             })
 
         WheelHandler {
+            enabled: !Ui.scrolling
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => root.nudge(event.angleDelta.y > 0 ? 1 : -1)
         }

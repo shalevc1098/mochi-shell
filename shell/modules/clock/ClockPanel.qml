@@ -693,6 +693,7 @@ Popout {
                                                         id: wheelSteps
                                                     }
                                                     WheelHandler {
+                                                        enabled: !Ui.scrolling
                                                         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                                                         onWheel: event => {
                                                             const n = wheelSteps.take(event);

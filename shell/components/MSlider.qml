@@ -1,4 +1,5 @@
 import QtQuick
+import qs.services
 import qs.theme
 
 // Material 3 Expressive slider: thick track split by a thin handle, optional icon inside.
@@ -127,7 +128,7 @@ Item {
                 root.moved(root.from + root.dragRatio * (root.to - root.from));
         }
         onWheel: wheel => {
-            if (!root.wheelEnabled) {
+            if (!root.wheelEnabled || Ui.scrolling) {
                 wheel.accepted = false;
                 return;
             }
