@@ -212,6 +212,10 @@ Singleton {
                         continue;
                     const id = line.slice(0, tab);
                     const text = line.slice(tab + 1);
+                    // a picture copied in a browser is also saved as the HTML around it: the picture
+                    // has its own entry
+                    if (/^\s*<meta http-equiv=[^>]*>\s*<img\s/i.test(text))
+                        continue;
                     const m = text.match(/^\[\[ binary data .* (\w+) (\d+)x(\d+) \]\]$/);
                     if (m)
                         kept.push(Number(id));
