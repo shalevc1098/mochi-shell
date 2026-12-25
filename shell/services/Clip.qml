@@ -60,17 +60,32 @@ Singleton {
     }
 
     // --- pins ---
+    // the pin a history entry is a copy of. cliphist lists an entry on one line, and a long one cut
+    // short with "…": only then is the start of the pin enough
+    function pinOf(e: var): var {
+        if (!e || e.image)
+            return null;
+        const line = t => t.replace(/\s+/g, " ").trim();
+        const text = line(e.text);
+        const start = text.endsWith("…") ? text.slice(0, -1) : "";
+        return pins.find(p => {
+            if (p.image)
+                return false;
+            const pin = line(p.text);
+            return pin === text || start !== "" && pin.startsWith(start);
+        }) ?? null;
+    }
     function pinned(e: var): bool {
-        return !!e && (e.pinned || pins.some(p => !p.image && !e.image && p.text.replace(/\s+/g, " ").trim().startsWith(e.text.replace(/\s+/g, " ").trim())));
+        return !!e && (e.pinned || pinOf(e) !== null);
     }
     function togglePin(e: var): void {
         if (pinned(e))
-            unpin(e.pinned ? e : pins.find(p => !p.image && p.text.replace(/\s+/g, " ").trim().startsWith(e.text.replace(/\s+/g, " ").trim())));
+            unpin(e.pinned ? e : pinOf(e));
         else
             pin(e);
     }
     function pin(e: var): void {
-        if (!e || e.pinned)
+        if (!e || e.pinned || pinning.running)
             return;
         const id = `pin-${Date.now()}`;
         if (e.image) {
