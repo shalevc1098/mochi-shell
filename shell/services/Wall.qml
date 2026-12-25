@@ -19,6 +19,17 @@ Singleton {
     // screen name -> picture, while the screens show different ones (empty: all show `current`)
     property var screens: ({})
 
+    // changed by something else (your own script): it's on every screen then, and the pictures
+    // kept per screen are old news
+    onCurrentChanged: forget()
+    function forget(): void {
+        if (!current || !screensRead || Object.keys(screens).length === 0 || Object.values(screens).includes(current))
+            return;
+        screens = {};
+        screensFile.setText("{}");
+    }
+    property bool screensRead: false
+
     // what that screen shows
     function forScreen(name: string): string {
         return screens[name] || current;
@@ -103,11 +114,14 @@ Singleton {
 
         path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/mochi-shell/wallpapers.json`
         printErrors: false
+        onLoadFailed: root.screensRead = true
         onLoaded: {
             try {
                 const d = JSON.parse(text());
                 root.screens = d && typeof d === "object" ? d : {};
             } catch (e) {}
+            root.screensRead = true;
+            root.forget();
         }
     }
 
