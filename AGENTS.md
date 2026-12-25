@@ -221,9 +221,12 @@ if it's there.
   waits for the answer (~4 s without a bar when logging in before the boot had finished): read
   `PowerMode` instead, which starts the daemon in the background first.
 - At startup the bar goes first: whatever can come after it waits for `Ui.started` (the desktop
-  widgets' windows, then `ddcutil`, which on NVIDIA keeps mochi's windows from opening while it
-  runs), and the panels made ahead for `Ui.panelsAhead`, a second later. Together they held the bar
-  back for over two seconds.
+  widgets' windows, then the monitors' brightness), and the panels made ahead for `Ui.panelsAhead`,
+  a second later. Together they held the bar back for over two seconds. The widgets also wait for
+  Hyprland's reserved area to be read again: placed before that, they moved when it came.
+- On NVIDIA no window opens while `ddcutil` runs, or while a monitor's EDID is read over I2C (a panel
+  opened then froze for 1.3 s); plain DDC requests don't do that. `helpers/brightness.py` sends
+  those itself and keeps which bus is which monitor in ~/.cache/mochi-shell/ddc.json.
 - Quickshell never sends `Hyprland.usingLuaChanged`: bind to `Hypr.lua` instead of listening for it.
 - `Hyprland.usingLua` is false until the Hyprland IPC initializes; only dispatch on user action.
 - Never give a component an id that matches a property it uses (`id: text` shadowed `text`).

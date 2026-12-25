@@ -5,8 +5,8 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// External monitor brightness over DDC/CI with ddcutil. Slow hardware, so writes are debounced
-// and only the latest value per monitor is sent.
+// External monitor brightness over DDC/CI: read by helpers/brightness.py, set with ddcutil. Slow
+// hardware, so writes are debounced and only the latest value per monitor is sent.
 Singleton {
     id: root
 
@@ -72,7 +72,8 @@ Singleton {
     Process {
         id: detectProc
 
-        command: ["sh", "-c", "ddcutil detect --brief 2>/dev/null; echo; for b in $(ddcutil detect --brief 2>/dev/null | sed -n 's|.*/dev/i2c-\\([0-9]*\\).*|\\1|p'); do echo \"VCP $b $(ddcutil -b $b getvcp 10 --brief 2>/dev/null)\"; done"]
+        // (ddcutil where the helper finds no monitor, or can't tell two apart)
+        command: ["sh", "-c", 'python3 -I "$1" 2>/dev/null || { ddcutil detect --brief 2>/dev/null; echo; for b in $(ddcutil detect --brief 2>/dev/null | sed -n "s|.*/dev/i2c-\\([0-9]*\\).*|\\1|p"); do echo "VCP $b $(ddcutil -b $b getvcp 10 --brief 2>/dev/null)"; done; }', "sh", `${Quickshell.shellDir}/helpers/brightness.py`]
         stdout: StdioCollector {
             id: det
 
@@ -103,12 +104,11 @@ Singleton {
         }
     }
 
-    // ddcutil reaches the monitors through the graphics driver, and on NVIDIA mochi's windows can't
-    // open meanwhile: at startup the bar and the desktop widgets go first (right as the bar showed,
-    // it froze mochi for two seconds)
+    // The bar and the desktop widgets go first at startup: ddcutil, where it's needed, keeps mochi's
+    // windows from opening on NVIDIA.
     Timer {
         running: Ui.started
-        interval: 2000
+        interval: 1000
         onTriggered: root.detect()
     }
 }

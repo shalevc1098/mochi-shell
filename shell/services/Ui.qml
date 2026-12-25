@@ -36,11 +36,11 @@ Singleton {
     }
 
     // The panels made ahead come last: made while the desktop widgets' windows opened, they kept
-    // the widgets away.
+    // the widgets away. Not while a panel is open either: it stuttered as it grew.
     property bool panelsAhead: false
 
     Timer {
-        running: root.started && !root.panelsAhead
+        running: root.started && !root.panelsAhead && root.panel === ""
         interval: 1000
         onTriggered: root.panelsAhead = true
     }
