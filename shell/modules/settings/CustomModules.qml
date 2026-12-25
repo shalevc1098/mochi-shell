@@ -38,25 +38,33 @@ Column {
         });
         Config.bar.custom = l;
     }
-    // removing one shifts the ones after it, so their places on the bar are renumbered too
+    // a module's id once number `gone` is removed ("" for that one); "custom:3#2" is a second copy
+    function renumbered(id: string, gone: int): string {
+        const m = /^custom:(\d+)(.*)$/.exec(id);
+        if (!m || Number(m[1]) < gone)
+            return id;
+        return Number(m[1]) === gone ? "" : `custom:${Number(m[1]) - 1}${m[2]}`;
+    }
+    // removing one shifts the ones after it, so their places on the bar (the monitors' own bars
+    // too) and their settings are renumbered with them
     function remove(i: int): void {
         const l = list();
         l.splice(i, 1);
-        for (const section of ["left", "center", "right"]) {
-            const items = [];
-            for (const m of Config.bar[section]) {
-                if (!m.startsWith("custom:")) {
-                    items.push(m);
-                    continue;
-                }
-                const n = Number(m.split(":")[1]);
-                if (n < i)
-                    items.push(m);
-                else if (n > i)
-                    items.push(`custom:${n - 1}`);
-            }
-            Config.bar[section] = items;
-        }
+        const sections = ["left", "center", "right"];
+        const fixed = items => Array.from(items).map(id => renumbered(id, i)).filter(id => id !== "");
+        for (const section of sections)
+            Config.bar[section] = fixed(Config.bar[section]);
+        const monitors = JSON.parse(JSON.stringify(Config.bar.monitors ?? {}));
+        for (const name in monitors)
+            for (const section of sections)
+                if (monitors[name][section])
+                    monitors[name][section] = fixed(monitors[name][section]);
+        Config.bar.monitors = monitors;
+        const widgets = {};
+        for (const id in Config.bar.widgets ?? {})
+            if (renumbered(id, i) !== "")
+                widgets[renumbered(id, i)] = Config.bar.widgets[id];
+        Config.bar.widgets = widgets;
         Config.bar.custom = l;
     }
 
@@ -108,7 +116,7 @@ Column {
             id: card
 
             required property int index
-            readonly property bool onBar: root.used.includes(`custom:${index}`)
+            readonly property bool onBar: root.used.some(id => id.split("#")[0] === `custom:${index}`)
 
             width: root.width
             height: body.height + Style.gapMd * 2
