@@ -638,7 +638,7 @@ Popout {
         return out;
     }
     readonly property var currentKeys: pageKeys(pageLoader.item)
-    readonly property bool pageChanged: currentKeys.length > 0 && Config.anyChanged(currentKeys.filter(k => !Config.fromNix([k])))
+    readonly property bool pageEdited: currentKeys.length > 0 && Config.anyChanged(currentKeys.filter(k => !Config.fromNix([k])))
 
     Timer {
         id: confirmTimer
@@ -932,7 +932,7 @@ Popout {
 
             MButton {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.pageChanged && Config.undoValues === null && root.query === ""
+                visible: root.pageEdited && Config.undoValues === null && root.query === ""
                 text: "Reset page"
                 icon: "undo"
                 variant: "text"

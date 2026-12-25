@@ -628,11 +628,11 @@ Popout {
 
                                 Item {
                                     width: parent.width
-                                    height: time.height
+                                    height: timeRow.height
 
                                     // the time; click to set it (arrows or the wheel over the hours / minutes)
                                     Row {
-                                        id: time
+                                        id: timeRow
 
                                         spacing: 2
 
