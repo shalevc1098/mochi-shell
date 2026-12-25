@@ -36,8 +36,10 @@ Singleton {
     function screenshotScreen(): void {
         afterClose(Config.tools.screenshotScreen);
     }
+    // on its own: `pending` stayed busy for as long as the editor was open, and every other
+    // screenshot or color pick did nothing meanwhile
     function screenshotEdit(): void {
-        afterClose(Config.tools.screenshotEdit);
+        Ui.afterClose(() => Quickshell.execDetached(["sh", "-c", `exec < /dev/null; ${Config.tools.screenshotEdit}`]));
     }
     function pickColor(): void {
         afterClose(Config.tools.colorPicker);
