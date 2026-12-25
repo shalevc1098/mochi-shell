@@ -79,7 +79,8 @@ Singleton {
     Loader {
         id: loader
 
-        active: Config.polkit.enabled
+        // (before the settings are read it would register even when turned off, in the way of another)
+        active: Config.ready && Config.polkit.enabled
         sourceComponent: PolkitAgent {}
     }
 
