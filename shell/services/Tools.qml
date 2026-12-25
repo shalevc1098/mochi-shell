@@ -62,7 +62,7 @@ Singleton {
         // background so stopping while you pick (TERM) takes it down too instead of orphaning it.
         const pick = `g=$(mktemp); slurp -d < /dev/null > "$g" & s=$!; trap 'kill $s 2>/dev/null; rm -f "$g"; exit 3' TERM INT; wait $s || { rm -f "$g"; exit 3; }; trap - TERM INT; geo=$(cat "$g"); rm -f "$g"; [ -n "$geo" ] || exit 3`;
         // the folder and monitor are quoted for the shell (a ' in a folder name broke recording)
-        const target = area ? `${pick}; echo START; exec wf-recorder ${audio} -g "$geo" -f ${Hypr.quoteSh(file)}` : `echo START; exec wf-recorder ${audio} -o ${Hypr.quoteSh(output)} -f ${Hypr.quoteSh(file)}`;
+        const target = area ? `${pick}; echo START; exec wf-recorder ${audio} -g "$geo" -f ${Hypr.quoteSh(file)}` : `echo START; exec wf-recorder ${audio} ${output ? `-o ${Hypr.quoteSh(output)}` : ""} -f ${Hypr.quoteSh(file)}`;
         Ui.afterClose(() => {
             root.lastRecording = file;
             root.started = false;
@@ -92,9 +92,26 @@ Singleton {
             }
         }
         onExited: (code, status) => {
-            if (root.started && root.lastRecording)
-                Notifs.notify("mochi-shell", "symbol:videocam", "Screen recording saved", root.lastRecording);
+            if (root.started && root.lastRecording) {
+                saved.command = ["test", "-s", root.lastRecording];
+                saved.file = root.lastRecording;
+                saved.running = true;
+            }
             root.started = false;
+        }
+    }
+
+    // is there really a recording? (wf-recorder may have failed right away)
+    Process {
+        id: saved
+
+        property string file: ""
+
+        onExited: code => {
+            if (code === 0)
+                Notifs.notify("mochi-shell", "symbol:videocam", "Screen recording saved", file);
+            else
+                Notifs.notify("mochi-shell", "symbol:videocam_off", "Screen recording failed", "Nothing was saved");
         }
     }
 
