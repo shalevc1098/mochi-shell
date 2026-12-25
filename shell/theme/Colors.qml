@@ -27,12 +27,29 @@ Singleton {
     // the login screen shows each user's saved palette (services/Greeter.qml): nothing is generated
     property bool frozen: false
 
-    property int fade: 700
+    property bool instant: false // no fade, for the colors remembered from last time
+    readonly property int fade: instant ? 0 : Motion.effectSlow
     property bool booted: false
 
     // Everything that should trigger a regeneration.
-    readonly property string recipe: [wallpaper, mode, Config.theme.source, Config.theme.preset, Config.theme.scheme, Config.theme.seedColor, Config.theme.contrast, Config.ready].join("|")
-    onRecipeChanged: regenTimer.restart()
+    readonly property string source: [wallpaper, Config.theme.source, Config.theme.preset, Config.theme.scheme, Config.theme.seedColor, Config.theme.contrast, Config.ready].join("|")
+    readonly property string recipe: `${mode}|${source}`
+    onRecipeChanged: if (!switchMode())
+        regenTimer.restart()
+
+    // matugen gives the dark and light palettes in one go, so both are kept, with the `source`
+    // they're from: reading a 4K wallpaper again at every switch took over 0.3 s.
+    property var both: null
+    property string genSource: "" // what the running matugen was started for
+
+    // only dark / light changed: the other palette is already here
+    function switchMode(): bool {
+        if (frozen || both?.source !== source)
+            return false;
+        regenTimer.stop();
+        store(both[mode]);
+        return true;
+    }
 
     // let apps follow dark / light (only on real changes, not at startup)
     property string lastMode: ""
@@ -283,13 +300,20 @@ Singleton {
             console.warn("[mochi] matugen output wasn't JSON:", e);
             return;
         }
-        const mode = root.dark ? "dark" : "light";
-        const palette = {};
-        for (const key in data.colors) {
-            const v = data.colors[key];
-            palette[key] = (v[mode] ?? v["default"])?.color;
-        }
-        root.store(palette);
+        const pick = mode => {
+            const palette = {};
+            for (const key in data.colors) {
+                const v = data.colors[key];
+                palette[key] = (v[mode] ?? v["default"])?.color;
+            }
+            return palette;
+        };
+        root.both = {
+            source: root.genSource,
+            dark: pick("dark"),
+            light: pick("light")
+        };
+        root.store(root.both[root.mode]);
     }
 
     function run(): void {
@@ -306,6 +330,7 @@ Singleton {
             gen.command = ["matugen", "color", "hex", t.seedColor, ...common];
         else
             gen.command = ["matugen", "image", root.wallpaper, "--source-color-index", "0", ...common];
+        genSource = source;
         gen.running = true;
     }
 
@@ -345,9 +370,9 @@ Singleton {
             try {
                 const d = JSON.parse(cache.text());
                 if (d.mode === (root.dark ? "dark" : "light")) {
-                    root.fade = 0;
+                    root.instant = true;
                     root.apply(d.palette);
-                    root.fade = 700;
+                    root.instant = false;
                 }
             } catch (e) {}
         }
