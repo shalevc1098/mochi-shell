@@ -49,7 +49,7 @@ Singleton {
             move(step);
             return;
         }
-        Hyprland.refreshToplevels();
+        Hypr.refreshToplevels();
         const n = windows.length;
         if (n === 0)
             return;

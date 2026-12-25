@@ -46,7 +46,7 @@ Variants {
             id: refresh
 
             interval: 300
-            onTriggered: Hyprland.refreshMonitors()
+            onTriggered: Hypr.refreshMonitors()
         }
 
         Variants {

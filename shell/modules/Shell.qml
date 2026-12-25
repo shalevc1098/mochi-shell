@@ -147,7 +147,7 @@ Variants {
 
             // Hyprland doesn't announce reserved-space changes (a bar resized): re-read on open
             onHereChanged: if (here)
-                Hyprland.refreshMonitors()
+                Hypr.refreshMonitors()
 
             screen: scope.modelData
             anchors.top: true

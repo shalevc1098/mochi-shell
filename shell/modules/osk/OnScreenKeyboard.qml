@@ -26,7 +26,7 @@ Scope {
             if (!Osk.open)
                 leaving.restart();
             // Hyprland doesn't announce the space it reserves: panels re-read it
-            Hyprland.refreshMonitors();
+            Hypr.refreshMonitors();
             reread.restart();
         }
     }
@@ -35,7 +35,7 @@ Scope {
         id: reread
 
         interval: 300
-        onTriggered: Hyprland.refreshMonitors()
+        onTriggered: Hypr.refreshMonitors()
     }
 
     LazyLoader {

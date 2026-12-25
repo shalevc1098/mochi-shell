@@ -142,6 +142,20 @@ Singleton {
     // Layer rules only affect surfaces created after them, so the bar waits for this.
     property bool rulesReady: !Wm.hyprland // nothing to wait for elsewhere
 
+    // Hyprland answers these only when asked (on another compositor each one logged an error)
+    function refreshMonitors(): void {
+        if (Wm.hyprland)
+            Hyprland.refreshMonitors();
+    }
+    function refreshToplevels(): void {
+        if (Wm.hyprland)
+            Hyprland.refreshToplevels();
+    }
+    function refreshWorkspaces(): void {
+        if (Wm.hyprland)
+            Hyprland.refreshWorkspaces();
+    }
+
     function applyRules(): void {
         if (!Wm.hyprland) {
             rulesReady = true;

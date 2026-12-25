@@ -91,7 +91,7 @@ Variants {
         onVisibleChanged: {
             reset();
             if (visible)
-                Hyprland.refreshToplevels();
+                Hypr.refreshToplevels();
         }
 
         screen: modelData

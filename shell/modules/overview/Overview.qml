@@ -118,8 +118,8 @@ Popout {
     onOpened: {
         glide = false;
         glideTimer.restart();
-        Hyprland.refreshToplevels();
-        Hyprland.refreshWorkspaces();
+        Hypr.refreshToplevels();
+        Hypr.refreshWorkspaces();
         keys.forceActiveFocus();
     }
     onClosed: {
@@ -236,8 +236,8 @@ Popout {
 
         interval: 80
         onTriggered: {
-            Hyprland.refreshToplevels();
-            Hyprland.refreshWorkspaces();
+            Hypr.refreshToplevels();
+            Hypr.refreshWorkspaces();
         }
     }
 
@@ -260,7 +260,7 @@ Popout {
         interval: 1500
         repeat: true
         running: root.open
-        onTriggered: Hyprland.refreshToplevels()
+        onTriggered: Hypr.refreshToplevels()
     }
 
     Item {
