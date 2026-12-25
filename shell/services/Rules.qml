@@ -147,9 +147,16 @@ Singleton {
         was = now;
     }
 
-    // power profile: set while a rule asks for one, then put back what it was
+    // power profile: set while a rule asks for one, then put back what it was (a rule that already
+    // applies at login waits for the daemon)
     property int savedProfile: -1
-    onPowerProfileChanged: {
+    readonly property bool powerReady: PowerMode.ready
+    onPowerReadyChanged: applyPowerProfile()
+    onPowerProfileChanged: applyPowerProfile()
+
+    function applyPowerProfile(): void {
+        if (!powerReady)
+            return;
         const map = {
             "performance": PowerProfile.Performance,
             "balanced": PowerProfile.Balanced,
@@ -157,11 +164,10 @@ Singleton {
         };
         if (powerProfile && map[powerProfile] !== undefined) {
             if (savedProfile < 0)
-                savedProfile = PowerProfiles.profile;
-            if (powerProfile !== "performance" || PowerProfiles.hasPerformanceProfile)
-                PowerProfiles.profile = map[powerProfile];
+                savedProfile = PowerMode.profile;
+            PowerMode.set(map[powerProfile]);
         } else if (savedProfile >= 0) {
-            PowerProfiles.profile = savedProfile;
+            PowerMode.set(savedProfile);
             savedProfile = -1;
         }
     }

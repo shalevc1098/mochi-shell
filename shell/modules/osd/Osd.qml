@@ -109,7 +109,7 @@ PanelWindow {
     readonly property bool btOn: Bt.enabled
     readonly property bool awakeOn: Ui.keepAwake || Rules.keepAwake
     readonly property bool nightOn: Tools.nightLight || Rules.nightLight
-    readonly property int profile: PowerProfiles.profile
+    readonly property int profile: PowerMode.profile
     readonly property bool dndOn: Notifs.dnd
     onWifiOnChanged: if (Config.osd.wifi && Net.hasWifi)
         show("wifi")
@@ -119,7 +119,7 @@ PanelWindow {
         show("keepawake")
     onNightOnChanged: if (Config.osd.nightLight && Tools.canNightLight)
         show("nightlight")
-    onProfileChanged: if (Config.osd.powerProfile)
+    onProfileChanged: if (Config.osd.powerProfile && PowerMode.ready)
         show("powerprofile")
     onDndOnChanged: if (Config.osd.dnd)
         show("dnd")

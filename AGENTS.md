@@ -62,7 +62,7 @@ if it's there.
   Notifs, Apps, Time, Session, SysStats, Kb, Clip, Wall, Weather, Binds, Tools, Brightness,
   Privacy, Lock, Procs, LockKeys, Visualizer, Idle, Polkit, Desktop, Timers, Agenda, Notes, Displays, Snip,
   Actions, Rules, Hooks, Plugins, Profiles, Switcher, ScreenTime, Replay, AppColors, Files,
-  Greeter, GreeterSync, Lyrics, Recognize, Osk, Ai, Wm, Tailscale).
+  Greeter, GreeterSync, Lyrics, Recognize, Osk, Ai, Wm, Tailscale, PowerMode).
 - `theme/Presets.js`: the ready-made themes (`theme.source: "preset"`) and the terminal colors
   (color0..15) derived for any palette. `services/AppColors.qml` writes the shell's colors for
   GTK / Qt / terminals and `theme.templates` into ~/.local/state/mochi-shell/colors.
@@ -217,6 +217,9 @@ if it's there.
   instance started with a bare `qs -p shell` goes without.
 - Icons must use `Text.NativeRendering`; the default distance-field renderer breaks the
   Material Symbols FILL axis (hollow / half-filled glyphs).
+- Quickshell's `PowerProfiles` calls its daemon the first time anything reads it, and the whole shell
+  waits for the answer (~4 s without a bar when logging in before the boot had finished): read
+  `PowerMode` instead, which starts the daemon in the background first.
 - `Hyprland.usingLua` is false until the Hyprland IPC initializes; only dispatch on user action.
 - Never give a component an id that matches a property it uses (`id: text` shadowed `text`).
 - `Column`/`Row` hide children that are 0 px wide or tall: a holder for floating things (menus) needs a size of at least 1x1.

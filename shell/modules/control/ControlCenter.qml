@@ -330,7 +330,7 @@ Popout {
                         power: true
                     })
                 readonly property var defs: {
-                    const profile = PowerProfiles.profile;
+                    const profile = PowerMode.profile;
                     const tsBusy = Tailscale.busy === "up" ? "Connecting..." : Tailscale.busy === "down" ? "Disconnecting..." : "";
                     return {
                         network: Net.wifi !== null ? {
@@ -411,12 +411,7 @@ Popout {
                             sublabel: profile === PowerProfile.PowerSaver ? "Power saver" : profile === PowerProfile.Performance ? "Performance" : "Balanced",
                             active: profile !== PowerProfile.Balanced,
                             page: "",
-                            run: () => {
-                                const order = [PowerProfile.PowerSaver, PowerProfile.Balanced];
-                                if (PowerProfiles.hasPerformanceProfile)
-                                    order.push(PowerProfile.Performance);
-                                PowerProfiles.profile = order[(order.indexOf(profile) + 1) % order.length];
-                            }
+                            run: () => PowerMode.cycle()
                         }
                     };
                 }
