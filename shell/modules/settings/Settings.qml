@@ -5796,7 +5796,8 @@ Popout {
                 SettingRow {
                     label: "Provider"
                     description: "Who answers: a service with your own API key, or Ollama on this computer"
-                    keys: ["ai.provider"]
+                    // (the model and address go with it: another provider's model isn't found)
+                    keys: ["ai.provider", "ai.model", "ai.baseUrl"]
                     wide: true
 
                     Choice {
