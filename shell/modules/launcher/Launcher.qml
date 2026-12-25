@@ -103,9 +103,14 @@ Popout {
         input.text = Ui.launcherPrefix;
         Ui.launcherPrefix = "";
         Ui.launcherClip = clipMode;
+        if (clipMode)
+            Clip.refresh(); // (reopened before the old text was cleared, clipMode didn't change)
         current = 0;
         input.forceActiveFocus();
     }
+    // the old search goes with it: opened on the clipboard twice in a row, the list was the old one,
+    // and a closed launcher kept searching again as windows and apps changed
+    onHidden: input.text = ""
 
     Spring on contentHeight {
         kind: "fast"
@@ -169,12 +174,12 @@ Popout {
                         event.accepted = true;
                     } else if (event.key === Qt.Key_P && event.modifiers & Qt.ControlModifier && root.clipMode) {
                         const r = root.results[root.current];
-                        if (r)
+                        if (r?.entry)
                             Clip.togglePin(r.entry);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Delete && event.modifiers & Qt.ShiftModifier && root.clipMode) {
                         const r = root.results[root.current];
-                        if (r)
+                        if (r?.entry)
                             Clip.remove(r.entry);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Escape) {
