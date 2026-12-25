@@ -78,7 +78,9 @@ Singleton {
     function launch(): void {
         const s = session;
         // a session file's Exec is a command line; field codes (%U...) mean nothing here
-        const command = s ? s.exec.replace(/%[a-zA-Z]/g, "").trim().split(/\s+/) : ["sh", "-l"];
+        const line = s ? s.exec.replace(/%[a-zA-Z]/g, "").trim() : "sh -l";
+        // (one with quotes is left to sh: split at the spaces, a quoted argument came apart)
+        const command = /["'\\]/.test(line) ? ["sh", "-c", `exec ${line}`] : line.split(/\s+/);
         const env = ["XDG_SESSION_TYPE=wayland"];
         if (s?.desktop)
             env.push(`XDG_CURRENT_DESKTOP=${s.desktop}`, `XDG_SESSION_DESKTOP=${s.desktop.split(":")[0]}`);
