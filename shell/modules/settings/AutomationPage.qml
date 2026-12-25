@@ -14,6 +14,11 @@ Column {
 
     readonly property var rules: Config.automation.rules ?? []
     property string editing: "" // id of the rule being edited
+    // (a rule written by hand may have no id: its place stands in for one)
+    readonly property var ids: rules.map((r, i) => idOf(r, i))
+    function idOf(r: var, i: int): string {
+        return r.id ? String(r.id) : `#${i}`;
+    }
 
     readonly property var templates: [
         {
@@ -81,11 +86,11 @@ Column {
         return JSON.parse(JSON.stringify(rules));
     }
     function indexOf(id: string): int {
-        return rules.findIndex(r => r.id === id);
+        return ids.indexOf(id);
     }
     function update(id: string, change: var): void {
         const list = copy();
-        const i = list.findIndex(r => r.id === id);
+        const i = indexOf(id);
         if (i < 0)
             return;
         list[i] = Object.assign(list[i], change);
@@ -94,7 +99,7 @@ Column {
     // one condition or effect; undefined or "" removes it
     function setPart(id: string, part: string, key: string, value: var): void {
         const list = copy();
-        const r = list.find(x => x.id === id);
+        const r = list[indexOf(id)];
         if (!r)
             return;
         const obj = r[part] ?? {};
@@ -117,7 +122,7 @@ Column {
         editing = id;
     }
     function remove(id: string): void {
-        Config.automation.rules = copy().filter(r => r.id !== id);
+        Config.automation.rules = copy().filter((r, i) => idOf(r, i) !== id);
         if (editing === id)
             editing = "";
     }
@@ -192,14 +197,14 @@ Column {
         // focus, rows read a missing parent)
         Repeater {
             model: ScriptModel {
-                values: page.rules.map(r => r.id)
+                values: page.ids
             }
 
             Rectangle {
                 id: card
 
                 required property string modelData // the rule's id
-                readonly property var rule: page.rules.find(r => r.id === modelData) ?? ({})
+                readonly property var rule: page.rules[page.indexOf(modelData)] ?? ({})
                 readonly property bool open: page.editing === modelData
                 readonly property bool applying: Rules.active[page.indexOf(modelData)] ?? false
                 readonly property var when: rule.when ?? ({})
