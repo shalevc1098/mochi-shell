@@ -59,7 +59,7 @@ Item {
 
         // one column down a side bar, else one long row (only the column count changes:
         // switching rows and columns together passed through a 1 x 1 grid)
-        columns: root.vertical ? 1 : 1000
+        columns: root.vertical ? 1 : Math.max(1, root.groups.length)
         spacing: root.bar.gapFor(root.widgetId, Config.bar.taskbarGap, 0)
 
         Repeater {

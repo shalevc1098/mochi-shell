@@ -28,7 +28,7 @@ Item {
 
         // one column down a side bar, else one long row (only the column count changes:
         // switching rows and columns together passed through a 1 x 1 grid)
-        columns: root.vertical ? 1 : 1000
+        columns: root.vertical ? 1 : Math.max(1, SystemTray.items.values.length)
         x: root.vertical ? 0 : root.pad
         y: root.vertical ? root.pad : Math.floor(root.height / 2 + 0.5) - Math.floor(height / 2 + 0.5)
         spacing: root.bar.gapFor(root.widgetId, Config.bar.trayGap, 0)
