@@ -47,8 +47,13 @@ Popout {
 
     // Up / down: the row comes into view. Not when the pointer picks one: at the list's edge that
     // pulled the list back while the wheel was scrolling it.
+    // Around the list's end the highlight jumps with it: sliding back past every row, it was out of
+    // view for a third of a second, which looked like the list had stopped.
+    property bool wrapping: false
     function pick(index: int): void {
+        wrapping = Math.abs(index - current) > 1;
         current = index;
+        wrapping = false;
         list.positionViewAtIndex(index, ListView.Contain);
     }
 
@@ -241,6 +246,7 @@ Popout {
                 color: Colors.selected
 
                 Spring on y {
+                    enabled: !root.wrapping
                     kind: "fast"
                 }
             }
