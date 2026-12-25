@@ -152,7 +152,10 @@ WCard {
                     font.weight: Font.Medium
                 }
                 MText {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    // a set width: a Column leaves out an empty text, and the card grew (and moved
+                    // up) when the first readings came
+                    width: ring.size
+                    horizontalAlignment: Text.AlignHCenter
                     text: root.shown[ring.index]?.detail ?? ""
                     color: Colors.surfaceVariantContent
                     font.pixelSize: Style.textXs

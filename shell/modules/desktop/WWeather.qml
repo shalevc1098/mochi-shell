@@ -65,12 +65,22 @@ WCard {
         }
     }
 
+    // Until the forecast is in, unseen stand-ins keep its room: the card grew (and moved up) when it
+    // came.
     Row {
-        visible: Weather.hourly.length > 0
+        readonly property bool waiting: Config.weather.enabled && !Weather.ready
+
+        visible: waiting || Weather.hourly.length > 0
+        opacity: waiting ? 0 : 1
         spacing: 0
 
         Repeater {
-            model: Weather.hourly.filter((h, i) => i % 2 === 0).slice(0, 5)
+            model: parent.waiting ? Array(5).fill({
+                time: "00:00",
+                code: 0,
+                day: true,
+                temp: 0
+            }) : Weather.hourly.filter((h, i) => i % 2 === 0).slice(0, 5)
 
             Column {
                 id: hour

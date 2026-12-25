@@ -32,6 +32,32 @@ Variants {
         readonly property real areaW: (modelData?.width ?? 0) - reserved[0] - reserved[2]
         readonly property real areaH: (modelData?.height ?? 0) - reserved[1] - reserved[3]
 
+        // Widgets show once the bar's room has been read: Hyprland's first answer comes before the bar,
+        // and widgets placed by it moved up a few pixels when the next one arrived.
+        property bool placed: false
+        readonly property bool barsUp: Ui.started
+        onBarsUpChanged: place()
+        Component.onCompleted: place()
+
+        function place(): void {
+            if (!barsUp || placed)
+                return;
+            if (Wm.hyprland)
+                Hypr.refreshMonitors();
+            else
+                placed = true;
+        }
+
+        Connections {
+            target: scr.monitor
+            enabled: !scr.placed
+
+            function onLastIpcObjectChanged(): void {
+                if (scr.barsUp)
+                    scr.placed = true;
+            }
+        }
+
         // reserved zones change when bars come and go; Hyprland only reports them on request
         Connections {
             target: Hyprland
@@ -70,7 +96,7 @@ Variants {
                 // (data arriving right then) re-entered `visible` through its width
                 readonly property bool sized: w > 0
                 // after mochi's layer rules exist, or this window would miss them
-                visible: view.shown && sized && Hypr.rulesReady && Ui.started
+                visible: view.shown && sized && Hypr.rulesReady && scr.placed
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "mochi-desktop"
                 exclusionMode: ExclusionMode.Normal
