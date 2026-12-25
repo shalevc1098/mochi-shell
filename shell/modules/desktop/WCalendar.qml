@@ -16,7 +16,10 @@ WCard {
 
     color: root.look.card
 
-    readonly property date today: Time.now
+    // changes once a day: following Time.now itself remade every day cell on each tick (every
+    // second with a clock that shows them)
+    readonly property string dayKey: Qt.formatDate(Time.now, "yyyy-MM-dd")
+    readonly property date today: new Date(`${dayKey}T12:00:00`)
     readonly property int weekStart: Qt.locale().firstDayOfWeek % 7
     readonly property var days: {
         const first = new Date(today.getFullYear(), today.getMonth(), 1);
