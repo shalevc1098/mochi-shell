@@ -222,7 +222,7 @@ Singleton {
             label: "Note",
             icon: "sticky_note_2",
             defaults: {
-                text: "Write your note in Settings > Look > Desktop widgets"
+                text: "Write your note in Settings > Desktop widgets"
             }
         },
         {

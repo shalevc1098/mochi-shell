@@ -7,7 +7,7 @@ import qs.services
 import qs.theme
 import qs.components
 
-// Settings > System > Profiles: save what you have under a name, switch between them, undo a
+// Settings > Profiles: save what you have under a name, switch between them, undo a
 // switch. Each is a file in ~/.config/mochi-shell/profiles (copy one to share it).
 Column {
     id: root

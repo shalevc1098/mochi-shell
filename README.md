@@ -216,7 +216,7 @@ hl.bind("SUPER + ALT + S", hl.dsp.exec_cmd("mochi ipc call recognize start"))  -
 
 The volume popup reacts to PipeWire directly, so your existing `wpctl` volume keys keep working.
 
-To use the built-in lock screen, set `session.lock` to `mochi` (Settings > System). If an idle
+To use the built-in lock screen, set `session.lock` to `mochi` (Settings > Lock and idle > Lock screen). If an idle
 daemon such as hypridle locks your screen, have it run `mochi ipc call lock lock` (in hypridle:
 `lock_cmd = mochi ipc call lock lock`); or let mochi handle idle itself (`idle.*`). Try the lock
 screen first with `mochi ipc call lock preview`, which doesn't lock anything.
@@ -279,7 +279,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `bar.left` / `bar.center` / `bar.right` | modules: `launcher` `workspaces` `window` `clock` `media` `tray` `system` `keyboard` `clipboard` `caffeine` `status` `power` |
 | `bar.radius` / `bar.padding` / `bar.spacing` / `bar.chipInset` | corner radius (-1 = fully round), island padding, gap between modules, pill inset |
 | `bar.pills` / `bar.pillGap` / `bar.pillColor` / `bar.pillOpacity` | each module in a pill of its own (a small island each on an islands bar, a pill on a floating or solid one) / the gap between them / their color role or `#rrggbb` (`""` follows the bar) / their opacity (0 hides them; `bar.opacity` 0 hides the bar's own background) |
-| `bar.widgets.<id>.group` | with `bar.pills`: neighbouring modules with the same group name share one pill (e.g. `cpu`, `memory` and `gpu` all `"stats"`); set by the links in Settings > Bar layout |
+| `bar.widgets.<id>.group` | with `bar.pills`: neighbouring modules with the same group name share one pill (e.g. `cpu`, `memory` and `gpu` all `"stats"`); set by the links in Settings > Bar > Layout |
 | `bar.background` / `bar.opacity` / `bar.border.*` | color role (`surface`, `surfaceContainer`, `primaryContainer`, ... or `#rrggbb`), opacity, border width / color |
 | `bar.iconSize` / `bar.fontScale` | icon size and text scale inside the bar |
 | `bar.iconColor` | every bar icon's color role or `#rrggbb` (`""` keeps them neutral; warnings stay red, switched-on ones accent) |
@@ -341,7 +341,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `replay.*` | `enabled` (keep it running from login), `seconds`, `capture` (`portal`: pick a screen once, it's remembered; or a monitor name, which needs NixOS's `programs.gpu-screen-recorder.enable`), `fps`, `quality`, `audio` (`default_output`, `default_input`, `""`), `codec`, `dir`, `notify`, `showInBar` (an icon in the privacy module; click it to save), `command` |
 | `dock.*` | `enabled`, `autoHide`, `pinned`, `iconSize`, `magnify`, `showRunning` |
 | `notifications.*` | `dnd`, `timeout`, `maxPopups`, `width`, `persist` |
-| `notifications.rules` | per-app: `{ "app name": "quiet" or "mute" }` (Settings > Alerts > Apps) |
+| `notifications.rules` | per-app: `{ "app name": "quiet" or "mute" }` (Settings > Notifications > Per app) |
 | `idle.enabled` / `idle.lockAfter` / `idle.screenOffAfter` / `idle.suspendAfter` | lock, turn the screens off and sleep after that many idle minutes (0 = never); off by default, leave it off if hypridle does this |
 | `polkit.enabled` | mochi answers admin password prompts (when no other polkit agent runs) |
 | `automation.rules` | rules that change things by themselves while their conditions hold (Settings → Automation): `when` any of `fullscreen`, `app` (regex), `battery` (`battery` / `plugged` / `below:20`), `media` (`playing` / `stopped`), `time` (`22:00-07:00`), `sun` (`day` / `night`), `workspace`; `then` any of `gameMode`, `dnd`, `keepAwake`, `nightLight`, `hideBar`, `theme`, `powerProfile`, `onEnter` / `onExit` commands |
@@ -418,7 +418,7 @@ only plugins whose code was read get in.
 
 With `appearance.blur` on, mochi registers its own Hyprland layer rule at startup (and again
 after every Hyprland config reload): blur behind its see-through surfaces, and no compositor
-open / close animation (mochi animates itself). Lower Settings > Look > Shell opacity to see it.
+open / close animation (mochi animates itself). Lower Settings > Appearance > Shape and size > Panel opacity to see it.
 
 ## IPC
 
