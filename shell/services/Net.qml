@@ -41,7 +41,8 @@ Singleton {
         return "network_wifi_1_bar";
     }
 
-    // Transfer rates in bytes per second, summed over real interfaces. Sampled once a second
+    // Transfer rates in bytes per second, summed over real interfaces (a VPN's traffic goes through
+    // one of those too: counting its own interface doubled it). Sampled once a second
     // while something shows them (`speedWatchers` > 0).
     property int speedWatchers: 0
     property real rxRate: 0
@@ -79,7 +80,7 @@ Singleton {
             for (const line of text().split("\n").slice(2)) {
                 const [name, rest] = line.split(":");
                 const iface = (name ?? "").trim();
-                if (!rest || /^(lo|veth|docker|br-|virbr|vnet|tun|tap)/.test(iface))
+                if (!rest || /^(lo$|veth|docker|br-|br\d|virbr|vnet|tun|tap|tailscale|wg|nordlynx|proton|zt|ppp|dummy|ifb)/.test(iface))
                     continue;
                 const f = rest.trim().split(/\s+/);
                 rx += Number(f[0]);
