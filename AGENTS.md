@@ -229,6 +229,15 @@ if it's there.
   those itself and keeps which bus is which monitor in ~/.cache/mochi-shell/ddc.json.
 - Quickshell never sends `Hyprland.usingLuaChanged`: bind to `Hypr.lua` instead of listening for it.
 - `Hyprland.usingLua` is false until the Hyprland IPC initializes; only dispatch on user action.
+- `onXChanged` runs for a binding's first value too, when that isn't the type's default (a panel made
+  already open): counting there and again in `Component.onCompleted` counted twice.
+- When mochi quits, only the root's `Component.onDestruction` runs, not the singletons': a service with
+  a delayed save gets a `flush()`, called from `shell.qml`.
+- `Config` reads its file a moment after the services start: something that must not run when a setting
+  is off (the polkit agent registered anyway) waits for `Config.ready` too.
+- A `Process` stopped to start again with new settings still ends with a failure code, and setting
+  `running` back to true while it stops is easy to get wrong: mark it and start it from `onExited`
+  (`Replay.restart`).
 - Never give a component an id that matches a property it uses (`id: text` shadowed `text`).
 - `Column`/`Row` hide children that are 0 px wide or tall: a holder for floating things (menus) needs a size of at least 1x1.
 - A `Grid` with more `columns` than items it shows adds one more gap after the last (`columns:
