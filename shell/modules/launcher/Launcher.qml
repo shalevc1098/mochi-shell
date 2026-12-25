@@ -252,10 +252,20 @@ Popout {
                 required property int index
                 readonly property bool selected: index === root.current
 
+                // whether the highlight is behind `item`'s middle now: it slides to the selected row,
+                // and text colored as soon as its row was picked was unreadable until it got there
+                function lit(item: Item): bool {
+                    const at = list.highlightItem ? list.highlightItem.y - y : NaN;
+                    const mid = (item === line ? 0 : line.y + labels.y) + item.y + item.height / 2;
+                    return mid >= at && mid < at + height;
+                }
+
                 width: list.width
                 height: root.rowHeight
 
                 Row {
+                    id: line
+
                     anchors.left: parent.left
                     anchors.leftMargin: Style.gapMd
                     anchors.right: parent.right
@@ -336,23 +346,31 @@ Popout {
                     }
 
                     Column {
+                        id: labels
+
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 36 - Style.gapMd - (row.modelData.kind === "clip" ? 40 : 0)
 
                         MText {
+                            id: titleText
+
                             width: parent.width
                             text: row.modelData.title
                             font.pixelSize: row.modelData.kind === "calc" ? Style.textXl : Style.textMd
                             font.weight: Font.Medium
-                            color: row.selected ? Colors.selectedContent : Colors.surfaceContent
+                            fades: false // (the highlight may be past before a fade ends)
+                            color: row.lit(titleText) ? Colors.selectedContent : Colors.surfaceContent
                         }
 
                         MText {
+                            id: noteText
+
                             width: parent.width
                             visible: text !== ""
                             text: row.modelData.subtitle
                             font.pixelSize: Style.textSm
-                            color: row.selected ? Colors.selectedContent : Colors.surfaceVariantContent
+                            fades: false
+                            color: row.lit(noteText) ? Colors.selectedContent : Colors.surfaceVariantContent
                             opacity: 0.85
                         }
                     }
@@ -382,7 +400,7 @@ Popout {
                     size: 32
                     icon: "keep"
                     toggled: isPinned
-                    contentColor: row.selected ? Colors.selectedContent : Colors.surfaceVariantContent
+                    contentColor: row.lit(line) ? Colors.selectedContent : Colors.surfaceVariantContent
                     onClicked: Clip.togglePin(row.modelData.entry)
                 }
             }
