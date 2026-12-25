@@ -121,7 +121,7 @@
   (and LAN access through it) and the tailnet's devices, online or all; tap one to copy its address.
   Switching needs you to be Tailscale's operator (`sudo tailscale set --operator=$USER`).
 - **Privacy chip** while the mic, camera or screen share is in use, or a recording runs (hover it to see which app).
-- **Popups** for volume, mic, brightness, Caps / Num Lock, the keyboard layout, and switching
+- **On-screen display** for volume, mic, brightness, Caps / Num Lock, the keyboard layout, and switching
   Wi-Fi, Bluetooth, keep awake, night light, power mode or do not disturb on and off.
 - **Hot corners** (opt-in): rest the pointer in a screen corner to open the overview, the
   launcher, or run any action or command.
@@ -332,7 +332,7 @@ section", "Reset page" and (System page) "Reset everything" buttons.
 | `calendar.sources` | `[{ "name": "Work", "url": "https://...ics" }, { "name": "Home", "path": "~/calendars/home" }, { "name": "iCloud", "kind": "caldav", "caldav": "caldav.icloud.com", "user": "me@icloud.com", "account": "<id>", "hidden": [] }]`; sign in to an account from Settings > System > Calendars (the password goes to the keyring through `secret-tool`, or without one to `~/.local/state/mochi-shell/calendar-secrets.json`, readable only by you; `hidden`: its calendars switched off) |
 | `calendar.remind` / `calendar.refresh` | minutes before a timed event for a reminder (0 = none) / minutes between fetches |
 | `clock.alarmSound` / `clock.volume` / `clock.snooze` / `clock.ringMinutes` | alarm and timer sound file (empty = mochi's soft beeping) / how loud it gets, in % (it starts at a third and swells over 15 s) / snooze minutes / stop ringing after (minutes) |
-| `osd.*` | popups: `enabled`, `timeout` (ms), `position` (`bottom` `top`), and which ones besides volume and mic: `lockKeys`, `keyboardLayout`, `brightness`, and switching `wifi`, `bluetooth`, `keepAwake`, `nightLight`, `powerProfile`, `dnd` |
+| `osd.*` | the on-screen display: `enabled`, `timeout` (ms), `position` (`bottom` `top`), and which ones besides volume and mic: `lockKeys`, `keyboardLayout`, `brightness`, and switching `wifi`, `bluetooth`, `keepAwake`, `nightLight`, `powerProfile`, `dnd` |
 | `clipboard.*` | `autoPaste` (choosing an entry pastes it into the app you were in), `pasteDelay` (ms), `terminals` (apps that paste with Ctrl+Shift+V), `maxItems`; pins are kept in `~/.local/state/mochi-shell/clipboard-pins.json` |
 | `bluetooth.lowBattery` / `bluetooth.barBattery` | percent a connected device warns at (0 = never) / the bar's Bluetooth module shows its battery |
 | `hotCorners.*` | `enabled`, `topLeft` / `topRight` / `bottomLeft` / `bottomRight` (an action like `panel:overview`, `panel:launcher`, `toggle:dnd`, or `cmd:<command>`; `none`), `delay` (ms), `size` (px), `ignoreFullscreen`, `outerOnly` (not where two monitors meet) |

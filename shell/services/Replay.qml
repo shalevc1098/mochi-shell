@@ -37,7 +37,7 @@ Singleton {
         if (running && proc.processId > 0)
             Quickshell.execDetached(["kill", "-USR1", String(proc.processId)]);
         else if (Config.replay.notify)
-            Notifs.notify("Replay", "symbol:replay", "The replay buffer isn't running", "Start it in Settings > System, or with mochi ipc call replay start");
+            Notifs.notify("Replay", "symbol:replay", "The replay buffer isn't running", "Start it in Settings > Screenshots and recording, or with mochi ipc call replay start");
     }
 
     function args(): var {

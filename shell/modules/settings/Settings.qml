@@ -134,7 +134,7 @@ Popout {
             label: "General",
             icon: "notifications",
             parent: "notifications",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Popups, history",
             aliases: ["alerts"],
             advanced: false
@@ -144,19 +144,29 @@ Popout {
             label: "Per app",
             icon: "apps",
             parent: "notifications",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Quiet or mute apps",
             aliases: [],
             advanced: false
         },
         {
             id: "osd",
-            label: "Popups",
+            label: "On-screen display",
             icon: "volume_up",
             parent: "",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Volume, brightness, toggles",
             aliases: [],
+            advanced: false
+        },
+        {
+            id: "control",
+            label: "Control center",
+            icon: "toggle_on",
+            parent: "",
+            group: "Panels and alerts",
+            hint: "Quick settings tiles",
+            aliases: ["tiles", "quick settings"],
             advanced: false
         },
         {
@@ -164,7 +174,7 @@ Popout {
             label: "Dock",
             icon: "dock_to_bottom",
             parent: "",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Pinned apps, hiding",
             aliases: [],
             advanced: false
@@ -174,7 +184,7 @@ Popout {
             label: "Launcher",
             icon: "search",
             parent: "",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Results, search",
             aliases: [],
             advanced: false
@@ -184,7 +194,7 @@ Popout {
             label: "Window switcher",
             icon: "tab",
             parent: "",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Alt + Tab",
             aliases: [],
             advanced: false
@@ -194,7 +204,7 @@ Popout {
             label: "Music",
             icon: "music_note",
             parent: "",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Cover colors, lyrics, what's this song",
             aliases: ["media", "player", "shazam", "recognize", "identify"],
             advanced: false
@@ -204,7 +214,7 @@ Popout {
             label: "AI chat",
             icon: "auto_awesome",
             parent: "",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Provider, model, API key",
             aliases: ["assistant", "claude", "chatgpt", "openai", "gemini", "ollama", "llm"],
             advanced: false
@@ -214,49 +224,9 @@ Popout {
             label: "On-screen keyboard",
             icon: "keyboard",
             parent: "",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Typing by tapping",
             aliases: ["virtual keyboard", "touch", "tablet"],
-            advanced: false
-        },
-        {
-            id: "lockScreen",
-            label: "Lock screen",
-            icon: "lock",
-            parent: "lock",
-            group: "Popups and panels",
-            hint: "Locker, look",
-            aliases: ["lock"],
-            advanced: false
-        },
-        {
-            id: "idle",
-            label: "When idle",
-            icon: "bedtime",
-            parent: "lock",
-            group: "Popups and panels",
-            hint: "Lock, screen off, sleep",
-            aliases: [],
-            advanced: false
-        },
-        {
-            id: "polkit",
-            label: "Password prompts",
-            icon: "admin_panel_settings",
-            parent: "lock",
-            group: "Popups and panels",
-            hint: "Admin prompts",
-            aliases: [],
-            advanced: false
-        },
-        {
-            id: "power",
-            label: "Power menu",
-            icon: "power_settings_new",
-            parent: "lock",
-            group: "Popups and panels",
-            hint: "Suspend, restart, shut down commands",
-            aliases: ["session"],
             advanced: false
         },
         {
@@ -264,7 +234,7 @@ Popout {
             label: "Alarms and timers",
             icon: "alarm",
             parent: "clock",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Sound, snooze",
             aliases: ["clock"],
             advanced: false
@@ -274,7 +244,7 @@ Popout {
             label: "Calendars",
             icon: "calendar_month",
             parent: "clock",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Events, reminders",
             aliases: [],
             advanced: false
@@ -284,7 +254,7 @@ Popout {
             label: "Weather",
             icon: "partly_cloudy_day",
             parent: "clock",
-            group: "Popups and panels",
+            group: "Panels and alerts",
             hint: "Place, units",
             aliases: [],
             advanced: false
@@ -300,6 +270,46 @@ Popout {
             advanced: false
         },
         {
+            id: "lockScreen",
+            label: "Lock screen",
+            icon: "lock",
+            parent: "lock",
+            group: "System",
+            hint: "Locker, look",
+            aliases: ["lock"],
+            advanced: false
+        },
+        {
+            id: "idle",
+            label: "When idle",
+            icon: "bedtime",
+            parent: "lock",
+            group: "System",
+            hint: "Lock, screen off, sleep",
+            aliases: [],
+            advanced: false
+        },
+        {
+            id: "polkit",
+            label: "Password prompts",
+            icon: "admin_panel_settings",
+            parent: "lock",
+            group: "System",
+            hint: "Admin prompts",
+            aliases: [],
+            advanced: false
+        },
+        {
+            id: "power",
+            label: "Power menu",
+            icon: "power_settings_new",
+            parent: "lock",
+            group: "System",
+            hint: "Suspend, restart, shut down commands",
+            aliases: ["session"],
+            advanced: false
+        },
+        {
             id: "displays",
             label: "Displays",
             icon: "monitor",
@@ -307,6 +317,16 @@ Popout {
             group: "System",
             hint: "Monitors, brightness",
             aliases: [],
+            advanced: false
+        },
+        {
+            id: "capture",
+            label: "Screenshots and recording",
+            icon: "screenshot_region",
+            parent: "",
+            group: "System",
+            hint: "Screenshots, recording, replay, text on the screen",
+            aliases: ["tools", "screenshots", "recording", "replay"],
             advanced: false
         },
         {
@@ -325,7 +345,7 @@ Popout {
             icon: "tune",
             parent: "",
             group: "System",
-            hint: "Tools, control center, start over",
+            hint: "Volume, screen time, hot corners, start over",
             aliases: [],
             advanced: false
         }
@@ -359,7 +379,7 @@ Popout {
     readonly property int pageAdvancedCount: index.filter(e => e.page === pages[page]?.id && e.advanced && !e.isSection).length
     onPageChanged: pageAdvanced = false
     property bool confirmReset: false
-    readonly property var components: [colorsPage, shapePage, panelsPage, motionPage, wallpaperPage, desktopPage, barPage, barSpacingPage, modulesPage, layoutPage, pluginsPage, notificationsPage, appsPage, osdPage, dockPage, launcherPage, switcherPage, musicPage, aiPage, oskPage, lockScreenPage, idlePage, polkitPage, powerPage, alarmsPage, calendarsPage, weatherPage, automationPage, displaysPage, profilesPage, systemPage]
+    readonly property var components: [colorsPage, shapePage, panelsPage, motionPage, wallpaperPage, desktopPage, barPage, barSpacingPage, modulesPage, layoutPage, pluginsPage, notificationsPage, appsPage, osdPage, controlPage, dockPage, launcherPage, switcherPage, musicPage, aiPage, oskPage, alarmsPage, calendarsPage, weatherPage, automationPage, lockScreenPage, idlePage, polkitPage, powerPage, displaysPage, capturePage, profilesPage, systemPage]
 
     // the power menu's buttons keep their order whatever is switched on or off
     function toggleSessionButton(id: string): void {
@@ -378,7 +398,7 @@ Popout {
         return own.length === 0 ? "" : `The ${own.join(", ")} ${own.length === 1 ? "widget sets its own" : "widgets set their own"} (its tune button in Bar › Layout)`;
     }
 
-    // the bar's Density presets (Bar page): "Comfortable" is the defaults
+    // the Bar size presets (Bar page): "Comfortable" is the defaults
     readonly property var barDensityKeys: ["height", "padding", "spacing", "chipInset", "iconSize", "modulePadding", "iconPadding", "widePadding", "iconGap"]
     readonly property var barDensities: ({
             Compact: [32, 3, 1, 3, 16, 2, 2, 2, 3],
@@ -1048,7 +1068,6 @@ Popout {
         }
     }
 
-
     // where a search result led: a soft glow on the setting that fades out
     Rectangle {
         id: flash
@@ -1259,7 +1278,7 @@ Popout {
 
                 SettingRow {
                     label: "Color style"
-                    description: "Crisp: neutral surfaces, solid accents, outlines. Tonal: Material 3 tinted containers."
+                    description: "Neutral: plain surfaces, solid accents, outlines. Tinted: Material 3's tinted containers."
                     keys: ["theme.palette"]
 
                     Choice {
@@ -1267,11 +1286,11 @@ Popout {
                         options: [
                             {
                                 value: "crisp",
-                                label: "Crisp"
+                                label: "Neutral"
                             },
                             {
                                 value: "tonal",
-                                label: "Tonal"
+                                label: "Tinted"
                             }
                         ]
                         onPicked: v => Config.theme.palette = v
@@ -1444,7 +1463,6 @@ Popout {
                     }
                 }
 
-
                 SettingRow {
                     visible: Config.theme.source === "wallpaper"
                     label: "Colors from this picture"
@@ -1541,7 +1559,7 @@ Popout {
                 }
 
                 SettingRow {
-                    label: "Interface density"
+                    label: "Interface size"
                     description: "How roomy everything is: the space in and between panels, cards and rows"
                     keys: ["appearance.spacing"]
 
@@ -1567,7 +1585,7 @@ Popout {
 
                 SettingRow {
                     label: "Panel opacity"
-                    description: "Panels, popups, dock and the volume popup. The bar has its own opacity on the Bar page."
+                    description: "Panels, popups, dock and the on-screen display. The bar has its own opacity on the Bar page."
                     keys: ["appearance.panelOpacity"]
                     wide: true
 
@@ -1621,7 +1639,6 @@ Popout {
                         onMoved: v => Config.appearance.screenCorners = Math.round(v)
                     }
                 }
-
 
                 SettingRow {
                     label: "Font"
@@ -2618,8 +2635,8 @@ Popout {
                 }
 
                 SettingRow {
-                    label: "Things leaving"
-                    description: "Popups going away"
+                    label: "Popups closing"
+                    description: "Notifications and the on-screen display going away"
                     keys: ["animation.timing.exit"]
 
                     Stepper {
@@ -2768,7 +2785,6 @@ Popout {
                         onCommitted: v => Config.wallpaper.monitorCommand = v
                     }
                 }
-
 
                 SettingRow {
                     label: "Picker columns"
@@ -3084,7 +3100,7 @@ Popout {
                 }
 
                 SettingRow {
-                    label: "Density"
+                    label: "Bar size"
                     description: "How roomy the bar is: its height, icons and the space around modules"
                     note: root.barOwn("height")
                     keys: root.barDensityKeys.map(k => `bar.${k}`)
@@ -3446,7 +3462,6 @@ Popout {
                         onMoved: v => Config.bar.fontScale = v
                     }
                 }
-
 
                 SettingRow {
                     visible: Config.bar.border.width > 0
@@ -4363,7 +4378,6 @@ Popout {
                     }
                 }
 
-
                 SettingRow {
                     label: "Workspace slots at least"
                     description: "Empty ones show up to this many"
@@ -4677,7 +4691,6 @@ Popout {
                     }
                 }
 
-
                 SettingRow {
                     label: "Keep the history"
                     description: "Notifications stay in the list after mochi restarts"
@@ -4866,11 +4879,11 @@ Popout {
 
             Section {
                 width: parent.width
-                title: "What pops up"
+                title: "What it shows"
                 icon: "volume_up"
 
                 SettingRow {
-                    label: "Popups"
+                    label: "On-screen display"
                     description: "A bubble on screen when the volume, mic, brightness or one of the toggles below changes"
                     keys: ["osd.enabled"]
 
@@ -5009,28 +5022,9 @@ Popout {
                 }
 
                 SettingRow {
-                    label: "Volume step"
-                    description: "Per volume key press or scroll notch"
-                    keys: ["audio.step"]
-                    wide: true
-
-                    ValueSlider {
-                        width: parent.width
-                        value: Config.audio.step * 100
-                        from: 1
-                        to: 20
-                        step: 1
-                        decimals: 0
-                        suffix: "%"
-                        onMoved: v => Config.audio.step = Math.round(v) / 100
-                    }
-                }
-
-
-                SettingRow {
                     visible: Config.osd.enabled
                     label: "Stays on screen for"
-                    description: "How long a popup stays"
+                    description: "How long it stays"
                     keys: ["osd.timeout"]
 
                     Stepper {
@@ -5040,21 +5034,6 @@ Popout {
                         step: 100
                         suffix: " ms"
                         onMoved: v => Config.osd.timeout = v
-                    }
-                }
-
-                SettingRow {
-                    label: "Loudest volume"
-                    description: "Volume keys and sliders stop here; above 100% boosts"
-                    keys: ["audio.maxVolume"]
-
-                    Stepper {
-                        value: Math.round(Config.audio.maxVolume * 100)
-                        from: 50
-                        to: 150
-                        step: 5
-                        suffix: "%"
-                        onMoved: v => Config.audio.maxVolume = v / 100
                     }
                 }
             }
@@ -5067,7 +5046,7 @@ Popout {
 
                 SettingRow {
                     label: "Width"
-                    description: "How wide the popups are"
+                    description: "How wide the bubble is"
                     keys: ["osd.width"]
 
                     Stepper {
@@ -5082,7 +5061,7 @@ Popout {
 
                 SettingRow {
                     label: "Height"
-                    description: "How tall the popups are"
+                    description: "How tall the bubble is"
                     keys: ["osd.height"]
 
                     Stepper {
@@ -5137,7 +5116,7 @@ Popout {
 
                 SettingRow {
                     visible: Config.dock.enabled
-                    label: "Hide while windows are open"
+                    label: "Hide automatically"
                     description: "Slides away while windows are open; point at the bottom edge to bring it back"
                     keys: ["dock.autoHide"]
 
@@ -5189,7 +5168,6 @@ Popout {
                         onMoved: v => Config.dock.iconSize = Math.round(v)
                     }
                 }
-
 
                 SettingRow {
                     visible: Config.dock.enabled
@@ -6130,7 +6108,6 @@ Popout {
                     }
                 }
 
-
                 SettingRow {
                     visible: Config.session.lock.trim() === "mochi"
                     label: "Password check (PAM service)"
@@ -6212,21 +6189,6 @@ Popout {
                         step: 10
                         suffix: "px"
                         onMoved: v => Config.session.lockMediaWidth = v
-                    }
-                }
-
-                SettingRow {
-                    label: "Password prompt width"
-                    description: "Admin password prompts"
-                    keys: ["polkit.width"]
-
-                    Stepper {
-                        value: Config.polkit.width
-                        from: 320
-                        to: 900
-                        step: 10
-                        suffix: "px"
-                        onMoved: v => Config.polkit.width = v
                     }
                 }
             }
@@ -6318,6 +6280,28 @@ Popout {
                     MSwitch {
                         checked: Config.polkit.enabled
                         onToggled: Config.polkit.enabled = !Config.polkit.enabled
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Sizes"
+                icon: "straighten"
+                advanced: true
+
+                SettingRow {
+                    label: "Prompt width"
+                    description: "How wide the password prompt opens"
+                    keys: ["polkit.width"]
+
+                    Stepper {
+                        value: Config.polkit.width
+                        from: 320
+                        to: 900
+                        step: 10
+                        suffix: "px"
+                        onMoved: v => Config.polkit.width = v
                     }
                 }
             }
@@ -7010,7 +6994,6 @@ Popout {
                     }
                 }
 
-
                 SettingRow {
                     label: "Refresh every"
                     description: "How often the forecast updates"
@@ -7090,7 +7073,6 @@ Popout {
                     }
                 }
 
-
                 SettingRow {
                     label: "Brightness step"
                     description: "Per key press or scroll notch"
@@ -7126,10 +7108,144 @@ Popout {
     }
 
     Component {
-        id: systemPage
+        id: controlPage
 
         Column {
             spacing: Style.gapLg
+
+            Section {
+                width: parent.width
+                title: "Control center"
+                icon: "toggle_on"
+
+                SettingRow {
+                    label: "Tiles"
+                    description: "Which quick settings show, in what order and how wide: arrange them in the panel"
+                    keys: ["controlCenter.tiles"]
+
+                    MButton {
+                        text: "Arrange"
+                        icon: "edit"
+                        variant: "tonal"
+                        onClicked: {
+                            Ui.open("control", Ui.screen, undefined);
+                            Ui.controlEditing = true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: capturePage
+
+        Column {
+            spacing: Style.gapLg
+
+            Section {
+                width: parent.width
+                title: "Screenshots"
+                icon: "screenshot_region"
+
+                SettingRow {
+                    label: "Area screenshot"
+                    description: "The command for area screenshots"
+                    keys: ["tools.screenshotArea"]
+                    wide: true
+
+                    TextSetting {
+                        value: Config.tools.screenshotArea
+                        onCommitted: v => Config.tools.screenshotArea = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Screen screenshot"
+                    description: "The command for whole-screen screenshots"
+                    keys: ["tools.screenshotScreen"]
+                    wide: true
+
+                    TextSetting {
+                        value: Config.tools.screenshotScreen
+                        onCommitted: v => Config.tools.screenshotScreen = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Annotate screenshot"
+                    description: "The command for screenshots you draw on"
+                    keys: ["tools.screenshotEdit"]
+                    wide: true
+
+                    TextSetting {
+                        value: Config.tools.screenshotEdit
+                        onCommitted: v => Config.tools.screenshotEdit = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Color picker"
+                    description: "The command for the color picker"
+                    keys: ["tools.colorPicker"]
+                    wide: true
+
+                    TextSetting {
+                        value: Config.tools.colorPicker
+                        onCommitted: v => Config.tools.colorPicker = v
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Recording"
+                icon: "videocam"
+
+                SettingRow {
+                    label: "Recordings folder"
+                    description: "Where screen recordings are saved"
+                    keys: ["tools.recordDir"]
+                    wide: true
+
+                    TextSetting {
+                        value: Config.tools.recordDir
+                        onCommitted: v => Config.tools.recordDir = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Record"
+                    description: "What the record button captures (right click does the other)"
+                    keys: ["tools.recordMode"]
+
+                    Choice {
+                        value: Config.tools.recordMode
+                        options: [
+                            {
+                                value: "area",
+                                label: "An area"
+                            },
+                            {
+                                value: "screen",
+                                label: "The screen"
+                            }
+                        ]
+                        onPicked: v => Config.tools.recordMode = v
+                    }
+                }
+
+                SettingRow {
+                    label: "Record audio too"
+                    description: "Records what you hear along with the screen"
+                    keys: ["tools.recordAudio"]
+
+                    MSwitch {
+                        checked: Config.tools.recordAudio
+                        onToggled: Config.tools.recordAudio = !Config.tools.recordAudio
+                    }
+                }
+            }
 
             Section {
                 width: parent.width
@@ -7173,7 +7289,7 @@ Popout {
 
                 SettingRow {
                     label: "Record"
-                    description: "The portal asks for a screen once and remembers it; a monitor directly needs NixOS's programs.gpu-screen-recorder.enable"
+                    description: "Ask me: you pick a screen once and it's remembered. A monitor directly needs NixOS's programs.gpu-screen-recorder.enable"
                     keys: ["replay.capture"]
 
                     Choice {
@@ -7181,7 +7297,7 @@ Popout {
                         options: [
                             {
                                 value: "portal",
-                                label: "Portal"
+                                label: "Ask me"
                             },
                             ...Quickshell.screens.map(sc => ({
                                         value: sc.name,
@@ -7352,6 +7468,99 @@ Popout {
                     TextSetting {
                         value: Config.replay.command
                         onCommitted: v => Config.replay.command = v.trim() || "gpu-screen-recorder"
+                    }
+                }
+            }
+
+            Section {
+                width: parent.width
+                title: "Text on the screen"
+                icon: "translate"
+
+                SettingRow {
+                    label: "Read text in"
+                    description: `Pins the tesseract languages for the screen tools, joined with + (eng+deu). Empty: ${Snip.installed.length ? `the installed ones (${Snip.installed.join(", ")}), each tried alone and together, keeping the best read` : "English"}`
+                    keys: ["tools.ocrLanguages"]
+                    wide: true
+
+                    TextSetting {
+                        value: Config.tools.ocrLanguages
+                        placeholder: Snip.installed.length ? `Installed: ${Snip.installed.join(", ")}` : "English"
+                        onCommitted: v => Config.tools.ocrLanguages = v.trim()
+                    }
+                }
+
+                SettingRow {
+                    label: "Translate from"
+                    description: "The language the text is in. Detect it, unless it keeps guessing wrong"
+                    keys: ["tools.translateFrom"]
+                    wide: true
+
+                    LanguagePicker {
+                        width: parent.width
+                        allowDetect: true
+                        value: Snip.source
+                        onPicked: code => Snip.setSource(code)
+                    }
+                }
+
+                SettingRow {
+                    label: "Translate to"
+                    description: "Translating sends the text to Google Translate"
+                    keys: ["tools.translateTo", "tools.translateRecent"]
+                    wide: true
+
+                    LanguagePicker {
+                        width: parent.width
+                        value: Snip.target
+                        onPicked: code => Snip.setTarget(code)
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: systemPage
+
+        Column {
+            spacing: Style.gapLg
+
+            Section {
+                width: parent.width
+                title: "Volume"
+                icon: "volume_up"
+
+                SettingRow {
+                    label: "Volume step"
+                    description: "Per volume key press or scroll notch"
+                    keys: ["audio.step"]
+                    wide: true
+
+                    ValueSlider {
+                        width: parent.width
+                        value: Config.audio.step * 100
+                        from: 1
+                        to: 20
+                        step: 1
+                        decimals: 0
+                        suffix: "%"
+                        onMoved: v => Config.audio.step = Math.round(v) / 100
+                    }
+                }
+
+                SettingRow {
+                    label: "Volume limit"
+                    description: "Volume keys and sliders stop here; above 100% boosts"
+                    keys: ["audio.maxVolume"]
+
+                    Stepper {
+                        value: Math.round(Config.audio.maxVolume * 100)
+                        from: 50
+                        to: 150
+                        step: 5
+                        suffix: "%"
+                        onMoved: v => Config.audio.maxVolume = v / 100
                     }
                 }
             }
@@ -7531,166 +7740,6 @@ Popout {
                     MSwitch {
                         checked: Config.hotCorners.outerOnly
                         onToggled: Config.hotCorners.outerOnly = !Config.hotCorners.outerOnly
-                    }
-                }
-            }
-
-            Section {
-                width: parent.width
-                title: "Tools"
-                icon: "build"
-
-                SettingRow {
-                    label: "Area screenshot"
-                    description: "The command for area screenshots"
-                    keys: ["tools.screenshotArea"]
-                    wide: true
-
-                    TextSetting {
-                        value: Config.tools.screenshotArea
-                        onCommitted: v => Config.tools.screenshotArea = v
-                    }
-                }
-
-                SettingRow {
-                    label: "Screen screenshot"
-                    description: "The command for whole-screen screenshots"
-                    keys: ["tools.screenshotScreen"]
-                    wide: true
-
-                    TextSetting {
-                        value: Config.tools.screenshotScreen
-                        onCommitted: v => Config.tools.screenshotScreen = v
-                    }
-                }
-
-                SettingRow {
-                    label: "Annotate screenshot"
-                    description: "The command for screenshots you draw on"
-                    keys: ["tools.screenshotEdit"]
-                    wide: true
-
-                    TextSetting {
-                        value: Config.tools.screenshotEdit
-                        onCommitted: v => Config.tools.screenshotEdit = v
-                    }
-                }
-
-                SettingRow {
-                    label: "Color picker"
-                    description: "The command for the color picker"
-                    keys: ["tools.colorPicker"]
-                    wide: true
-
-                    TextSetting {
-                        value: Config.tools.colorPicker
-                        onCommitted: v => Config.tools.colorPicker = v
-                    }
-                }
-
-                SettingRow {
-                    label: "Recordings folder"
-                    description: "Where screen recordings are saved"
-                    keys: ["tools.recordDir"]
-                    wide: true
-
-                    TextSetting {
-                        value: Config.tools.recordDir
-                        onCommitted: v => Config.tools.recordDir = v
-                    }
-                }
-
-                SettingRow {
-                    label: "Record"
-                    description: "What the record button captures (right click does the other)"
-                    keys: ["tools.recordMode"]
-
-                    Choice {
-                        value: Config.tools.recordMode
-                        options: [
-                            {
-                                value: "area",
-                                label: "An area"
-                            },
-                            {
-                                value: "screen",
-                                label: "The screen"
-                            }
-                        ]
-                        onPicked: v => Config.tools.recordMode = v
-                    }
-                }
-
-                SettingRow {
-                    label: "Record audio too"
-                    description: "Records what you hear along with the screen"
-                    keys: ["tools.recordAudio"]
-
-                    MSwitch {
-                        checked: Config.tools.recordAudio
-                        onToggled: Config.tools.recordAudio = !Config.tools.recordAudio
-                    }
-                }
-
-                SettingRow {
-                    label: "Read text in"
-                    description: `Pins the tesseract languages for the screen tools, joined with + (eng+deu). Empty: ${Snip.installed.length ? `the installed ones (${Snip.installed.join(", ")}), each tried alone and together, keeping the best read` : "English"}`
-                    keys: ["tools.ocrLanguages"]
-                    wide: true
-
-                    TextSetting {
-                        value: Config.tools.ocrLanguages
-                        placeholder: Snip.installed.length ? `Installed: ${Snip.installed.join(", ")}` : "English"
-                        onCommitted: v => Config.tools.ocrLanguages = v.trim()
-                    }
-                }
-
-                SettingRow {
-                    label: "Translate from"
-                    description: "The language the text is in. Detect it, unless it keeps guessing wrong"
-                    keys: ["tools.translateFrom"]
-                    wide: true
-
-                    LanguagePicker {
-                        width: parent.width
-                        allowDetect: true
-                        value: Snip.source
-                        onPicked: code => Snip.setSource(code)
-                    }
-                }
-
-                SettingRow {
-                    label: "Translate to"
-                    description: "Translating sends the text to Google Translate"
-                    keys: ["tools.translateTo", "tools.translateRecent"]
-                    wide: true
-
-                    LanguagePicker {
-                        width: parent.width
-                        value: Snip.target
-                        onPicked: code => Snip.setTarget(code)
-                    }
-                }
-            }
-
-            Section {
-                width: parent.width
-                title: "Control center"
-                icon: "toggle_on"
-
-                SettingRow {
-                    label: "Tiles"
-                    description: "Which quick settings show, in what order and how wide: arrange them in the panel"
-                    keys: ["controlCenter.tiles"]
-
-                    MButton {
-                        text: "Arrange"
-                        icon: "edit"
-                        variant: "tonal"
-                        onClicked: {
-                            Ui.open("control", Ui.screen, undefined);
-                            Ui.controlEditing = true;
-                        }
                     }
                 }
             }

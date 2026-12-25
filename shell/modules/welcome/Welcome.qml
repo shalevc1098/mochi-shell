@@ -225,11 +225,11 @@ Popout {
                             options: [
                                 {
                                     value: "crisp",
-                                    label: "Crisp"
+                                    label: "Neutral"
                                 },
                                 {
                                     value: "tonal",
-                                    label: "Tonal"
+                                    label: "Tinted"
                                 }
                             ]
                             onPicked: v => Config.theme.palette = v

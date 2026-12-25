@@ -189,7 +189,7 @@ if it's there.
   its matching rows (it finds the query on an ancestor's `searchQuery`).
 - Every row gets a plain-words label and a one-line `description:` on the line right after
   `label:` (the search only reads it there). Up front: choices and named presets (Motion's Bounce /
-  Speed, the bar's Density); exact px / ms values and jargon go in an `advanced: true` section.
+  Speed, the bar's size); exact px / ms values and jargon go in an `advanced: true` section.
   A page's advanced sections also show from its own "Advanced options" button (`pageAdvanced`,
   read through `showAdvanced` on the page Loader). `note:` on a row says when something else
   decides it right now (`barOwn()` / `widgetOwn()` / `Rules`). The search also matches the words
