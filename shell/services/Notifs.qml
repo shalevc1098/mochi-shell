@@ -353,9 +353,7 @@ Singleton {
                 replying = false;
                 if (!notification || !text)
                     return;
-                notification.sendInlineReply(text);
-                if (!notification.resident)
-                    dismiss();
+                notification.sendInlineReply(text); // (closes it too, unless it's resident)
             }
 
             function invoke(action: var): void {
