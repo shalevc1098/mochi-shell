@@ -189,13 +189,20 @@ Singleton {
             savedOptions = null;
         }
     }
+    // gaps: one number, or [top, right, bottom, left] when the sides differ
+    function gap(v: var): string {
+        if (!Array.isArray(v))
+            return String(v);
+        return Hypr.lua ? `{ top = ${v[0]}, right = ${v[1]}, bottom = ${v[2]}, left = ${v[3]} }` : v.join(" ");
+    }
     function setOptions(values: var): void {
+        const gapsIn = gap(values["general:gaps_in"]), gapsOut = gap(values["general:gaps_out"]);
         if (Hypr.lua) {
-            const lua = `hl.config({ animations = { enabled = ${!!values["animations:enabled"]} }, decoration = { blur = { enabled = ${!!values["decoration:blur:enabled"]} }, shadow = { enabled = ${!!values["decoration:shadow:enabled"]} } }, general = { gaps_in = ${values["general:gaps_in"]}, gaps_out = ${values["general:gaps_out"]} } })`;
+            const lua = `hl.config({ animations = { enabled = ${!!values["animations:enabled"]} }, decoration = { blur = { enabled = ${!!values["decoration:blur:enabled"]} }, shadow = { enabled = ${!!values["decoration:shadow:enabled"]} } }, general = { gaps_in = ${gapsIn}, gaps_out = ${gapsOut} } })`;
             Quickshell.execDetached(["hyprctl", "eval", lua]);
         } else {
             const b = v => v ? 1 : 0;
-            Quickshell.execDetached(["hyprctl", "--batch", `keyword animations:enabled ${b(values["animations:enabled"])} ; keyword decoration:blur:enabled ${b(values["decoration:blur:enabled"])} ; keyword decoration:shadow:enabled ${b(values["decoration:shadow:enabled"])} ; keyword general:gaps_in ${values["general:gaps_in"]} ; keyword general:gaps_out ${values["general:gaps_out"]}`]);
+            Quickshell.execDetached(["hyprctl", "--batch", `keyword animations:enabled ${b(values["animations:enabled"])} ; keyword decoration:blur:enabled ${b(values["decoration:blur:enabled"])} ; keyword decoration:shadow:enabled ${b(values["decoration:shadow:enabled"])} ; keyword general:gaps_in ${gapsIn} ; keyword general:gaps_out ${gapsOut}`]);
         }
     }
     Process {
@@ -210,9 +217,10 @@ Singleton {
                 root.gameOptions.forEach((o, i) => {
                     try {
                         const j = JSON.parse(objs[i]);
-                        // gaps come back as css "7 7 7 7" (the first one: a uniform gap), switches as bool
+                        // gaps come back as css "7 7 7 7", switches as bool
                         const css = j.css ?? j.custom;
-                        vals[o] = css !== undefined ? Number(String(css).trim().split(/\s+/)[0]) : j.bool !== undefined ? (j.bool ? 1 : 0) : (j.int ?? j.float ?? 0);
+                        const sides = css !== undefined ? String(css).trim().split(/\s+/).map(Number) : [];
+                        vals[o] = css !== undefined ? (sides.length === 4 && sides.some(v => v !== sides[0]) ? sides : sides[0]) : j.bool !== undefined ? (j.bool ? 1 : 0) : (j.int ?? j.float ?? 0);
                     } catch (e) {
                         vals[o] = o.startsWith("general:") ? 0 : 1;
                     }
