@@ -17,6 +17,10 @@ WheelHandler {
     // the spring's value, handed on to contentY while it runs
     property real pos: 0
     property bool driving: false
+    // the wheel or the fingers moved the list; `atEnd`: to its bottom (Flickable's movement signals
+    // don't fire for this)
+    signal scrolled(bool atEnd)
+
     // the touchpad's last moves, for the glide after a swipe
     property var swipe: []
 
@@ -36,6 +40,7 @@ WheelHandler {
         if (event.pixelDelta.y !== 0) {
             root.anim.stop();
             f.contentY = root.clamp(f.contentY - event.pixelDelta.y);
+            root.scrolled(f.contentY >= root.bottom - 1);
             root.swipe = root.swipe.filter(s => now - s.t < 100).concat([
                 {
                     t: now,
@@ -68,6 +73,7 @@ WheelHandler {
         // at the list's end it stops there, rather than swinging past it and back
         root.anim.room = to === root.top || to === root.bottom ? 0.5 : Motion.overshoot;
         root.driving = true;
+        root.scrolled(to >= root.bottom - 1);
         root.anim.start();
     }
     onPosChanged: if (driving)

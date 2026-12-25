@@ -446,6 +446,7 @@ Popout {
 
         WheelScroll {
             flickable: list
+            onScrolled: atEnd => list.stick = atEnd
         }
     }
 
