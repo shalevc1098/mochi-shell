@@ -177,7 +177,11 @@ Variants {
                 spacing: win.slotGap
 
                 Repeater {
-                    model: win.apps
+                    // by app, or every window that opened or closed made all the icons again
+                    model: ScriptModel {
+                        values: win.apps
+                        objectProp: "id"
+                    }
 
                     Item {
                         id: app
@@ -226,7 +230,10 @@ Variants {
                         SequentialAnimation {
                             running: app.launching
                             loops: 4
-                            onStopped: hop.y = 0
+                            onStopped: {
+                                hop.y = 0;
+                                app.launching = false; // (nothing opened: the next try bounces too)
+                            }
 
                             Anim {
                                 target: hop
