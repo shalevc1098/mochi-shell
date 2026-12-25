@@ -204,6 +204,7 @@ Singleton {
 
     // --- applying ---
 
+    property var waiting: null
     function run(entries: var): void {
         const cmds = [];
         for (const m of monitors) {
@@ -217,6 +218,11 @@ Singleton {
         }
         if (cmds.length === 0)
             return;
+        // still applying the last ones: these go after them
+        if (applier.running) {
+            waiting = Object.assign({}, waiting ?? {}, entries);
+            return;
+        }
         applier.command = ["sh", "-c", cmds.join(" ; ")];
         applier.running = true;
     }
@@ -269,9 +275,10 @@ Singleton {
         run(back);
     }
 
-    // what `displays.keep` re-applies: every monitor as it is in the draft, by description
+    // what `displays.keep` re-applies: every monitor as it is in the draft, by description (the
+    // ones not plugged in right now keep theirs)
     function save(): void {
-        const out = {};
+        const out = Object.assign({}, Config.displays.monitors ?? {});
         for (const m of monitors)
             out[ident(m)] = draft[m.name] ?? live(m);
         Config.displays.monitors = out;
@@ -293,7 +300,27 @@ Singleton {
         for (const m of monitors)
             if (saved[ident(m)])
                 entries[m.name] = saved[ident(m)];
-        run(entries);
+        // never turn every monitor off (a laptop's screen kept off beside one that's not here now)
+        if (monitors.some(m => !(entries[m.name] ?? live(m)).disabled))
+            run(entries);
+    }
+
+    // monitors just plugged in: their kept settings, once they're in the list
+    property var arrived: []
+    function welcome(): void {
+        const names = arrived;
+        arrived = [];
+        if (!Config.displays.keep || confirming)
+            return;
+        const saved = Config.displays.monitors ?? {}, entries = {};
+        for (const m of monitors) {
+            const e = saved[ident(m)];
+            if (names.includes(m.name) && e && JSON.stringify(e) !== JSON.stringify(live(m)))
+                entries[m.name] = e;
+        }
+        // never turn every monitor off
+        if (monitors.some(m => !(entries[m.name] ?? live(m)).disabled))
+            run(entries);
     }
 
     function identify(): void {
@@ -346,8 +373,15 @@ Singleton {
     Process {
         id: applier
 
-        onRunningChanged: if (!running)
-            settle.restart()
+        onRunningChanged: {
+            if (running)
+                return;
+            settle.restart();
+            const next = root.waiting;
+            root.waiting = null;
+            if (next)
+                Qt.callLater(root.run, next);
+        }
     }
 
     Process {
@@ -384,6 +418,8 @@ Singleton {
                 root.resetDraft();
                 if (root.reapplyPending)
                     root.reapplySaved();
+                if (root.arrived.some(n => root.byName(n)))
+                    root.welcome();
             }
         }
     }
@@ -393,8 +429,12 @@ Singleton {
         target: Hyprland
 
         function onRawEvent(event: HyprlandEvent): void {
-            if (["monitoradded", "monitorremoved", "monitoraddedv2", "monitorremovedv2"].includes(event.name))
+            if (event.name === "monitoradded")
+                root.arrived = [...root.arrived, event.data];
+            if (["monitoradded", "monitorremoved", "monitoraddedv2", "monitorremovedv2"].includes(event.name)) {
                 root.refresh();
+                settle.restart();
+            }
             else if (event.name === "configreloaded") {
                 root.reapplySaved();
                 settle.restart();
