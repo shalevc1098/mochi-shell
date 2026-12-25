@@ -99,16 +99,34 @@ Singleton {
                     done(JSON.parse(xhr.responseText));
                 } catch (e) {
                     console.warn("[mochi] weather: bad response from", where);
+                    root.retryLater();
                 }
             } else {
                 console.warn("[mochi] weather: request failed", xhr.status, where);
+                root.retryLater();
             }
         };
         xhr.open("GET", url);
         xhr.send();
     }
 
+    // a failed request (no network yet at login) is tried again soon, then less and less often
+    property int retryDelay: 15000
+    function retryLater(): void {
+        if (retry.running)
+            return;
+        retry.interval = retryDelay;
+        retryDelay = Math.min(retryDelay * 2, 600000);
+        retry.start();
+    }
+    Timer {
+        id: retry
+
+        onTriggered: root.refresh()
+    }
+
     function refresh(): void {
+        retry.stop();
         if (!Config.weather.enabled || !Config.ready)
             return;
         const loc = Config.weather.location.trim();
@@ -129,7 +147,7 @@ Singleton {
             root.notFound = "";
             get("https://ipwho.is/", d => {
                 if (!d.success)
-                    return;
+                    return root.retryLater();
                 root.place = d.city ?? "";
                 root.lat = d.latitude;
                 root.lon = d.longitude;
@@ -165,6 +183,7 @@ Singleton {
             root.sunrise = d.daily.sunrise[0]?.slice(11, 16) ?? "";
             root.sunset = d.daily.sunset[0]?.slice(11, 16) ?? "";
             root.ready = true;
+            root.retryDelay = 15000;
         });
     }
 
