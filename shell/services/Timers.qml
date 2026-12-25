@@ -157,7 +157,13 @@ Singleton {
             }));
     }
 
+    function quiet(id: string): void {
+        if (ringing?.kind === "timer" && ringing.id === id)
+            stopRinging();
+    }
+
     function resumeTimer(id: string): void {
+        quiet(id);
         updateTimer(id, t => Object.assign(t, {
                 running: true,
                 endsAt: Date.now() + (t.left > 0 ? t.left : t.total),
@@ -166,6 +172,7 @@ Singleton {
     }
 
     function resetTimer(id: string): void {
+        quiet(id);
         updateTimer(id, t => Object.assign(t, {
                 running: false,
                 left: t.total
@@ -173,6 +180,11 @@ Singleton {
     }
 
     function addMinute(id: string): void {
+        // ringing: it runs for another minute, as from the popup
+        if (ringing?.kind === "timer" && ringing.id === id) {
+            again();
+            return;
+        }
         updateTimer(id, t => t.running ? Object.assign(t, {
                     endsAt: t.endsAt + 60000,
                     total: t.total + 60000
@@ -184,8 +196,7 @@ Singleton {
 
     function removeTimer(id: string): void {
         timers = timers.filter(t => t.id !== id);
-        if (ringing?.kind === "timer" && ringing.id === id)
-            stopRinging();
+        quiet(id);
         changed();
     }
 
