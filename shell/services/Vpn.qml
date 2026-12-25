@@ -86,7 +86,13 @@ Singleton {
     Process {
         id: switcher
 
-        onExited: {
+        stderr: StdioCollector {
+            id: switchErr
+        }
+        onExited: code => {
+            const c = root.connections.find(x => x.id === root.busy);
+            if (code !== 0)
+                Notifs.notify("mochi-shell", "symbol:vpn_key_off", `Couldn't switch ${c?.name ?? "the VPN"}`, switchErr.text.trim().split("\n")[0].replace(/^Error: /, ""));
             root.busy = "";
             root.refresh();
         }
